@@ -512,7 +512,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-slate-900">Database Status Santri Induk</h2>
-            <p class="text-xs text-slate-500">Atur status Mukim, Laju, Kantin, dan Boyong sesuai hukum absensi pesantren.</p>
+            <p class="text-xs text-slate-500">Atur status Mukim, Laju, Kantin, Cuti, dan Boyong sesuai hukum absensi pesantren.</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="openModalTambahSantri()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
@@ -535,6 +535,9 @@
             </button>
             <button type="button" onclick="setFilterSantriInduk('kantin')" id="btnFsKantin" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-purple-800 hover:bg-purple-50 border border-slate-200 shrink-0">
               Kantin (<span id="countFsKantin">0</span>)
+            </button>
+            <button type="button" onclick="setFilterSantriInduk('cuti')" id="btnFsCuti" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-sky-800 hover:bg-sky-50 border border-slate-200 shrink-0">
+              Cuti (<span id="countFsCuti">0</span>)
             </button>
             <button type="button" onclick="setFilterSantriInduk('boyong')" id="btnFsBoyong" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-rose-800 hover:bg-rose-50 border border-slate-200 shrink-0">
               Boyong (<span id="countFsBoyong">0</span>)
@@ -560,7 +563,7 @@
                 <th class="py-2.5 px-3 w-20">Kelas</th>
                 <th class="py-2.5 px-3 w-28">Status Asrama</th>
                 <th class="py-2.5 px-3 w-24">Status MDNU</th>
-                <th class="py-2.5 px-3 w-32">Mulai Laju / Boyong</th>
+                <th class="py-2.5 px-3 w-36">Jadwal Laju / Cuti / Boyong</th>
                 <th class="py-2.5 px-3 w-24 text-center">Aksi</th>
               </tr>
             </thead>
@@ -827,10 +830,11 @@
         
         <div>
           <label for="editStatusAsrama" class="block text-[11px] font-bold text-slate-600 mb-1">Status Kehadiran Asrama</label>
-          <select id="editStatusAsrama" onchange="toggleTglLajuVisibility()" title="Pilih Status Kehadiran Asrama" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+          <select id="editStatusAsrama" onchange="toggleStatusFieldsVisibility()" title="Pilih Status Kehadiran Asrama" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
             <option value="mukim">Mukim (Wajib Subuh & Malam)</option>
             <option value="laju">Laju (Bebas Asrama / Tidak Kena Alpha)</option>
             <option value="kantin">Kantin (Laju Khusus Pesantren)</option>
+            <option value="cuti">Cuti (Bebas Sementara / Libur)</option>
             <option value="boyong">Boyong (Non-Aktif Permanen)</option>
           </select>
         </div>
@@ -843,10 +847,30 @@
 
         <div>
           <label for="editStatusMDNU" class="block text-[11px] font-bold text-slate-600 mb-1">Status Kehadiran MDNU</label>
-          <select id="editStatusMDNU" title="Pilih Status Kehadiran MDNU" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+          <select id="editStatusMDNU" onchange="toggleStatusFieldsVisibility()" title="Pilih Status Kehadiran MDNU" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
             <option value="aktif">Aktif (Wajib Mengikuti Kelas MDNU)</option>
+            <option value="cuti">Cuti (Bebas Sementara / Libur)</option>
             <option value="boyong">Boyong (Non-Aktif Permanen)</option>
           </select>
+        </div>
+
+        <div id="rowJadwalCuti" class="hidden space-y-2.5 p-3 rounded-2xl bg-sky-50/70 border border-sky-200">
+          <div class="text-[11px] font-extrabold text-sky-900">Pengaturan Masa Cuti Santri</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="editTglMulaiCuti" class="block text-[10px] font-bold text-slate-600 mb-1">Mulai Cuti</label>
+              <input type="date" id="editTglMulaiCuti" title="Tanggal Mulai Cuti" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 text-xs font-mono font-bold text-slate-800">
+            </div>
+            <div>
+              <label for="editTglSelesaiCuti" class="block text-[10px] font-bold text-slate-600 mb-1">Selesai (Opsional)</label>
+              <input type="date" id="editTglSelesaiCuti" title="Tanggal Selesai Cuti" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 text-xs font-mono font-bold text-slate-800">
+            </div>
+          </div>
+          <div>
+            <label for="editAlasanCuti" class="block text-[10px] font-bold text-slate-600 mb-1">Keterangan Cuti (Opsional)</label>
+            <input type="text" id="editAlasanCuti" placeholder="Misal: Sakit di rumah / Keperluan keluarga" title="Keterangan Cuti" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 text-xs text-slate-800">
+          </div>
+          <p class="text-[10px] text-sky-800 leading-snug">Otomatis aktif kembali setelah tanggal selesai. Kosongkan tanggal selesai jika cuti tanpa batas akhir sampai diaktifkan manual.</p>
         </div>
 
         <div class="pt-2 flex items-center gap-2">
@@ -899,9 +923,9 @@
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
   <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.0.8"></script>
+  <script src="js/session-rules.js?v=2.1.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.0.4"></script>
+  <script src="js/santri-store.js?v=2.1.0"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
 
   <script>
@@ -915,6 +939,7 @@
     let statusSantriMDNU = {};
     let tglMulaiLajuSantri = {};
     let tanggalMulaiSantri = {};
+    let cutiSantri = {};
     let asramaMatrixData = {};
     let mdnuMatrixData = {};
     let rawSantriList = [];
@@ -943,6 +968,8 @@
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
         const cachedTglMulai = localStorage.getItem('ppnu_cached_tanggalMulaiSantri');
         if (cachedTglMulai) tanggalMulaiSantri = JSON.parse(cachedTglMulai);
+        const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
+        if (cachedCuti) cutiSantri = JSON.parse(cachedCuti);
 
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
@@ -1280,6 +1307,13 @@
           if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
           if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
         });
+        db.ref(`${root}/cutiSantri`).on('value', snap => {
+          cutiSantri = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri)); } catch (e) {}
+          renderSantriIndukList();
+          if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+          if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
+        });
 
         // 4. Listen Matrix Asrama & MDNU
         db.ref(`${root}/asramaMatrix`).on('value', snap => {
@@ -1498,6 +1532,7 @@
                         statusSantriAsrama,
                         tglMulaiLajuSantri,
                         tanggalMulaiSantri,
+                        cutiSantri,
                       })
                     : { subuh: '-', malam: '-' };
                   const v = cell[sessKey];
@@ -1560,6 +1595,7 @@
                       statusSantriAsrama,
                       tglMulaiLajuSantri,
                       tanggalMulaiSantri,
+                      cutiSantri,
                     })
                   : { subuh: '-', malam: '-' };
                 const v = cell[sessKey];
@@ -1681,6 +1717,7 @@
                 statusSantriAsrama,
                 tglMulaiLajuSantri,
                 tanggalMulaiSantri,
+                cutiSantri,
               })
             : { subuh: '-', malam: '-', subuh_time: '', malam_time: '', isLaju: false };
 
@@ -1712,12 +1749,15 @@
         const isOverLimit = (persenAlpha >= 15);
         const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
+        const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
+
         html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
           <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${santri.pin}</td>
           <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${santri.name}">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="truncate">${santri.name}</span>
               ${isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
+              ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
             </div>
           </td>
           <td class="col-stat font-mono font-bold text-emerald-900 bg-emerald-50/40">${countH}</td>
@@ -1797,6 +1837,8 @@
                         settingMalamSabtuPerTanggal,
                         holidaysData,
                         tanggalMulaiSantri,
+                        statusSantriMDNU,
+                        cutiSantri,
                       })
                     : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
                   const v = cell[sessKey];
@@ -1854,6 +1896,8 @@
                       settingMalamSabtuPerTanggal,
                       holidaysData,
                       tanggalMulaiSantri,
+                      statusSantriMDNU,
+                      cutiSantri,
                     })
                   : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
                 const v = cell[sessKey];
@@ -1974,6 +2018,8 @@
                 settingMalamSabtuPerTanggal,
                 holidaysData,
                 tanggalMulaiSantri,
+                statusSantriMDNU,
+                cutiSantri,
               })
             : { sore: '-', pel1: '-', pel2: '-', pel3: '-', sore_time: '', pel1_time: '', pel2_time: '', pel3_time: '' };
 
@@ -2000,10 +2046,15 @@
         const isOverLimit = (persenAlpha >= 15);
         const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
+        const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
+
         html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">
           <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${santri.pin}</td>
-          <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick truncate" title="${santri.name}">
-            ${santri.name}
+          <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${santri.name}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="truncate">${santri.name}</span>
+              ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            </div>
           </td>
           <td class="col-stat font-mono font-bold text-indigo-900 bg-indigo-50/40">${countH}</td>
           <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
@@ -2174,16 +2225,18 @@
       const search = (document.getElementById('inputSearchSantriInduk')?.value || '').toLowerCase().trim();
 
       // Counts
-      let cAll = list.length, cMukim = 0, cLaju = 0, cKantin = 0, cBoyong = 0;
+      let cAll = list.length, cMukim = 0, cLaju = 0, cKantin = 0, cCuti = 0, cBoyong = 0;
       list.forEach(s => {
         const pin = s.pin;
         const stAsr = (pin && statusSantriAsrama[pin]) || s.status;
         const stMdn = (pin && statusSantriMDNU[pin]) || '';
         const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
+        const isCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
         const isKantin = (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
         const isLaju = (stAsr === 'laju' || s.status === 'laju');
 
         if (isBoyong) cBoyong++;
+        else if (isCuti) cCuti++;
         else if (isKantin) cKantin++;
         else if (isLaju) cLaju++;
         else cMukim++;
@@ -2194,6 +2247,8 @@
       document.getElementById('countFsMukim').textContent = cMukim;
       document.getElementById('countFsLaju').textContent = cLaju;
       document.getElementById('countFsKantin').textContent = cKantin;
+      const elCountCuti = document.getElementById('countFsCuti');
+      if (elCountCuti) elCountCuti.textContent = cCuti;
       document.getElementById('countFsBoyong').textContent = cBoyong;
 
       // Filter by active tab & search
@@ -2202,13 +2257,15 @@
         const stAsr = (pin && statusSantriAsrama[pin]) || s.status;
         const stMdn = (pin && statusSantriMDNU[pin]) || '';
         const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
+        const isCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
         const isKantin = (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
         const isLaju = (stAsr === 'laju' || s.status === 'laju');
-        const isMukim = (!isBoyong && !isKantin && !isLaju);
+        const isMukim = (!isBoyong && !isCuti && !isKantin && !isLaju);
 
         if (filterSantriIndukActive === 'mukim' && !isMukim) return false;
         if (filterSantriIndukActive === 'laju' && !isLaju) return false;
         if (filterSantriIndukActive === 'kantin' && !isKantin) return false;
+        if (filterSantriIndukActive === 'cuti' && !isCuti) return false;
         if (filterSantriIndukActive === 'boyong' && !isBoyong) return false;
 
         if (search) {
@@ -2228,12 +2285,21 @@
         const stAsr = (pin && statusSantriAsrama[pin]) || s.status || 'mukim';
         const stMdn = (pin && statusSantriMDNU[pin]) || (s.status === 'boyong' ? 'boyong' : 'aktif');
         const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
+        const isCutiAsr = !isBoyong && (stAsr === 'cuti');
+        const isCutiMdn = !isBoyong && (stMdn === 'cuti');
+        const isCutiAny = isCutiAsr || isCutiMdn;
         const isKantin = (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
         const isLaju = (stAsr === 'laju' || s.status === 'laju');
+        const cutiInfo = (pin && cutiSantri && cutiSantri[pin]) || {};
         
         let tglInfo = '-';
         if (isBoyong && s.tglBoyong) {
           tglInfo = `Boyong: ${s.tglBoyong}`;
+        } else if (isCutiAny) {
+          const mulai = cutiInfo.mulai || 'Sekarang';
+          const selesai = cutiInfo.selesai || 'Seterusnya';
+          tglInfo = `Cuti: ${mulai} s.d ${selesai}`;
+          if (cutiInfo.alasan) tglInfo += ` (${cutiInfo.alasan})`;
         } else if (isLaju && (tglMulaiLajuSantri[pin] || s.tglMulaiLaju)) {
           tglInfo = tglMulaiLajuSantri[pin] || s.tglMulaiLaju;
         }
@@ -2244,12 +2310,13 @@
 
         let badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">Mukim</span>`;
         if (isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
+        else if (isCutiAsr) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-300 font-bold text-[10px]">Cuti</span>`;
         else if (isKantin) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[10px]">Kantin</span>`;
         else if (isLaju) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">Laju</span>`;
 
-        let badgeMdn = isBoyong 
-          ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px]">Aktif</span>`;
+        let badgeMdn = `<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px]">Aktif</span>`;
+        if (isBoyong) badgeMdn = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
+        else if (isCutiMdn) badgeMdn = `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-300 font-bold text-[10px]">Cuti</span>`;
 
         html += `<tr class="hover:bg-slate-50 transition">
           <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${idx + 1}</td>
@@ -2277,9 +2344,10 @@
 
     function setFilterSantriInduk(key) {
       filterSantriIndukActive = key;
-      const keys = ['all', 'mukim', 'laju', 'kantin', 'boyong'];
+      const keys = ['all', 'mukim', 'laju', 'kantin', 'cuti', 'boyong'];
       keys.forEach(k => {
         const btn = document.getElementById('btnFs' + k.charAt(0).toUpperCase() + k.slice(1));
+        if (!btn) return;
         if (k === key) {
           btn.className = "px-2.5 py-1.5 rounded-xl font-bold bg-slate-900 text-white shadow-2xs shrink-0";
         } else {
@@ -2295,6 +2363,7 @@
       const stAsr = (statusSantriAsrama && statusSantriAsrama[pin]) || santri?.status || 'mukim';
       const stMdn = (statusSantriMDNU && statusSantriMDNU[pin]) || 'aktif';
       const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[pin]) || '';
+      const cutiInfo = (cutiSantri && cutiSantri[pin]) || {};
 
       document.getElementById('editSantriPinHidden').value = pin;
       document.getElementById('editSantriPin').textContent = `PIN: ${pin}`;
@@ -2302,8 +2371,11 @@
       document.getElementById('editStatusAsrama').value = stAsr;
       document.getElementById('editStatusMDNU').value = stMdn;
       document.getElementById('editTglMulaiLaju').value = (tglLaju && tglLaju !== '-') ? tglLaju : '';
+      document.getElementById('editTglMulaiCuti').value = cutiInfo.mulai || '';
+      document.getElementById('editTglSelesaiCuti').value = cutiInfo.selesai || '';
+      document.getElementById('editAlasanCuti').value = cutiInfo.alasan || '';
 
-      toggleTglLajuVisibility();
+      toggleStatusFieldsVisibility(true);
 
       const modal = document.getElementById('modalEditSantri');
       if (modal) {
@@ -2320,13 +2392,28 @@
       }
     }
 
-    function toggleTglLajuVisibility() {
-      const val = document.getElementById('editStatusAsrama').value;
-      const row = document.getElementById('rowTglMulaiLaju');
-      if (val === 'laju' || val === 'kantin') {
-        row.classList.remove('hidden');
+    function toggleStatusFieldsVisibility(isOpening = false) {
+      const stAsr = document.getElementById('editStatusAsrama').value;
+      const stMdn = document.getElementById('editStatusMDNU').value;
+      const rowLaju = document.getElementById('rowTglMulaiLaju');
+      if (stAsr === 'laju' || stAsr === 'kantin') {
+        rowLaju.classList.remove('hidden');
       } else {
-        row.classList.add('hidden');
+        rowLaju.classList.add('hidden');
+      }
+
+      const rowCuti = document.getElementById('rowJadwalCuti');
+      if (stAsr === 'cuti' || stMdn === 'cuti') {
+        rowCuti.classList.remove('hidden');
+        const elMulaiCuti = document.getElementById('editTglMulaiCuti');
+        if (!isOpening && elMulaiCuti && !elMulaiCuti.value) {
+          const todayWib = (window.PPNURules && window.PPNURules.getWIBTime)
+            ? window.PPNURules.getWIBTime().dateISO
+            : new Date().toISOString().slice(0, 10);
+          elMulaiCuti.value = todayWib;
+        }
+      } else {
+        rowCuti.classList.add('hidden');
       }
     }
 
@@ -2336,6 +2423,15 @@
       const stAsr = document.getElementById('editStatusAsrama').value;
       const stMdn = document.getElementById('editStatusMDNU').value;
       const tglLaju = document.getElementById('editTglMulaiLaju').value;
+      const tglMulaiCuti = document.getElementById('editTglMulaiCuti').value.trim();
+      const tglSelesaiCuti = document.getElementById('editTglSelesaiCuti').value.trim();
+      const alasanCuti = document.getElementById('editAlasanCuti').value.trim();
+
+      const isCuti = (stAsr === 'cuti' || stMdn === 'cuti');
+      if (isCuti && tglMulaiCuti && tglSelesaiCuti && tglSelesaiCuti < tglMulaiCuti) {
+        alert("Tanggal selesai cuti tidak boleh lebih awal dari tanggal mulai cuti.");
+        return;
+      }
 
       try {
         const root = getDbRoot();
@@ -2346,6 +2442,16 @@
           updates[`${root}/tglMulaiLajuSantri/${pin}`] = tglLaju;
         } else if (stAsr !== 'laju' && stAsr !== 'kantin') {
           updates[`${root}/tglMulaiLajuSantri/${pin}`] = null;
+        }
+
+        if (isCuti) {
+          updates[`${root}/cutiSantri/${pin}`] = {
+            mulai: tglMulaiCuti || '',
+            selesai: tglSelesaiCuti || '',
+            alasan: alasanCuti || ''
+          };
+        } else {
+          updates[`${root}/cutiSantri/${pin}`] = null;
         }
 
         if (db) {
@@ -2359,9 +2465,20 @@
         if ((stAsr === 'laju' || stAsr === 'kantin') && tglLaju) tglMulaiLajuSantri[pin] = tglLaju;
         else delete tglMulaiLajuSantri[pin];
 
+        if (isCuti) {
+          cutiSantri[pin] = {
+            mulai: tglMulaiCuti || '',
+            selesai: tglSelesaiCuti || '',
+            alasan: alasanCuti || ''
+          };
+        } else {
+          delete cutiSantri[pin];
+        }
+
         try {
           localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusSantriAsrama));
           localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusSantriMDNU));
+          localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri));
         } catch (e) {}
 
         alert("Status santri berhasil diperbarui!");
@@ -3020,6 +3137,7 @@
                   statusSantriAsrama,
                   tglMulaiLajuSantri,
                   tanggalMulaiSantri,
+                  cutiSantri,
                 })
               : { subuh: '-', malam: '-' };
             const sb = cell.subuh || '-';
@@ -3039,6 +3157,8 @@
                   settingMalamSabtuPerTanggal,
                   holidaysData,
                   tanggalMulaiSantri,
+                  statusSantriMDNU,
+                  cutiSantri,
                 })
               : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
             const sr = cell.sore || '-';

@@ -320,9 +320,9 @@
 
   <!-- ================= MODUL BISNIS ================= -->
   <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.0.8"></script>
+  <script src="js/session-rules.js?v=2.1.0"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.0.4"></script>
+  <script src="js/santri-store.js?v=2.1.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -335,6 +335,7 @@
     let rawSantriList = [];
     let statusAsramaMap = {};
     let statusMDNUMap = {};
+    let cutiSantriMap = {};
     let asramaMatrixData = {};
     let mdnuMatrixData = {};
     let penangguhanData = {};
@@ -489,6 +490,8 @@
         const cachedSantri = localStorage.getItem('ppnu_cached_santriList');
         const cachedAsrama = localStorage.getItem('ppnu_cached_statusAsrama');
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
+        const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
+        if (cachedCuti) cutiSantriMap = JSON.parse(cachedCuti);
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
           statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -587,6 +590,13 @@
         // Override Manual Admin & Ustadz
         db.ref(`${root}/manualCellOverrides`).on('value', snap => {
           manualCellOverrides = snap.val() || {};
+          renderCurrentTab();
+        });
+
+        // Cuti Santri
+        db.ref(`${root}/cutiSantri`).on('value', snap => {
+          cutiSantriMap = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap)); } catch (e) {}
           renderCurrentTab();
         });
 
@@ -700,11 +710,14 @@
 
       radarSearch = (document.getElementById('inputRadarSearch')?.value || '').toLowerCase().trim();
 
-      // Saring hanya santri mukim aktif (Santri laju dan boyong tidak masuk kewajiban asrama)
+      // Saring hanya santri mukim aktif (Santri laju, cuti, dan boyong tidak masuk kewajiban asrama)
       const mukimStudents = rawSantriList.filter(s => {
         const pin = String(s.pin || '').toUpperCase().trim();
         const asramaStatus = String(statusAsramaMap[pin] || 'mukim').toLowerCase().trim();
-        return asramaStatus !== 'boyong' && asramaStatus !== 'laju' && asramaStatus !== 'kantin';
+        const isCutiToday = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
+          ? window.PPNURules.isSantriCutiOnDate(pin, 'asrama', radarDateISO, statusAsramaMap, statusMDNUMap, cutiSantriMap)
+          : false;
+        return asramaStatus !== 'boyong' && asramaStatus !== 'laju' && asramaStatus !== 'kantin' && !isCutiToday;
       });
 
       let countHadir = 0;

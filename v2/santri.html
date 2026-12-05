@@ -32,8 +32,8 @@
   <!-- Modul Internal v2.0 -->
   <script src="js/config.js?v=2.0.4"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.0.8"></script>
+  <script src="js/santri-store.js?v=2.1.0"></script>
+  <script src="js/session-rules.js?v=2.1.0"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
 
   <style>
@@ -635,6 +635,7 @@
     let statusSantriMDNU = {};
     let tglMulaiLajuSantri = {};
     let tanggalMulaiSantri = {};
+    let cutiSantri = {};
     let asramaMatrixData = {};
     let mdnuMatrixData = {};
     let rawSantriList = [];
@@ -681,6 +682,8 @@
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
         const cachedTglMulai = localStorage.getItem('ppnu_cached_tanggalMulaiSantri');
         if (cachedTglMulai) tanggalMulaiSantri = JSON.parse(cachedTglMulai);
+        const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
+        if (cachedCuti) cutiSantri = JSON.parse(cachedCuti);
 
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
@@ -902,6 +905,14 @@
         db.ref(`${root}/tanggalMulaiSantri`).on('value', snap => {
           tanggalMulaiSantri = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri)); } catch (e) {}
+          if (currentSantriTab === 'asrama') renderAsramaSpreadsheet();
+          if (currentSantriTab === 'mdnu') renderMDNUSpreadsheet();
+          if (currentSantriTab === 'kartu') renderKartuSantri();
+          if (currentModalPin) renderModalTimeline();
+        });
+        db.ref(`${root}/cutiSantri`).on('value', snap => {
+          cutiSantri = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri)); } catch (e) {}
           if (currentSantriTab === 'asrama') renderAsramaSpreadsheet();
           if (currentSantriTab === 'mdnu') renderMDNUSpreadsheet();
           if (currentSantriTab === 'kartu') renderKartuSantri();
@@ -1139,6 +1150,7 @@
                         statusSantriAsrama,
                         tglMulaiLajuSantri,
                         tanggalMulaiSantri,
+                        cutiSantri,
                       })
                     : { subuh: '-', malam: '-' };
                   const v = cell[sessKey];
@@ -1201,6 +1213,7 @@
                       statusSantriAsrama,
                       tglMulaiLajuSantri,
                       tanggalMulaiSantri,
+                      cutiSantri,
                     })
                   : { subuh: '-', malam: '-' };
                 const v = cell[sessKey];
@@ -1310,6 +1323,7 @@
                 statusSantriAsrama,
                 tglMulaiLajuSantri,
                 tanggalMulaiSantri,
+                cutiSantri,
               })
             : { subuh: '-', malam: '-', subuh_time: '', malam_time: '', isLaju: false };
 
@@ -1341,12 +1355,15 @@
         const isOverLimit = (persenAlpha >= 15);
         const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
+        const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
+
         html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
           <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer hover:text-emerald-700 transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk Rapor & Riwayat Lengkap ${santri.name}">${santri.pin}</td>
           <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer hover:text-emerald-700 hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${santri.name}">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="truncate">${santri.name}</span>
               ${isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
+              ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
             </div>
           </td>
           <td class="col-stat font-mono font-bold text-emerald-900 bg-emerald-50/40">${countH}</td>
@@ -1434,6 +1451,8 @@
                         settingMalamSabtuPerTanggal,
                         holidaysData,
                         tanggalMulaiSantri,
+                        statusSantriMDNU,
+                        cutiSantri,
                       })
                     : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
                   const v = cell[sessKey];
@@ -1491,6 +1510,8 @@
                       settingMalamSabtuPerTanggal,
                       holidaysData,
                       tanggalMulaiSantri,
+                      statusSantriMDNU,
+                      cutiSantri,
                     })
                   : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
                 const v = cell[sessKey];
@@ -1599,6 +1620,8 @@
                 settingMalamSabtuPerTanggal,
                 holidaysData,
                 tanggalMulaiSantri,
+                statusSantriMDNU,
+                cutiSantri,
               })
             : { sore: '-', pel1: '-', pel2: '-', pel3: '-', sore_time: '', pel1_time: '', pel2_time: '', pel3_time: '' };
 
@@ -1625,10 +1648,15 @@
         const isOverLimit = (persenAlpha >= 15);
         const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
+        const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
+
         html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">
           <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer hover:text-indigo-700 transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk Rapor & Riwayat Lengkap ${santri.name}">${santri.pin}</td>
-          <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick truncate cursor-pointer hover:text-indigo-700 hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${santri.name}">
-            ${santri.name}
+          <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer hover:text-indigo-700 hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${santri.name}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="truncate">${santri.name}</span>
+              ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            </div>
           </td>
           <td class="col-stat font-mono font-bold text-indigo-900 bg-indigo-50/40">${countH}</td>
           <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
@@ -1749,9 +1777,14 @@
       Object.keys(mdnuHistory).forEach(tgl => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return;
         const d = mdnuHistory[tgl] || {};
+        const isCutiMdnTgl = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
+          ? window.PPNURules.isSantriCutiOnDate(pin, 'mdnu', tgl, statusSantriAsrama, statusSantriMDNU, cutiSantri)
+          : false;
         ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
           const ovrKey = `${pin}__${tgl}__${sesi}__mdnu`;
-          const v = (manualCellOverrides && manualCellOverrides[ovrKey]) || d[sesi];
+          const ovrVal = manualCellOverrides && manualCellOverrides[ovrKey];
+          const scanT = d[sesi + '_time'];
+          const v = (ovrVal !== undefined) ? ovrVal : (scanT ? 'H' : (isCutiMdnTgl ? 'LIBUR' : d[sesi]));
           if (v === 'H') mdnuH++;
           else if (v === 'I') mdnuI++;
           else if (v === 'A') mdnuA++;
@@ -1767,9 +1800,14 @@
       Object.keys(asramaHistory).forEach(tgl => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return;
         const d = asramaHistory[tgl] || {};
+        const isCutiAsrTgl = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
+          ? window.PPNURules.isSantriCutiOnDate(pin, 'asrama', tgl, statusSantriAsrama, statusSantriMDNU, cutiSantri)
+          : false;
         ['subuh', 'malam'].forEach(sesi => {
           const ovrKey = `${pin}__${tgl}__${sesi}__asrama`;
-          const v = (manualCellOverrides && manualCellOverrides[ovrKey]) || d[sesi];
+          const ovrVal = manualCellOverrides && manualCellOverrides[ovrKey];
+          const scanT = d[sesi + '_time'];
+          const v = (ovrVal !== undefined) ? ovrVal : (scanT ? 'H' : (isCutiAsrTgl ? 'LIBUR' : d[sesi]));
           if (v === 'H') asramaH++;
           else if (v === 'I') asramaI++;
           else if (v === 'A') asramaA++;
@@ -1953,6 +1991,7 @@
         let statusDomisiliLabel = 'Mukim';
         if (c.isKantin) statusDomisiliLabel = 'Kantin';
         else if (c.isLaju) statusDomisiliLabel = 'Laju';
+        else if (c.asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) statusDomisiliLabel = 'Cuti';
 
         html += `
           <div onclick="bukaModalDetail('${pin}')" class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer active:scale-[0.99] space-y-2.5 flex flex-col justify-between">
@@ -2013,6 +2052,7 @@
       let domisiliText = 'Santri Mukim';
       if (isKantin) domisiliText = 'Santri Kantin (Laju Khusus)';
       else if (isLaju) domisiliText = 'Santri Laju';
+      else if (asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) domisiliText = 'Santri Cuti';
 
       document.getElementById('modalPin').innerText = pin;
       document.getElementById('modalNama').innerText = santri.name || santri.nama || pin;
@@ -2225,17 +2265,24 @@
         const mDay = mdnuHistory[d] || {};
         const aDay = asramaHistory[d] || {};
 
+        const isCutiMdnDay = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
+          ? window.PPNURules.isSantriCutiOnDate(pin, 'mdnu', d, statusSantriAsrama, statusSantriMDNU, cutiSantri)
+          : false;
+        const isCutiAsrDay = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
+          ? window.PPNURules.isSantriCutiOnDate(pin, 'asrama', d, statusSantriAsrama, statusSantriMDNU, cutiSantri)
+          : false;
+        const valOrCuti = (ovrVal, rawVal, tVal, isCutiDay) => (ovrVal !== undefined) ? ovrVal : (tVal ? 'H' : (isCutiDay ? 'LIBUR' : rawVal));
         const isManFn = (ovr, rawV, tV) => (window.PPNURules && window.PPNURules.isManualCell) ? window.PPNURules.isManualCell(ovr, d, rawV, tV) : (ovr !== undefined);
         const mdnuList = [
-          { key: 'sore', label: 'Sore', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__sore__mdnu`]) || mDay.sore, time: mDay.sore_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__sore__mdnu`], mDay.sore, mDay.sore_time) },
-          { key: 'pel1', label: 'Pel 1', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel1__mdnu`]) || mDay.pel1, time: mDay.pel1_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel1__mdnu`], mDay.pel1, mDay.pel1_time) },
-          { key: 'pel2', label: 'Pel 2', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel2__mdnu`]) || mDay.pel2, time: mDay.pel2_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel2__mdnu`], mDay.pel2, mDay.pel2_time) },
-          { key: 'pel3', label: 'Pel 3', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel3__mdnu`]) || mDay.pel3, time: mDay.pel3_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel3__mdnu`], mDay.pel3, mDay.pel3_time) }
+          { key: 'sore', label: 'Sore', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__sore__mdnu`], mDay.sore, mDay.sore_time, isCutiMdnDay), time: mDay.sore_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__sore__mdnu`], mDay.sore, mDay.sore_time) },
+          { key: 'pel1', label: 'Pel 1', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__pel1__mdnu`], mDay.pel1, mDay.pel1_time, isCutiMdnDay), time: mDay.pel1_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel1__mdnu`], mDay.pel1, mDay.pel1_time) },
+          { key: 'pel2', label: 'Pel 2', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__pel2__mdnu`], mDay.pel2, mDay.pel2_time, isCutiMdnDay), time: mDay.pel2_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel2__mdnu`], mDay.pel2, mDay.pel2_time) },
+          { key: 'pel3', label: 'Pel 3', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__pel3__mdnu`], mDay.pel3, mDay.pel3_time, isCutiMdnDay), time: mDay.pel3_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel3__mdnu`], mDay.pel3, mDay.pel3_time) }
         ];
 
         const asramaList = [
-          { key: 'subuh', label: 'Subuh', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__subuh__asrama`]) || aDay.subuh, time: aDay.subuh_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__subuh__asrama`], aDay.subuh, aDay.subuh_time) },
-          { key: 'malam', label: 'Malam', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__malam__asrama`]) || aDay.malam, time: aDay.malam_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__malam__asrama`], aDay.malam, aDay.malam_time) }
+          { key: 'subuh', label: 'Subuh', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__subuh__asrama`], aDay.subuh, aDay.subuh_time, isCutiAsrDay), time: aDay.subuh_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__subuh__asrama`], aDay.subuh, aDay.subuh_time) },
+          { key: 'malam', label: 'Malam', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__malam__asrama`], aDay.malam, aDay.malam_time, isCutiAsrDay), time: aDay.malam_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__malam__asrama`], aDay.malam, aDay.malam_time) }
         ];
 
         const allSessions = [...mdnuList, ...asramaList];

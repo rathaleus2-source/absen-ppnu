@@ -631,6 +631,29 @@ const PPNURules = {
   },
 
   /**
+   * Cek apakah santri berstatus Cuti aktif pada tanggal tertentu untuk kategori asrama/mdnu.
+   * @param {string} pin
+   * @param {'asrama'|'mdnu'} category
+   * @param {string} dateISO - 'YYYY-MM-DD'
+   * @param {Object} statusSantriAsrama
+   * @param {Object} statusSantriMDNU
+   * @param {Object} cutiSantri
+   * @returns {boolean}
+   */
+  isSantriCutiOnDate(pin, category, dateISO, statusSantriAsrama = {}, statusSantriMDNU = {}, cutiSantri = {}) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    const st = category === 'mdnu'
+      ? String((statusSantriMDNU && statusSantriMDNU[cleanPin]) || '').toLowerCase().trim()
+      : String((statusSantriAsrama && statusSantriAsrama[cleanPin]) || '').toLowerCase().trim();
+    if (st !== 'cuti') return false;
+
+    const info = (cutiSantri && cutiSantri[cleanPin]) || {};
+    if (info.mulai && dateISO && dateISO < info.mulai) return false;
+    if (info.selesai && dateISO && dateISO > info.selesai) return false;
+    return true;
+  },
+
+  /**
    * Evaluasi cerdas status kehadiran santri pada Asrama (Subuh & Malam)
    * Menggabungkan riwayat database, scan fisik, izin resmi, dispensasi laju, dan cutoff
    */
@@ -648,12 +671,14 @@ const PPNURules = {
     statusSantriAsrama = {},
     tglMulaiLajuSantri = {},
     tanggalMulaiSantri = {},
+    cutiSantri = {},
   }) {
     const cleanPin = String(pin || '').toUpperCase().trim();
     const is1UA = cleanPin.startsWith('1UA');
     const isLaju = (statusSantriAsrama[cleanPin] === 'laju' || statusSantriAsrama[cleanPin] === 'kantin');
     const tglLaju = tglMulaiLajuSantri[cleanPin];
     const isLajuOnDate = isLaju && (!tglLaju || dateISO >= tglLaju);
+    const isCutiAsrama = this.isSantriCutiOnDate(cleanPin, 'asrama', dateISO, statusSantriAsrama, {}, cutiSantri);
 
     const raw = (asramaMatrix[cleanPin] && asramaMatrix[cleanPin][dateISO]) || {};
 
@@ -699,6 +724,8 @@ const PPNURules = {
       subuh = ovrSubuh;
     } else if (raw.subuh_time) {
       subuh = 'H'; // Scan fisik mesin selalu hadir!
+    } else if (isCutiAsrama) {
+      subuh = 'LIBUR';
     } else if (raw.subuh && raw.subuh !== '-' && raw.subuh !== '') {
       subuh = raw.subuh;
     } else if (hasIzinSubuh) {
@@ -740,6 +767,8 @@ const PPNURules = {
       malam = ovrMalam;
     } else if (malamTime) {
       malam = 'H'; // Scan fisik mesin selalu hadir!
+    } else if (isCutiAsrama) {
+      malam = 'LIBUR';
     } else if (raw.malam && raw.malam !== '-' && raw.malam !== '' && (raw.malam !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
       malam = raw.malam;
     } else if (hasIzinMalam) {
@@ -761,7 +790,8 @@ const PPNURules = {
       malam_time: malamTime,
       subuh_manual: this.isManualCell(ovrSubuh, dateISO, raw.subuh, subuhTime),
       malam_manual: this.isManualCell(ovrMalam, dateISO, raw.malam, malamTime),
-      isLaju: isLajuOnDate
+      isLaju: isLajuOnDate,
+      isCuti: isCutiAsrama
     };
   },
 
@@ -779,11 +809,14 @@ const PPNURules = {
     settingMalamSabtuPerTanggal = {},
     holidaysData = {},
     tanggalMulaiSantri = {},
+    statusSantriMDNU = {},
+    cutiSantri = {},
   }) {
     const cleanPin = String(pin || '').toUpperCase().trim();
     const is1UA = cleanPin.startsWith('1UA');
     const is2WA = cleanPin.startsWith('2WA');
     const raw = (mdnuMatrix[cleanPin] && mdnuMatrix[cleanPin][dateISO]) || {};
+    const isCutiMDNU = this.isSantriCutiOnDate(cleanPin, 'mdnu', dateISO, {}, statusSantriMDNU, cutiSantri);
 
     // Evaluasi Santri Baru Mulai Mondok di Tengah Periode:
     const tglMulaiMDNU = (tanggalMulaiSantri && tanggalMulaiSantri[cleanPin]);
@@ -857,6 +890,9 @@ const PPNURules = {
       } else if (scanTime) {
         res[sess] = 'H'; // Scan fisik mesin selalu hadir!
         res[`${sess}_time`] = scanTime;
+      } else if (isCutiMDNU) {
+        res[sess] = 'LIBUR';
+        res[`${sess}_time`] = '';
       } else if (hasIzin) {
         res[sess] = 'I'; // Izin resmi Pos Keamanan / Kesiswaan
       } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && (raw[sess] !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
@@ -871,6 +907,7 @@ const PPNURules = {
       }
       res[`${sess}_manual`] = this.isManualCell(ovr, dateISO, raw[sess], res[`${sess}_time`]);
     });
+    res.isCuti = isCutiMDNU;
 
     return res;
   },

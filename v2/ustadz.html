@@ -184,9 +184,9 @@
 
   <!-- ================= MODUL LOGIKA BISNIS ================= -->
   <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.0.8"></script>
+  <script src="js/session-rules.js?v=2.1.0"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.0.4"></script>
+  <script src="js/santri-store.js?v=2.1.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= APLIKASI UTAMA USTADZ ================= -->
@@ -203,6 +203,7 @@
     let rawMatrixData = {};
     let statusAsramaMap = {};
     let statusMDNUMap = {};
+    let cutiSantriMap = {};
     let permissionsMap = {};
 
     // Inisialisasi Firebase & Data
@@ -439,6 +440,8 @@
         const cachedSantri = localStorage.getItem('ppnu_cached_santriList');
         const cachedAsrama = localStorage.getItem('ppnu_cached_statusAsrama');
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
+        const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
+        if (cachedCuti) cutiSantriMap = JSON.parse(cachedCuti);
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
           statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -503,8 +506,12 @@
             statusMDNUMap = s2.val() || {};
             try { localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap)); } catch (e) {}
             
-            // Matriks Presensi Hari Ini
-            listenToTodayAttendance();
+            db.ref(`${root}/cutiSantri`).once('value', s3 => {
+              cutiSantriMap = s3.val() || {};
+              try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap)); } catch (e) {}
+              // Matriks Presensi Hari Ini
+              listenToTodayAttendance();
+            });
           });
         });
       });
@@ -585,7 +592,8 @@
         'mdnu',
         statusAsramaMap,
         statusMDNUMap,
-        currentDateISO
+        currentDateISO,
+        cutiSantriMap
       );
 
       document.getElementById('totalClassCount').innerText = `${activeClassStudents.length} Santri`;

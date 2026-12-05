@@ -87,8 +87,9 @@ const PPNUSantriStore = {
    * @param {string} dateISO - Tanggal evaluasi YYYY-MM-DD
    * @returns {Array<{ pin: string, nama: string, kelas: string, statusKependudukan: string }>}
    */
-  filterSantriByClass(rawSantriList = [], targetClass, category = 'mdnu', statusAsramaMap = {}, statusMDNUMap = {}, dateISO = '') {
+  filterSantriByClass(rawSantriList = [], targetClass, category = 'mdnu', statusAsramaMap = {}, statusMDNUMap = {}, dateISO = '', cutiSantri = {}) {
     const cleanTarget = String(targetClass || '').toUpperCase().trim();
+    const evalDate = dateISO || ((typeof window !== 'undefined' && window.PPNURules && window.PPNURules.getWIBTime) ? window.PPNURules.getWIBTime().dateISO : '');
 
     return rawSantriList
       .filter(item => {
@@ -106,6 +107,21 @@ const PPNUSantriStore = {
         // Santri Boyong HILANG TOTAL dari MDNU & Asrama
         if (asramaStatus === 'boyong' || mdnuStatus === 'boyong') {
           return false;
+        }
+
+        // Santri Cuti sementara bebas di kategori bersangkutan pada masa cutinya
+        if (typeof window !== 'undefined' && window.PPNURules && window.PPNURules.isSantriCutiOnDate) {
+          if (window.PPNURules.isSantriCutiOnDate(pin, category, evalDate, statusAsramaMap, statusMDNUMap, cutiSantri)) {
+            return false;
+          }
+        } else {
+          const catSt = category === 'asrama' ? asramaStatus : mdnuStatus;
+          if (catSt === 'cuti') {
+            const info = (cutiSantri && cutiSantri[pin]) || {};
+            if ((!info.mulai || !evalDate || evalDate >= info.mulai) && (!info.selesai || !evalDate || evalDate <= info.selesai)) {
+              return false;
+            }
+          }
         }
 
         // Pada sesi Asrama: Santri Laju & Kantin OTOMATIS BEBAS (Disembunyikan)
