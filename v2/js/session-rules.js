@@ -567,13 +567,13 @@ const PPNURules = {
   },
 
   /**
-   * Cek apakah tanggal berada pada bulan Oktober yang sudah diklarifikasi final dari Excel
+   * Cek apakah tanggal berada pada periode historis yang sudah diklarifikasi (s.d. Oktober 2026)
    * sehingga nilai 'LIBUR' di database tetap dihormati (tidak ditimpa menjadi 'A').
    * @param {string} dateISO - 'YYYY-MM-DD'
    * @returns {boolean}
    */
   respectsStoredLibur(dateISO) {
-    return Boolean(dateISO && dateISO >= '2026-10-01' && dateISO <= '2026-10-31');
+    return Boolean(dateISO && dateISO <= '2026-10-31');
   },
 
   /**
