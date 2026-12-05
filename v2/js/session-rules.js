@@ -577,6 +577,37 @@ const PPNURules = {
   },
 
   /**
+   * Cek apakah suatu sesi pada tanggal tertentu sudah memiliki data input manual/scan.
+   * Mencegah vonis Alpha ('A') palsu pada Desember 2026+ saat menunggu input manual.
+   * @param {Object} matrix
+   * @param {Object} manualCellOverrides
+   * @param {string} dateISO
+   * @param {'asrama'|'mdnu'} category
+   * @param {string} sessionKey
+   * @returns {boolean}
+   */
+  hasSessionDataOnDate(matrix, manualCellOverrides, dateISO, category, sessionKey) {
+    if (matrix) {
+      for (const pin in matrix) {
+        const day = matrix[pin] && matrix[pin][dateISO];
+        if (!day) continue;
+        const val = day[sessionKey];
+        const tVal = day[`${sessionKey}_time`];
+        if ((val && val !== '-' && val !== '') || tVal) {
+          return true;
+        }
+      }
+    }
+    if (manualCellOverrides) {
+      const needle = `__${dateISO}__${sessionKey}__${category}`;
+      for (const k in manualCellOverrides) {
+        if (k.endsWith(needle)) return true;
+      }
+    }
+    return false;
+  },
+
+  /**
    * Evaluasi cerdas status kehadiran santri pada Asrama (Subuh & Malam)
    * Menggabungkan riwayat database, scan fisik, izin resmi, dispensasi laju, dan cutoff
    */
@@ -653,6 +684,8 @@ const PPNURules = {
       subuh = 'LIBUR'; // Rutin libur Subuh Jumat (5) & Minggu (0)
     } else if (this.isSesiBelumLewatBatas(dateISO, 'subuh', 'asrama')) {
       subuh = '-';
+    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'subuh')) {
+      subuh = '-';
     } else {
       subuh = 'A';
     }
@@ -691,6 +724,8 @@ const PPNURules = {
     } else if (!isJadwalMalam) {
       malam = 'LIBUR';
     } else if (this.isSesiBelumLewatBatas(dateISO, 'malam', 'asrama')) {
+      malam = '-';
+    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'malam')) {
       malam = '-';
     } else {
       malam = 'A';
@@ -803,6 +838,9 @@ const PPNURules = {
         res[sess] = raw[sess];
       } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {
         res[sess] = '-';
+      } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess)) {
+        res[sess] = 'LIBUR';
+        res[`${sess}_time`] = '';
       } else {
         res[sess] = 'A';
       }
