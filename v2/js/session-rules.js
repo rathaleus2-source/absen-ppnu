@@ -758,12 +758,14 @@ const PPNURules = {
       subuh = raw.subuh;
     } else if (hasIzinSubuh) {
       subuh = 'I';
-    } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
-      subuh = 'K';
-    } else if (raw.subuh && raw.subuh !== '-' && raw.subuh !== '' && (raw.subuh !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
+    } else if (this.respectsStoredLibur(dateISO) && raw.subuh && raw.subuh !== '-') {
       subuh = raw.subuh;
     } else if (dayOfWeek === 0 || dayOfWeek === 5) {
       subuh = 'LIBUR'; // Rutin libur Subuh Jumat (5) & Minggu (0)
+    } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
+      subuh = 'K';
+    } else if (raw.subuh && raw.subuh !== '-' && raw.subuh !== '' && raw.subuh !== 'LIBUR') {
+      subuh = raw.subuh;
     } else if (this.isSesiBelumLewatBatas(dateISO, 'subuh', 'asrama')) {
       subuh = '-';
     } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'subuh')) {
@@ -805,12 +807,14 @@ const PPNURules = {
       malam = raw.malam;
     } else if (hasIzinMalam) {
       malam = 'I';
-    } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
-      malam = 'K';
-    } else if (raw.malam && raw.malam !== '-' && raw.malam !== '' && (raw.malam !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
+    } else if (this.respectsStoredLibur(dateISO) && raw.malam && raw.malam !== '-') {
       malam = raw.malam;
     } else if (!isJadwalMalam) {
       malam = 'LIBUR';
+    } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
+      malam = 'K';
+    } else if (raw.malam && raw.malam !== '-' && raw.malam !== '' && raw.malam !== 'LIBUR') {
+      malam = raw.malam;
     } else if (this.isSesiBelumLewatBatas(dateISO, 'malam', 'asrama')) {
       malam = '-';
     } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'malam')) {
