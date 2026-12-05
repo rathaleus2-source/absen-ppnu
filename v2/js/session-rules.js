@@ -836,11 +836,11 @@ const PPNURules = {
         res[sess] = 'I'; // Izin resmi Pos Keamanan / Kesiswaan
       } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && (raw[sess] !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
         res[sess] = raw[sess];
-      } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {
-        res[sess] = '-';
       } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess)) {
         res[sess] = 'LIBUR';
         res[`${sess}_time`] = '';
+      } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {
+        res[sess] = '-';
       } else {
         res[sess] = 'A';
       }
