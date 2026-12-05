@@ -567,6 +567,16 @@ const PPNURules = {
   },
 
   /**
+   * Cek apakah tanggal berada pada bulan Oktober yang sudah diklarifikasi final dari Excel
+   * sehingga nilai 'LIBUR' di database tetap dihormati (tidak ditimpa menjadi 'A').
+   * @param {string} dateISO - 'YYYY-MM-DD'
+   * @returns {boolean}
+   */
+  respectsStoredLibur(dateISO) {
+    return Boolean(dateISO && dateISO >= '2026-10-01' && dateISO <= '2026-10-31');
+  },
+
+  /**
    * Evaluasi cerdas status kehadiran santri pada Asrama (Subuh & Malam)
    * Menggabungkan riwayat database, scan fisik, izin resmi, dispensasi laju, dan cutoff
    */
@@ -674,7 +684,7 @@ const PPNURules = {
       malam = ovrMalam;
     } else if (malamTime) {
       malam = 'H'; // Scan fisik mesin selalu hadir!
-    } else if (raw.malam && raw.malam !== '-' && raw.malam !== '' && raw.malam !== 'LIBUR') {
+    } else if (raw.malam && raw.malam !== '-' && raw.malam !== '' && (raw.malam !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
       malam = raw.malam;
     } else if (hasIzinMalam) {
       malam = 'I';
@@ -789,7 +799,7 @@ const PPNURules = {
         res[`${sess}_time`] = scanTime;
       } else if (hasIzin) {
         res[sess] = 'I'; // Izin resmi Pos Keamanan / Kesiswaan
-      } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && raw[sess] !== 'LIBUR') {
+      } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && (raw[sess] !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
         res[sess] = raw[sess];
       } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {
         res[sess] = '-';
