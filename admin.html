@@ -962,7 +962,7 @@
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
   <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.1.0"></script>
+  <script src="js/session-rules.js?v=2.1.1"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.1.0"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
@@ -1526,7 +1526,7 @@
       const dateList = [];
 
       if (monthVal === 'all') {
-        namaBulanLabel = 'KUMULATIF (JULI S.D OKTOBER 2026)';
+        namaBulanLabel = 'KUMULATIF (JULI 2026 S.D TERBARU)';
         const monthRanges = [];
         const curY = new Date().getFullYear();
         const curM = new Date().getMonth() + 1;
@@ -1835,7 +1835,7 @@
       const dateList = [];
 
       if (monthVal === 'all') {
-        namaBulanLabel = 'KUMULATIF (JULI S.D OKTOBER 2026)';
+        namaBulanLabel = 'KUMULATIF (JULI 2026 S.D TERBARU)';
         const monthRanges = [];
         const curY_mdn = new Date().getFullYear();
         const curM_mdn = new Date().getMonth() + 1;
@@ -2530,7 +2530,7 @@
       }
     }
 
-    function openModalTambahSantri() {
+    async function openModalTambahSantri() {
       const pin = prompt("Masukkan PIN Santri Baru (Contoh: 1UA20):");
       if (!pin) return;
       const cleanPin = pin.toUpperCase().trim();
@@ -2538,31 +2538,48 @@
       const nama = prompt("Masukkan Nama Lengkap Santri:");
       if (!nama) return;
 
-      const kelas = prompt("Masukkan Kelas MDNU (1UA/1UB/2UA/2UB/3UA/3UB/1WA/2WA/3WA):", "1UA");
+      const defaultKelas = (window.PPNUSantriStore && window.PPNUSantriStore.extractClassFromPin(cleanPin) !== 'OTHER')
+        ? window.PPNUSantriStore.extractClassFromPin(cleanPin)
+        : "1UA";
+      const kelas = prompt("Masukkan Kelas MDNU (1UA / 2UA / 1WA / 2WA / 2AA):", defaultKelas);
       if (!kelas) return;
 
       const kamar = prompt("Masukkan Kamar Asrama (Contoh: A-01 / B-02):", "-");
 
+      const cleanNama = nama.trim();
       const newSantri = {
         pin: cleanPin,
-        name: nama.trim(),
+        nama: cleanNama,
+        name: cleanNama,
         kelas: kelas.toUpperCase().trim(),
         kamar: (kamar || '-').trim(),
         status: 'mukim'
       };
 
-      if (window.SantriStore) {
-        window.SantriStore.addSantri(newSantri);
-      }
+      try {
+        const root = getDbRoot();
+        const updates = {};
+        updates[`${root}/dataSantriInduk/${cleanPin}`] = newSantri;
+        updates[`${root}/santriList/${cleanPin}`] = newSantri;
 
-      if (firebase.apps.length) {
-        firebase.database().ref(`absensi_ppnu/santriList/${cleanPin}`).set(newSantri);
-      }
+        if (db) {
+          await db.ref().update(updates);
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          await firebase.database().ref().update(updates);
+        }
 
-      alert(`Santri ${nama} (${cleanPin}) berhasil ditambahkan!`);
-      renderSantriIndukList();
-      renderAsramaSpreadsheet();
-      renderMDNUSpreadsheet();
+        const existingIdx = rawSantriList.findIndex(s => String(s.pin).toUpperCase().trim() === cleanPin);
+        if (existingIdx >= 0) rawSantriList[existingIdx] = newSantri;
+        else rawSantriList.push(newSantri);
+        try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
+
+        alert(`Santri ${cleanNama} (${cleanPin}) berhasil ditambahkan!`);
+        renderSantriIndukList();
+        renderAsramaSpreadsheet();
+        renderMDNUSpreadsheet();
+      } catch (err) {
+        alert("Gagal menambahkan santri: " + err.message);
+      }
     }
 
     // ================= TAB: ALOKASI JAM ASRAMA MALAM SABTU =================
@@ -3103,21 +3120,45 @@
       }
 
       try {
+        const root = getDbRoot();
         const santriList = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
         const updates = {};
 
         santriList.forEach(s => {
           if (target === 'asrama' || target === 'both') {
-            updates[`absensi_ppnu/asramaMatrix/${s.pin}/${dateISO}`] = null;
+            updates[`${root}/asramaMatrix/${s.pin}/${dateISO}`] = null;
+            if (asramaMatrixData[s.pin]) delete asramaMatrixData[s.pin][dateISO];
           }
           if (target === 'mdnu' || target === 'both') {
-            updates[`absensi_ppnu/mdnuMatrix/${s.pin}/${dateISO}`] = null;
+            updates[`${root}/mdnuMatrix/${s.pin}/${dateISO}`] = null;
+            if (mdnuMatrixData[s.pin]) delete mdnuMatrixData[s.pin][dateISO];
           }
         });
 
-        if (firebase.apps.length) {
+        // Bersihkan juga manualCellOverrides pada tanggal yang dihapus sesuai target
+        if (manualCellOverrides) {
+          Object.keys(manualCellOverrides).forEach(ovrKey => {
+            if (!ovrKey.includes(`__${dateISO}__`)) return;
+            const matchAsr = (target === 'asrama' || target === 'both') && ovrKey.endsWith('__asrama');
+            const matchMdn = (target === 'mdnu' || target === 'both') && ovrKey.endsWith('__mdnu');
+            if (matchAsr || matchMdn) {
+              updates[`${root}/manualCellOverrides/${ovrKey}`] = null;
+              delete manualCellOverrides[ovrKey];
+            }
+          });
+        }
+
+        if (db) {
+          await db.ref().update(updates);
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
           await firebase.database().ref().update(updates);
         }
+
+        try {
+          localStorage.setItem('ppnu_cached_asramaMatrix', JSON.stringify(asramaMatrixData));
+          localStorage.setItem('ppnu_cached_mdnuMatrix', JSON.stringify(mdnuMatrixData));
+          localStorage.setItem('ppnu_cached_manualCellOverrides', JSON.stringify(manualCellOverrides));
+        } catch (e) {}
 
         alert(`Data absensi tanggal ${dateISO} berhasil dibersihkan!`);
         renderAsramaSpreadsheet();
@@ -3155,8 +3196,11 @@
         cloudAdminPassword = newHash;
         try { localStorage.setItem('ppnu_admin_password', newHash); } catch (e) {}
 
-        if (firebase.apps.length) {
-          await firebase.database().ref('absensi_ppnu/adminPassword').set(newHash);
+        const root = getDbRoot();
+        if (db) {
+          await db.ref(`${root}/adminPassword`).set(newHash);
+        } else if (firebase.apps.length) {
+          await firebase.database().ref(`${root}/adminPassword`).set(newHash);
         }
 
         alert("Kata sandi Admin berhasil diperbarui dan disinkronkan ke Cloud (Terenkripsi SHA-256)!");
@@ -3181,17 +3225,19 @@
 
       const exportDates = [];
       if (monthVal === 'all') {
-        const monthRanges = (category === 'asrama') ? [
-          { year: 2026, month: 7, startDay: 14, endDay: 31 },
-          { year: 2026, month: 8, startDay: 1, endDay: 31 },
-          { year: 2026, month: 9, startDay: 1, endDay: 30 },
-          { year: 2026, month: 10, startDay: 1, endDay: 31 },
-        ] : [
-          { year: 2026, month: 7, startDay: 18, endDay: 31 },
-          { year: 2026, month: 8, startDay: 1, endDay: 31 },
-          { year: 2026, month: 9, startDay: 1, endDay: 30 },
-          { year: 2026, month: 10, startDay: 1, endDay: 31 },
-        ];
+        const monthRanges = [];
+        const now = (window.PPNURules && window.PPNURules.getWIBDate) ? window.PPNURules.getWIBDate() : new Date();
+        const curY = now.getFullYear();
+        const curM = now.getMonth() + 1;
+        for (let y = 2026; y <= curY; y++) {
+          const mStart = (y === 2026) ? 7 : 1;
+          const mEnd = (y === curY) ? curM : 12;
+          for (let m = mStart; m <= mEnd; m++) {
+            const sDay = (y === 2026 && m === 7) ? (category === 'asrama' ? 14 : 18) : 1;
+            const eDay = new Date(y, m, 0).getDate();
+            monthRanges.push({ year: y, month: m, startDay: sDay, endDay: eDay });
+          }
+        }
 
         monthRanges.forEach(mr => {
           for (let day = mr.startDay; day <= mr.endDay; day++) {
@@ -3324,7 +3370,7 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, `Rekap_${category.toUpperCase()}`);
 
-      const fileName = `Rekap_Presensi_${category.toUpperCase()}_${monthVal === 'all' ? 'KUMULATIF_JULI_OKTOBER_2026' : monthVal}.xlsx`;
+      const fileName = `Rekap_Presensi_${category.toUpperCase()}_${monthVal === 'all' ? 'KUMULATIF_TERBARU' : monthVal}.xlsx`;
       XLSX.writeFile(wb, fileName);
     }
   </script>

@@ -93,6 +93,12 @@ const PPNURules = {
     return new Date(Date.now() + this._serverOffsetMs);
   },
 
+  getWIBDate(date = null) {
+    const targetDate = date instanceof Date ? date : this.getNow();
+    const utc = targetDate.getTime() + (targetDate.getTimezoneOffset() * 60000);
+    return new Date(utc + (3600000 * 7));
+  },
+
   /**
    * Helper paten konversi waktu ke WIB (UTC+7)
    * Terikat ke Firebase Server Time untuk mencegah manipulasi jam HP santri
@@ -100,9 +106,7 @@ const PPNURules = {
    * @returns {{ dateISO: string, displayDate: string, timeStr: string, timeWithSec: string, totalMinutes: number, dayIndex: number }}
    */
   getWIBTime(date = null) {
-    const targetDate = date instanceof Date ? date : this.getNow();
-    const utc = targetDate.getTime() + (targetDate.getTimezoneOffset() * 60000);
-    const wib = new Date(utc + (3600000 * 7));
+    const wib = this.getWIBDate(date);
     const y = wib.getFullYear();
     const m = String(wib.getMonth() + 1).padStart(2, '0');
     const d = String(wib.getDate()).padStart(2, '0');
@@ -918,4 +922,5 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = PPNURules;
 } else if (typeof window !== 'undefined') {
   window.PPNURules = PPNURules;
+  window.SessionRules = PPNURules;
 }

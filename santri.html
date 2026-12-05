@@ -33,7 +33,7 @@
   <script src="js/config.js?v=2.0.4"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.1.0"></script>
-  <script src="js/session-rules.js?v=2.1.0"></script>
+  <script src="js/session-rules.js?v=2.1.1"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
 
   <style>
@@ -468,10 +468,10 @@
 
       <!-- CONTROL TOOLBAR KARTU SANTRI -->
       <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <div>
+        <div class="w-full sm:w-auto min-w-0 flex items-center gap-2">
+          <div class="w-full min-w-0">
             <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">PILIH KELAS</label>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="classTabsKartu">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full" id="classTabsKartu">
               <!-- Rendered by JS -->
             </div>
           </div>
@@ -1118,7 +1118,7 @@
       const dateList = [];
 
       if (monthVal === 'all') {
-        namaBulanLabel = 'KUMULATIF (JULI S.D OKTOBER 2026)';
+        namaBulanLabel = 'KUMULATIF (JULI 2026 S.D TERBARU)';
         const monthRanges = [];
         const curY = new Date().getFullYear();
         const curM = new Date().getMonth() + 1;
@@ -1423,7 +1423,7 @@
       const dateList = [];
 
       if (monthVal === 'all') {
-        namaBulanLabel = 'KUMULATIF (JULI S.D OKTOBER 2026)';
+        namaBulanLabel = 'KUMULATIF (JULI 2026 S.D TERBARU)';
         const monthRanges = [];
         const curY_mdn = new Date().getFullYear();
         const curM_mdn = new Date().getMonth() + 1;
