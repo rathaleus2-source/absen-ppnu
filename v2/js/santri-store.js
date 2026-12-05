@@ -87,7 +87,7 @@ const PPNUSantriStore = {
    * @param {string} dateISO - Tanggal evaluasi YYYY-MM-DD
    * @returns {Array<{ pin: string, nama: string, kelas: string, statusKependudukan: string }>}
    */
-  filterSantriByClass(rawSantriList = [], targetClass, category = 'mdnu', statusAsramaMap = {}, statusMDNUMap = {}, dateISO = '', cutiSantri = {}) {
+  filterSantriByClass(rawSantriList = [], targetClass, category = 'mdnu', statusAsramaMap = {}, statusMDNUMap = {}, dateISO = '', cutiSantri = {}, dispensasiSantri = {}) {
     const cleanTarget = String(targetClass || '').toUpperCase().trim();
     const evalDate = dateISO || ((typeof window !== 'undefined' && window.PPNURules && window.PPNURules.getWIBTime) ? window.PPNURules.getWIBTime().dateISO : '');
 
@@ -121,6 +121,13 @@ const PPNUSantriStore = {
             if ((!info.mulai || !evalDate || evalDate >= info.mulai) && (!info.selesai || !evalDate || evalDate <= info.selesai)) {
               return false;
             }
+          }
+        }
+
+        // Santri Dispensasi (KKN / Tugas Pondok) bebas panggilan absensi harian selama masa dispensasi
+        if (typeof window !== 'undefined' && window.PPNURules && window.PPNURules.getDispensasiOnDate) {
+          if (window.PPNURules.getDispensasiOnDate(pin, evalDate, dispensasiSantri)) {
+            return false;
           }
         }
 

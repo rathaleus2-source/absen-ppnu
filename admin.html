@@ -241,6 +241,12 @@
       font-weight: 800;
       border: 1px solid #c7d2fe;
     }
+    .badge-dispensasi {
+      background-color: #ccfbf1;
+      color: #115e59;
+      font-weight: 700;
+      border: 1px solid #5eead4;
+    }
     .badge-libur {
       background-color: #f1f5f9;
       color: #94a3b8;
@@ -962,9 +968,9 @@
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
   <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.1.1"></script>
+  <script src="js/session-rules.js?v=2.1.2"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.0"></script>
+  <script src="js/santri-store.js?v=2.1.2"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
 
   <script>
@@ -979,6 +985,7 @@
     let tglMulaiLajuSantri = {};
     let tanggalMulaiSantri = {};
     let cutiSantri = {};
+    let dispensasiSantri = {};
     let asramaMatrixData = {};
     let mdnuMatrixData = {};
     let rawSantriList = [];
@@ -1009,6 +1016,8 @@
         if (cachedTglMulai) tanggalMulaiSantri = JSON.parse(cachedTglMulai);
         const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
         if (cachedCuti) cutiSantri = JSON.parse(cachedCuti);
+        const cachedDisp = localStorage.getItem('ppnu_cached_dispensasiSantri');
+        if (cachedDisp) dispensasiSantri = JSON.parse(cachedDisp);
 
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
@@ -1353,6 +1362,12 @@
           if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
           if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
         });
+        db.ref(`${root}/dispensasiSantri`).on('value', snap => {
+          dispensasiSantri = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantri)); } catch (e) {}
+          if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+          if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
+        });
 
         // 4. Listen Matrix Asrama & MDNU
         db.ref(`${root}/asramaMatrix`).on('value', snap => {
@@ -1572,6 +1587,7 @@
                         tglMulaiLajuSantri,
                         tanggalMulaiSantri,
                         cutiSantri,
+                        dispensasiSantri,
                       })
                     : { subuh: '-', malam: '-' };
                   const v = cell[sessKey];
@@ -1635,6 +1651,7 @@
                       tglMulaiLajuSantri,
                       tanggalMulaiSantri,
                       cutiSantri,
+                      dispensasiSantri,
                     })
                   : { subuh: '-', malam: '-' };
                 const v = cell[sessKey];
@@ -1757,6 +1774,7 @@
                 tglMulaiLajuSantri,
                 tanggalMulaiSantri,
                 cutiSantri,
+                dispensasiSantri,
               })
             : { subuh: '-', malam: '-', subuh_time: '', malam_time: '', isLaju: false };
 
@@ -1766,7 +1784,7 @@
             const val = cell[sess];
             const scanTime = cell[sess + '_time'];
 
-            if (val !== '-' && val !== 'LIBUR' && val !== 'LAJU' && val !== 'BELUM' && val !== 'BELUM_MULAI') {
+            if (val !== '-' && val !== 'LIBUR' && val !== 'LAJU' && val !== 'BELUM' && val !== 'BELUM_MULAI' && val !== 'K' && val !== 'KKN') {
               totalJP++;
               if (val === 'H') countH++;
               else if (val === 'I') countI++;
@@ -2068,7 +2086,7 @@
             const val = cell[sess] || '-';
             const scanTime = cell[sess + '_time'] || '';
 
-            if (val !== '-' && val !== 'LIBUR' && val !== 'BELUM' && val !== 'BELUM_MULAI') {
+            if (val !== '-' && val !== 'LIBUR' && val !== 'BELUM' && val !== 'BELUM_MULAI' && val !== 'K' && val !== 'KKN') {
               totalJP++;
               if (val === 'H') countH++;
               else if (val === 'I') countI++;
@@ -2135,6 +2153,8 @@
       } else if (val === 'T') {
         const scanInfo = time ? `Scan: ${time} | ` : '';
         return `<span class="badge-cell badge-takzir${manualClass} font-mono" title="${scanInfo}Status: DITANGGUHKAN${manualTag}">T</span>`;
+      } else if (val === 'K' || val === 'KKN') {
+        return `<span class="badge-cell badge-dispensasi${manualClass}" title="Status: DISPENSASI (KKN / Tugas Pondok)${manualTag}">K</span>`;
       } else if (val === 'LIBUR') {
         return `<span class="badge-cell badge-libur" title="Libur">L</span>`;
       }
@@ -3325,6 +3345,7 @@
                   tglMulaiLajuSantri,
                   tanggalMulaiSantri,
                   cutiSantri,
+                  dispensasiSantri,
                 })
               : { subuh: '-', malam: '-' };
             const sb = cell.subuh || '-';
@@ -3346,6 +3367,7 @@
                   tanggalMulaiSantri,
                   statusSantriMDNU,
                   cutiSantri,
+                  dispensasiSantri,
                 })
               : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
             const sr = cell.sore || '-';

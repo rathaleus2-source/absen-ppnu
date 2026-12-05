@@ -32,8 +32,8 @@
   <!-- Modul Internal v2.0 -->
   <script src="js/config.js?v=2.0.4"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.0"></script>
-  <script src="js/session-rules.js?v=2.1.1"></script>
+  <script src="js/santri-store.js?v=2.1.2"></script>
+  <script src="js/session-rules.js?v=2.1.2"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
 
   <style>
@@ -245,6 +245,12 @@
       color: #3730a3;
       font-weight: 800;
       border: 1px solid #c7d2fe;
+    }
+    .badge-dispensasi {
+      background-color: #ccfbf1;
+      color: #115e59;
+      font-weight: 700;
+      border: 1px solid #5eead4;
     }
     .badge-libur {
       background-color: #f1f5f9;
@@ -649,6 +655,7 @@
     let tglMulaiLajuSantri = {};
     let tanggalMulaiSantri = {};
     let cutiSantri = {};
+    let dispensasiSantri = {};
     let asramaMatrixData = {};
     let mdnuMatrixData = {};
     let rawSantriList = [];
@@ -697,6 +704,8 @@
         if (cachedTglMulai) tanggalMulaiSantri = JSON.parse(cachedTglMulai);
         const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
         if (cachedCuti) cutiSantri = JSON.parse(cachedCuti);
+        const cachedDisp = localStorage.getItem('ppnu_cached_dispensasiSantri');
+        if (cachedDisp) dispensasiSantri = JSON.parse(cachedDisp);
 
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
@@ -926,6 +935,14 @@
         db.ref(`${root}/cutiSantri`).on('value', snap => {
           cutiSantri = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri)); } catch (e) {}
+          if (currentSantriTab === 'asrama') renderAsramaSpreadsheet();
+          if (currentSantriTab === 'mdnu') renderMDNUSpreadsheet();
+          if (currentSantriTab === 'kartu') renderKartuSantri();
+          if (currentModalPin) renderModalTimeline();
+        });
+        db.ref(`${root}/dispensasiSantri`).on('value', snap => {
+          dispensasiSantri = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantri)); } catch (e) {}
           if (currentSantriTab === 'asrama') renderAsramaSpreadsheet();
           if (currentSantriTab === 'mdnu') renderMDNUSpreadsheet();
           if (currentSantriTab === 'kartu') renderKartuSantri();
@@ -1164,6 +1181,7 @@
                         tglMulaiLajuSantri,
                         tanggalMulaiSantri,
                         cutiSantri,
+                        dispensasiSantri,
                       })
                     : { subuh: '-', malam: '-' };
                   const v = cell[sessKey];
@@ -1227,6 +1245,7 @@
                       tglMulaiLajuSantri,
                       tanggalMulaiSantri,
                       cutiSantri,
+                      dispensasiSantri,
                     })
                   : { subuh: '-', malam: '-' };
                 const v = cell[sessKey];
@@ -1337,6 +1356,7 @@
                 tglMulaiLajuSantri,
                 tanggalMulaiSantri,
                 cutiSantri,
+                dispensasiSantri,
               })
             : { subuh: '-', malam: '-', subuh_time: '', malam_time: '', isLaju: false };
 
@@ -1346,7 +1366,7 @@
             const val = cell[sess];
             const scanTime = cell[sess + '_time'];
 
-            if (val !== '-' && val !== 'LIBUR' && val !== 'LAJU' && val !== 'BELUM' && val !== 'BELUM_MULAI') {
+            if (val !== '-' && val !== 'LIBUR' && val !== 'LAJU' && val !== 'BELUM' && val !== 'BELUM_MULAI' && val !== 'K' && val !== 'KKN') {
               totalJP++;
               if (val === 'H') countH++;
               else if (val === 'I') countI++;
@@ -1644,7 +1664,7 @@
             const val = cell[sess] || '-';
             const scanTime = cell[sess + '_time'] || '';
 
-            if (val !== '-' && val !== 'LIBUR' && val !== 'BELUM' && val !== 'BELUM_MULAI') {
+            if (val !== '-' && val !== 'LIBUR' && val !== 'BELUM' && val !== 'BELUM_MULAI' && val !== 'K' && val !== 'KKN') {
               totalJP++;
               if (val === 'H') countH++;
               else if (val === 'I') countI++;
@@ -1710,6 +1730,8 @@
       } else if (val === 'T') {
         const scanInfo = time ? `Scan: ${time} | ` : '';
         return `<span class="badge-cell badge-takzir${manualClass} font-mono" title="${scanInfo}Status: DITANGGUHKAN${manualTag}">T</span>`;
+      } else if (val === 'K' || val === 'KKN') {
+        return `<span class="badge-cell badge-dispensasi${manualClass}" title="Status: DISPENSASI (KKN / Tugas Pondok)${manualTag}">K</span>`;
       } else if (val === 'LIBUR') {
         return `<span class="badge-cell badge-libur" title="Libur">L</span>`;
       }
@@ -1793,11 +1815,17 @@
         const isCutiMdnTgl = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
           ? window.PPNURules.isSantriCutiOnDate(pin, 'mdnu', tgl, statusSantriAsrama, statusSantriMDNU, cutiSantri)
           : false;
+        const isDispTgl = (window.PPNURules && window.PPNURules.getDispensasiOnDate && window.PPNURules.respectsStoredLibur)
+          ? Boolean(window.PPNURules.getDispensasiOnDate(pin, tgl, dispensasiSantri) && !window.PPNURules.respectsStoredLibur(tgl))
+          : false;
         ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
           const ovrKey = `${pin}__${tgl}__${sesi}__mdnu`;
           const ovrVal = manualCellOverrides && manualCellOverrides[ovrKey];
           const scanT = d[sesi + '_time'];
-          const v = (ovrVal !== undefined) ? ovrVal : (scanT ? 'H' : (isCutiMdnTgl ? 'LIBUR' : d[sesi]));
+          let v = (ovrVal !== undefined) ? ovrVal : (scanT ? 'H' : (isCutiMdnTgl ? 'LIBUR' : d[sesi]));
+          if (isDispTgl && v !== 'H' && v !== 'I' && v !== 'T' && v !== 'LIBUR' && ovrVal === undefined) {
+            v = 'K';
+          }
           if (v === 'H') mdnuH++;
           else if (v === 'I') mdnuI++;
           else if (v === 'A') mdnuA++;
@@ -1816,11 +1844,17 @@
         const isCutiAsrTgl = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
           ? window.PPNURules.isSantriCutiOnDate(pin, 'asrama', tgl, statusSantriAsrama, statusSantriMDNU, cutiSantri)
           : false;
+        const isDispTgl = (window.PPNURules && window.PPNURules.getDispensasiOnDate && window.PPNURules.respectsStoredLibur)
+          ? Boolean(window.PPNURules.getDispensasiOnDate(pin, tgl, dispensasiSantri) && !window.PPNURules.respectsStoredLibur(tgl))
+          : false;
         ['subuh', 'malam'].forEach(sesi => {
           const ovrKey = `${pin}__${tgl}__${sesi}__asrama`;
           const ovrVal = manualCellOverrides && manualCellOverrides[ovrKey];
           const scanT = d[sesi + '_time'];
-          const v = (ovrVal !== undefined) ? ovrVal : (scanT ? 'H' : (isCutiAsrTgl ? 'LIBUR' : d[sesi]));
+          let v = (ovrVal !== undefined) ? ovrVal : (scanT ? 'H' : (isCutiAsrTgl ? 'LIBUR' : d[sesi]));
+          if (isDispTgl && v !== 'H' && v !== 'I' && v !== 'T' && v !== 'LIBUR' && ovrVal === undefined) {
+            v = 'K';
+          }
           if (v === 'H') asramaH++;
           else if (v === 'I') asramaI++;
           else if (v === 'A') asramaA++;
@@ -2005,6 +2039,12 @@
         if (c.isKantin) statusDomisiliLabel = 'Kantin';
         else if (c.isLaju) statusDomisiliLabel = 'Laju';
         else if (c.asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) statusDomisiliLabel = 'Cuti';
+        const activeDisp = (window.PPNURules && window.PPNURules.getDispensasiOnDate)
+          ? window.PPNURules.getDispensasiOnDate(pin, currentDateISO, dispensasiSantri)
+          : null;
+        const dispBadgeHtml = activeDisp
+          ? `<span class="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 border border-teal-300 font-bold" title="Dispensasi: ${activeDisp.ket || 'KKN / Tugas Pondok'} (${activeDisp.dari} s.d. ${activeDisp.sampai})">${activeDisp.ket || 'Dispensasi'}</span>`
+          : '';
 
         html += `
           <div onclick="bukaModalDetail('${pin}')" class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer active:scale-[0.99] space-y-2.5 flex flex-col justify-between">
@@ -2022,6 +2062,7 @@
                       <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-bold">Kelas ${s.kelas || '-'}</span>
                       <span class="text-slate-300">&bull;</span>
                       <span class="text-slate-600">${statusDomisiliLabel}</span>
+                      ${dispBadgeHtml}
                       <span class="text-slate-300">&bull;</span>
                       <span class="font-mono ${c.fpTime ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${c.fpTime ? 'Tap ' + c.fpTime : 'Belum Tap'}</span>
                     </div>
@@ -2242,6 +2283,15 @@
           </div>
         `;
       }
+      if (val === 'K' || val === 'KKN') {
+        return `
+          <div class="p-1 rounded-lg bg-teal-50 border ${isManual ? 'border-dashed border-teal-400' : 'border-teal-200'} text-center" title="Dispensasi (KKN / Tugas Pondok)">
+            <div class="text-[8.5px] text-teal-700 font-medium">${title}</div>
+            <div class="text-[10px] font-bold text-teal-900">Dispen</div>
+            <div class="text-[8px] text-teal-700">KKN</div>
+          </div>
+        `;
+      }
       return `
         <div class="p-1 rounded-lg bg-slate-50 border border-slate-100 text-center">
           <div class="text-[8.5px] text-slate-400 font-medium">${title}</div>
@@ -2284,7 +2334,16 @@
         const isCutiAsrDay = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
           ? window.PPNURules.isSantriCutiOnDate(pin, 'asrama', d, statusSantriAsrama, statusSantriMDNU, cutiSantri)
           : false;
-        const valOrCuti = (ovrVal, rawVal, tVal, isCutiDay) => (ovrVal !== undefined) ? ovrVal : (tVal ? 'H' : (isCutiDay ? 'LIBUR' : rawVal));
+        const isDispDay = (window.PPNURules && window.PPNURules.getDispensasiOnDate && window.PPNURules.respectsStoredLibur)
+          ? Boolean(window.PPNURules.getDispensasiOnDate(pin, d, dispensasiSantri) && !window.PPNURules.respectsStoredLibur(d))
+          : false;
+        const valOrCuti = (ovrVal, rawVal, tVal, isCutiDay) => {
+          if (ovrVal !== undefined) return ovrVal;
+          if (tVal) return 'H';
+          if (isCutiDay) return 'LIBUR';
+          if (isDispDay && rawVal !== 'H' && rawVal !== 'I' && rawVal !== 'T' && rawVal !== 'LIBUR') return 'K';
+          return rawVal;
+        };
         const isManFn = (ovr, rawV, tV) => (window.PPNURules && window.PPNURules.isManualCell) ? window.PPNURules.isManualCell(ovr, d, rawV, tV) : (ovr !== undefined);
         const mdnuList = [
           { key: 'sore', label: 'Sore', val: valOrCuti(manualCellOverrides?.[`${pin}__${d}__sore__mdnu`], mDay.sore, mDay.sore_time, isCutiMdnDay), time: mDay.sore_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__sore__mdnu`], mDay.sore, mDay.sore_time) },
