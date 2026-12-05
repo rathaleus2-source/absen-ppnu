@@ -638,10 +638,17 @@
           </p>
 
           <form onsubmit="handleTambahLibur(event)" class="space-y-3">
-            <div>
-              <label for="inputTglLibur" class="block text-[11px] font-bold text-slate-600 mb-1">Tanggal Libur</label>
-              <input type="date" id="inputTglLibur" title="Pilih Tanggal Libur" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500" required>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="inputTglLibur" class="block text-[11px] font-bold text-slate-600 mb-1">Dari Tanggal</label>
+                <input type="date" id="inputTglLibur" title="Pilih Tanggal Mulai Libur" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500" required>
+              </div>
+              <div>
+                <label for="inputTglLiburAkhir" class="block text-[11px] font-bold text-slate-600 mb-1">Sampai (Opsional)</label>
+                <input type="date" id="inputTglLiburAkhir" title="Pilih Tanggal Selesai Libur (Opsional)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
+              </div>
             </div>
+            <p class="text-[10px] text-slate-400 -mt-1">Kosongkan "Sampai" jika libur hanya 1 hari. Isi jika ingin meliburkan rentang beberapa hari sekaligus.</p>
             <div>
               <label for="inputKetLibur" class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan / Alasan Libur</label>
               <input type="text" id="inputKetLibur" title="Keterangan Hari Libur" aria-label="Keterangan Hari Libur" placeholder="Contoh: Maulid Nabi / Haul Masyayikh" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500" required>
@@ -727,12 +734,31 @@
 
         <!-- DAFTAR LIBUR TERDAFTAR -->
         <div class="md:col-span-2 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-extrabold text-slate-900">Daftar Hari Libur Terjadwal</h2>
-            <span class="text-xs font-mono font-bold text-slate-400" id="countLiburLabel">0 Hari</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold text-slate-400" id="countLiburLabel">0 Hari</span>
+              <button type="button" onclick="toggleBoxHapusLiburRentang()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition">
+                Hapus Rentang
+              </button>
+            </div>
           </div>
 
-          <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div id="boxHapusLiburRentang" class="hidden p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-end gap-2 text-xs">
+            <div>
+              <label for="hapusLiburMulai" class="block text-[10px] font-bold text-rose-900 mb-1">Dari Tanggal</label>
+              <input type="date" id="hapusLiburMulai" title="Tanggal Awal Hapus Libur" class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 font-mono text-xs text-slate-800">
+            </div>
+            <div>
+              <label for="hapusLiburAkhir" class="block text-[10px] font-bold text-rose-900 mb-1">Sampai Tanggal</label>
+              <input type="date" id="hapusLiburAkhir" title="Tanggal Akhir Hapus Libur" class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 font-mono text-xs text-slate-800">
+            </div>
+            <button type="button" onclick="handleHapusLiburRentang()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">
+              Hapus Jadwal di Rentang Ini
+            </button>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                 <tr>
@@ -2887,18 +2913,54 @@
       tbody.innerHTML = html;
     }
 
+    function buildDateRangeISO(startISO, endISO) {
+      if (!startISO) return [];
+      const end = endISO || startISO;
+      if (end < startISO) return null;
+      const [y1, m1, d1] = startISO.split('-').map(Number);
+      const [y2, m2, d2] = end.split('-').map(Number);
+      let cur = Date.UTC(y1, m1 - 1, d1);
+      const stop = Date.UTC(y2, m2 - 1, d2);
+      const out = [];
+      while (cur <= stop && out.length <= 95) {
+        out.push(new Date(cur).toISOString().slice(0, 10));
+        cur += 86400000;
+      }
+      return out;
+    }
+
+    function toggleBoxHapusLiburRentang() {
+      const box = document.getElementById('boxHapusLiburRentang');
+      if (box) box.classList.toggle('hidden');
+    }
+
     async function handleTambahLibur(e) {
       e.preventDefault();
-      const tgl = document.getElementById('inputTglLibur').value;
+      const tglMulai = document.getElementById('inputTglLibur').value;
+      const tglAkhir = document.getElementById('inputTglLiburAkhir').value || tglMulai;
       const ket = document.getElementById('inputKetLibur').value.trim();
       const scopeRadio = document.querySelector('input[name="liburScope"]:checked');
       const scope = scopeRadio ? scopeRadio.value : 'all';
 
-      if (!tgl || !ket) return;
+      if (!tglMulai || !ket) return;
+      if (tglMulai <= '2026-09-30') {
+        alert('🔒 Tanggal sebelum 1 Oktober 2026 sudah terkunci (Data Historis Freeze).');
+        return;
+      }
 
-      let payload = null;
+      const dateList = buildDateRangeISO(tglMulai, tglAkhir);
+      if (dateList === null) {
+        alert('⚠️ "Sampai Tanggal" tidak boleh lebih awal dari "Dari Tanggal".');
+        return;
+      }
+      if (dateList.length > 90) {
+        alert('⚠️ Maksimal 90 hari dalam satu kali simpan libur.');
+        return;
+      }
+
+      let basePayload = null;
       if (scope === 'all') {
-        payload = {
+        basePayload = {
           desc: ket,
           scope: 'all',
           sessions: ['all'],
@@ -2910,7 +2972,7 @@
           alert('⚠️ Silakan pilih minimal 1 sesi/jam yang akan diliburkan!');
           return;
         }
-        payload = {
+        basePayload = {
           desc: ket,
           scope: 'custom',
           sessions: checkedBoxes,
@@ -2918,13 +2980,25 @@
         };
       }
 
-      holidaysData[tgl] = payload;
+      const root = getDbRoot();
+      const updates = {};
+      dateList.forEach(dISO => {
+        const copy = { ...basePayload, sessions: [...basePayload.sessions] };
+        holidaysData[dISO] = copy;
+        updates[`${root}/holidays/${dISO}`] = copy;
+      });
 
       try {
-        if (firebase.apps.length) {
-          await firebase.database().ref(`absensi_ppnu/holidays/${tgl}`).set(payload);
+        if (db) {
+          await db.ref().update(updates);
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          await firebase.database().ref().update(updates);
         }
-        alert(`Hari libur ${tgl} (${ket}) berhasil disimpan!`);
+        const infoRentang = dateList.length > 1
+          ? `${tglMulai} s.d ${tglAkhir} (${dateList.length} hari)`
+          : tglMulai;
+        alert(`Hari libur ${infoRentang} (${ket}) berhasil disimpan!`);
+        document.getElementById('inputTglLiburAkhir').value = '';
         document.getElementById('inputKetLibur').value = '';
         document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = false);
         const allRadio = document.querySelector('input[name="liburScope"][value="all"]');
@@ -2940,18 +3014,72 @@
     }
 
     async function handleHapusLibur(dateISO) {
+      if (dateISO <= '2026-09-30') {
+        alert('🔒 Jadwal libur historis s.d 30 September 2026 terkunci.');
+        return;
+      }
       if (!confirm(`Hapus jadwal libur pada tanggal ${dateISO}?`)) return;
 
       delete holidaysData[dateISO];
 
       try {
-        if (firebase.apps.length) {
-          await firebase.database().ref(`absensi_ppnu/holidays/${dateISO}`).remove();
+        const root = getDbRoot();
+        if (db) {
+          await db.ref(`${root}/holidays/${dateISO}`).remove();
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          await firebase.database().ref(`${root}/holidays/${dateISO}`).remove();
         }
         alert(`Hari libur ${dateISO} berhasil dihapus.`);
         renderLiburTable();
+        if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+        if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
       } catch (err) {
         alert("Gagal menghapus: " + err.message);
+      }
+    }
+
+    async function handleHapusLiburRentang() {
+      const mulai = document.getElementById('hapusLiburMulai').value;
+      const akhir = document.getElementById('hapusLiburAkhir').value || mulai;
+      if (!mulai) {
+        alert('Pilih tanggal awal rentang yang ingin dihapus.');
+        return;
+      }
+      if (mulai <= '2026-09-30') {
+        alert('🔒 Jadwal libur historis s.d 30 September 2026 tidak bisa dihapus.');
+        return;
+      }
+      const dateList = buildDateRangeISO(mulai, akhir);
+      if (dateList === null) {
+        alert('⚠️ Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+        return;
+      }
+      const matched = dateList.filter(d => Boolean(holidaysData[d]));
+      if (matched.length === 0) {
+        alert('Tidak ada jadwal libur terdaftar pada rentang tanggal tersebut.');
+        return;
+      }
+      if (!confirm(`Hapus ${matched.length} jadwal libur antara ${mulai} s.d ${akhir}?`)) return;
+
+      const root = getDbRoot();
+      const updates = {};
+      matched.forEach(dISO => {
+        delete holidaysData[dISO];
+        updates[`${root}/holidays/${dISO}`] = null;
+      });
+
+      try {
+        if (db) {
+          await db.ref().update(updates);
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          await firebase.database().ref().update(updates);
+        }
+        alert(`${matched.length} jadwal libur berhasil dihapus.`);
+        renderLiburTable();
+        if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+        if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
+      } catch (err) {
+        alert("Gagal menghapus rentang libur: " + err.message);
       }
     }
 
