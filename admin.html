@@ -249,11 +249,24 @@
     .badge-hadir-manual {
       background-color: #e0f2fe;
       color: #0369a1;
-      border: 1.5px dashed #38bdf8;
+      border: 1.5px dashed #0284c7;
     }
     .badge-manual-mark {
+      position: relative;
       border-style: dashed !important;
       border-width: 1.5px !important;
+      border-color: #0284c7 !important;
+    }
+    .badge-manual-mark::after {
+      content: "";
+      position: absolute;
+      top: -2.5px;
+      right: -2.5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #0284c7;
+      border: 1px solid #ffffff;
     }
   </style>
 </head>
