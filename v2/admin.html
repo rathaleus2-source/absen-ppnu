@@ -246,6 +246,15 @@
       color: #94a3b8;
       font-style: italic;
     }
+    .badge-hadir-manual {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1.5px dashed #38bdf8;
+    }
+    .badge-manual-mark {
+      border-style: dashed !important;
+      border-width: 1.5px !important;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased font-sans pb-32 overflow-x-hidden select-none">
@@ -403,12 +412,15 @@
       </div>
 
       <!-- HEADER BANNER ASRAMA (IDENTIK WEB UTAMA) -->
-      <div id="bannerAsrama" class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-xs flex items-center justify-between">
+      <div id="bannerAsrama" class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
           <span class="text-xs sm:text-sm tracking-wide" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA</span>
         </div>
-        <span class="text-[11px] bg-white/20 text-emerald-100 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerAsramaSub">Subuh & Malam</span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-100 border border-sky-300/60 border-dashed font-semibold" title="Sel yang ditandai biru/garis putus-putus diisi atau diubah manual (bukan scan otomatis)">Biru Putus² = Input Manual</span>
+          <span class="text-[11px] bg-white/20 text-emerald-100 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerAsramaSub">Subuh & Malam</span>
+        </div>
       </div>
 
       <!-- SPREADSHEET CONTAINER DENGAN HARDWARE ACCELERATED HORIZONTAL SCROLL -->
@@ -481,10 +493,11 @@
       </div>
 
       <!-- HEADER BANNER MDNU (IDENTIK WEB UTAMA) -->
-      <div id="bannerMDNU" class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-slate-900 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-xs flex items-center justify-between">
-        <div class="flex items-center gap-2">
+      <div id="bannerMDNU" class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-slate-900 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
           <span class="text-xs sm:text-sm tracking-wide" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA</span>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-100 border border-sky-300/60 border-dashed font-semibold">Biru Putus² = Input Manual</span>
         </div>
         <span class="text-[11px] bg-white/20 text-indigo-100 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerMDNUSub">Sore & Pel 1-3</span>
       </div>
@@ -890,7 +903,7 @@
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
   <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.0.7"></script>
+  <script src="js/session-rules.js?v=2.0.8"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.0.4"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
@@ -1688,10 +1701,12 @@
               else if (val === 'A') countA++;
             }
 
+            const isManual = Boolean(cell[sess + '_manual']);
+            const manualTitleSuffix = isManual ? ' (Saat ini: Input/Ubah Manual)' : '';
             if (cell.isLaju) {
-              sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'asrama', true, scanTime)}</td>`;
+              sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'asrama', true, scanTime, isManual)}</td>`;
             } else {
-              sessionCells += `<td class="col-sesi ${borderThick} cursor-pointer hover:bg-emerald-100/60 transition select-none" onclick="openModalEditCell('asrama', '${santri.pin}', '${d.dateISO}', '${sess}')" title="Klik untuk ubah presensi ${sess.toUpperCase()}">${renderBadge(val, 'asrama', false, scanTime)}</td>`;
+              sessionCells += `<td class="col-sesi ${borderThick} cursor-pointer hover:bg-emerald-100/60 transition select-none" onclick="openModalEditCell('asrama', '${santri.pin}', '${d.dateISO}', '${sess}')" title="Klik untuk ubah presensi ${sess.toUpperCase()}${manualTitleSuffix}">${renderBadge(val, 'asrama', false, scanTime, isManual)}</td>`;
             }
           });
         });
@@ -1979,7 +1994,9 @@
               else if (val === 'A') countA++;
             }
 
-            sessionCells += `<td class="col-sesi ${borderThick} cursor-pointer hover:bg-indigo-100/60 transition select-none" onclick="openModalEditCell('mdnu', '${santri.pin}', '${d.dateISO}', '${sess}')" title="Klik untuk ubah presensi ${sess.toUpperCase()}">${renderBadge(val, 'mdnu', false, scanTime)}</td>`;
+            const isManual = Boolean(cell[sess + '_manual']);
+            const manualTitleSuffix = isManual ? ' (Saat ini: Input/Ubah Manual)' : '';
+            sessionCells += `<td class="col-sesi ${borderThick} cursor-pointer hover:bg-indigo-100/60 transition select-none" onclick="openModalEditCell('mdnu', '${santri.pin}', '${d.dateISO}', '${sess}')" title="Klik untuk ubah presensi ${sess.toUpperCase()}${manualTitleSuffix}">${renderBadge(val, 'mdnu', false, scanTime, isManual)}</td>`;
           });
         });
 
@@ -2006,7 +2023,7 @@
     }
 
     // ================= BADGE HELPER IDENTIK WEB UTAMA =================
-    function renderBadge(val, category, isLajuBebas, time) {
+    function renderBadge(val, category, isLajuBebas, time, isManual = false) {
       if (isLajuBebas && category === 'asrama') {
         return `<span class="badge-cell badge-libur" title="Santri Laju / Bebas Asrama">L</span>`;
       }
@@ -2015,19 +2032,23 @@
         return `<span class="badge-cell text-slate-400 bg-slate-100 border border-slate-200 select-none cursor-default font-mono text-[11px]" title="Belum Mondok / Belum Wajib Absen">-</span>`;
       }
 
+      const manualTag = isManual ? ' (Input/Ubah Manual)' : '';
+      const manualClass = isManual ? ' badge-manual-mark' : '';
+
       if (val === 'H') {
         // Tampilkan jam scan riil jika ada (seperti 05:38 atau 18:50), atau H jika tidak ada jam scan
         const displayHadir = (time && time.length >= 4) ? time.substring(0, 5) : 'H';
         const scanInfo = time ? `Scan: ${time} | ` : '';
         const monoClass = (time && time.length >= 4) ? 'font-mono' : '';
-        return `<span class="badge-cell badge-hadir ${monoClass}" title="${scanInfo}Status: HADIR">${displayHadir}</span>`;
+        const badgeCls = isManual ? 'badge-hadir-manual' : 'badge-hadir';
+        return `<span class="badge-cell ${badgeCls} ${monoClass}" title="${scanInfo}Status: HADIR${manualTag}">${displayHadir}</span>`;
       } else if (val === 'A') {
-        return `<span class="badge-cell badge-absen" title="Status: ALPHA">A</span>`;
+        return `<span class="badge-cell badge-absen${manualClass}" title="Status: ALPHA${manualTag}">A</span>`;
       } else if (val === 'I') {
-        return `<span class="badge-cell badge-izin" title="Status: IZIN">I</span>`;
+        return `<span class="badge-cell badge-izin${manualClass}" title="Status: IZIN${manualTag}">I</span>`;
       } else if (val === 'T') {
         const scanInfo = time ? `Scan: ${time} | ` : '';
-        return `<span class="badge-cell badge-takzir font-mono" title="${scanInfo}Status: DITANGGUHKAN">T</span>`;
+        return `<span class="badge-cell badge-takzir${manualClass} font-mono" title="${scanInfo}Status: DITANGGUHKAN${manualTag}">T</span>`;
       } else if (val === 'LIBUR') {
         return `<span class="badge-cell badge-libur" title="Libur">L</span>`;
       }

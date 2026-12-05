@@ -577,6 +577,29 @@ const PPNURules = {
   },
 
   /**
+   * Cek apakah suatu sel berasal dari input/ubah manual (override portal atau input Desember+ tanpa jam scan).
+   * @param {string|undefined} ovrVal
+   * @param {string} dateISO
+   * @param {string|undefined} rawVal
+   * @param {string|undefined} timeVal
+   * @returns {boolean}
+   */
+  isManualCell(ovrVal, dateISO, rawVal, timeVal) {
+    if (ovrVal !== undefined && ovrVal !== '-' && ovrVal !== 'LIBUR' && ovrVal !== 'BELUM') {
+      return true;
+    }
+    return Boolean(
+      dateISO &&
+      dateISO >= '2026-12-01' &&
+      rawVal &&
+      rawVal !== '-' &&
+      rawVal !== 'LIBUR' &&
+      rawVal !== 'BELUM' &&
+      !timeVal
+    );
+  },
+
+  /**
    * Cek apakah suatu sesi pada tanggal tertentu sudah memiliki data input manual/scan.
    * Mencegah vonis Alpha ('A') palsu pada Desember 2026+ saat menunggu input manual.
    * @param {Object} matrix
@@ -736,6 +759,8 @@ const PPNURules = {
       malam,
       subuh_time: subuhTime,
       malam_time: malamTime,
+      subuh_manual: this.isManualCell(ovrSubuh, dateISO, raw.subuh, subuhTime),
+      malam_manual: this.isManualCell(ovrMalam, dateISO, raw.malam, malamTime),
       isLaju: isLajuOnDate
     };
   },
@@ -844,6 +869,7 @@ const PPNURules = {
       } else {
         res[sess] = 'A';
       }
+      res[`${sess}_manual`] = this.isManualCell(ovr, dateISO, raw[sess], res[`${sess}_time`]);
     });
 
     return res;

@@ -33,7 +33,7 @@
   <script src="js/config.js?v=2.0.4"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.0.7"></script>
+  <script src="js/session-rules.js?v=2.0.8"></script>
   <script src="js/storage-adapter.js?v=2.0.4"></script>
 
   <style>
@@ -251,6 +251,15 @@
       color: #94a3b8;
       font-style: italic;
     }
+    .badge-hadir-manual {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1.5px dashed #38bdf8;
+    }
+    .badge-manual-mark {
+      border-style: dashed !important;
+      border-width: 1.5px !important;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased font-sans pb-16">
@@ -399,9 +408,10 @@
 
       <!-- BANNER STATUS ASRAMA -->
       <div class="rounded-xl bg-emerald-900 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-1 shadow-2xs">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span class="text-xs font-extrabold tracking-tight uppercase" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA - OKTOBER 2026</span>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/50 border-dashed font-semibold" title="Sel biru atau bergaris putus-putus menandakan absen diinput/diubah manual">Biru Putus² = Input Manual</span>
         </div>
         <div class="text-[11px] font-mono text-emerald-200" id="bannerAsramaSub">Memuat tanggal...</div>
       </div>
@@ -456,9 +466,10 @@
 
       <!-- BANNER STATUS MDNU -->
       <div class="rounded-xl bg-indigo-950 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-1 shadow-2xs">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
           <span class="text-xs font-extrabold tracking-tight uppercase" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA - KELAS 1UA</span>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/50 border-dashed font-semibold" title="Sel biru atau bergaris putus-putus menandakan absen diinput/diubah manual">Biru Putus² = Input Manual</span>
         </div>
         <div class="text-[11px] font-mono text-indigo-200" id="bannerMDNUSub">Memuat tanggal...</div>
       </div>
@@ -1360,10 +1371,11 @@
             }
 
             // READ-ONLY: Santri tidak bisa mengedit sel (tidak ada onclick modal)
+            const isManual = Boolean(cell[sess + '_manual']);
             if (cell.isLaju) {
-              sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'asrama', true, scanTime)}</td>`;
+              sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'asrama', true, scanTime, isManual)}</td>`;
             } else {
-              sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'asrama', false, scanTime)}</td>`;
+              sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'asrama', false, scanTime, isManual)}</td>`;
             }
           });
         });
@@ -1648,7 +1660,8 @@
             }
 
             // READ-ONLY: Santri tidak bisa mengedit sel (tidak ada onclick modal)
-            sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'mdnu', false, scanTime)}</td>`;
+            const isManual = Boolean(cell[sess + '_manual']);
+            sessionCells += `<td class="col-sesi ${borderThick} select-none">${renderBadge(val, 'mdnu', false, scanTime, isManual)}</td>`;
           });
         });
 
@@ -1675,7 +1688,7 @@
     }
 
     // ================= BADGE HELPER IDENTIK WEB UTAMA (READ-ONLY) =================
-    function renderBadge(val, category, isLajuBebas, time) {
+    function renderBadge(val, category, isLajuBebas, time, isManual = false) {
       if (isLajuBebas && category === 'asrama') {
         return `<span class="badge-cell badge-libur" title="Santri Laju / Bebas Asrama">L</span>`;
       }
@@ -1684,18 +1697,22 @@
         return `<span class="badge-cell text-slate-400 bg-slate-100 border border-slate-200 select-none cursor-default font-mono text-[11px]" title="Belum Mondok / Belum Wajib Absen">-</span>`;
       }
 
+      const manualTag = isManual ? ' (Input/Ubah Manual)' : '';
+      const manualClass = isManual ? ' badge-manual-mark' : '';
+
       if (val === 'H') {
         const displayHadir = (time && time.length >= 4) ? time.substring(0, 5) : 'H';
         const scanInfo = time ? `Scan: ${time} | ` : '';
         const monoClass = (time && time.length >= 4) ? 'font-mono' : '';
-        return `<span class="badge-cell badge-hadir ${monoClass}" title="${scanInfo}Status: HADIR">${displayHadir}</span>`;
+        const badgeCls = isManual ? 'badge-hadir-manual' : 'badge-hadir';
+        return `<span class="badge-cell ${badgeCls} ${monoClass}" title="${scanInfo}Status: HADIR${manualTag}">${displayHadir}</span>`;
       } else if (val === 'A') {
-        return `<span class="badge-cell badge-absen" title="Status: ALPHA">A</span>`;
+        return `<span class="badge-cell badge-absen${manualClass}" title="Status: ALPHA${manualTag}">A</span>`;
       } else if (val === 'I') {
-        return `<span class="badge-cell badge-izin" title="Status: IZIN">I</span>`;
+        return `<span class="badge-cell badge-izin${manualClass}" title="Status: IZIN${manualTag}">I</span>`;
       } else if (val === 'T') {
         const scanInfo = time ? `Scan: ${time} | ` : '';
-        return `<span class="badge-cell badge-takzir font-mono" title="${scanInfo}Status: DITANGGUHKAN">T</span>`;
+        return `<span class="badge-cell badge-takzir${manualClass} font-mono" title="${scanInfo}Status: DITANGGUHKAN${manualTag}">T</span>`;
       } else if (val === 'LIBUR') {
         return `<span class="badge-cell badge-libur" title="Libur">L</span>`;
       }
@@ -2180,40 +2197,45 @@
       return `${hari}, ${tgl} ${bln} ${thn}`;
     }
 
-    function renderSessionBadge(title, val, time) {
+    function renderSessionBadge(title, val, time, isManual = false) {
+      const manualHint = isManual ? `<div class="text-[7.5px] font-bold text-sky-700 mt-0.5">Manual</div>` : '';
       if (val === 'H') {
+        const bg = isManual ? 'bg-sky-50 border-sky-300 border-dashed' : 'bg-emerald-50 border-emerald-200';
+        const tc1 = isManual ? 'text-sky-700' : 'text-emerald-600';
+        const tc2 = isManual ? 'text-sky-900' : 'text-emerald-800';
         return `
-          <div class="p-1 rounded-lg bg-emerald-50 border border-emerald-200 text-center">
-            <div class="text-[8.5px] text-emerald-600 font-medium">${title}</div>
-            <div class="text-[10px] font-extrabold text-emerald-800">Hadir</div>
-            ${time ? `<div class="text-[8px] font-mono font-bold text-emerald-700">${time}</div>` : ''}
+          <div class="p-1 rounded-lg ${bg} border text-center" title="${isManual ? 'Hadir (Input/Ubah Manual)' : 'Hadir'}">
+            <div class="text-[8.5px] ${tc1} font-medium">${title}</div>
+            <div class="text-[10px] font-extrabold ${tc2}">Hadir</div>
+            ${time ? `<div class="text-[8px] font-mono font-bold ${tc1}">${time}</div>` : ''}
+            ${manualHint}
           </div>
         `;
       }
       if (val === 'A') {
         return `
-          <div class="p-1 rounded-lg bg-rose-100 border border-rose-300 text-center animate-pulse">
+          <div class="p-1 rounded-lg bg-rose-100 border ${isManual ? 'border-dashed border-rose-400' : 'border-rose-300'} text-center animate-pulse" title="${isManual ? 'ALPHA (Diubah Manual)' : 'ALPHA'}">
             <div class="text-[8.5px] text-rose-600 font-bold">${title}</div>
             <div class="text-[10px] font-black text-rose-800">ALPHA</div>
-            <div class="text-[8px] text-rose-600 font-semibold">Bolos</div>
+            <div class="text-[8px] text-rose-600 font-semibold">${isManual ? 'Manual' : 'Bolos'}</div>
           </div>
         `;
       }
       if (val === 'I') {
         return `
-          <div class="p-1 rounded-lg bg-amber-50 border border-amber-200 text-center">
+          <div class="p-1 rounded-lg bg-amber-50 border ${isManual ? 'border-dashed border-amber-400' : 'border-amber-200'} text-center" title="${isManual ? 'Izin (Input/Ubah Manual)' : 'Izin'}">
             <div class="text-[8.5px] text-amber-600 font-medium">${title}</div>
             <div class="text-[10px] font-bold text-amber-800">Izin</div>
-            <div class="text-[8px] text-amber-600">Surat</div>
+            <div class="text-[8px] text-amber-600">${isManual ? 'Manual' : 'Surat'}</div>
           </div>
         `;
       }
       if (val === 'T') {
         return `
-          <div class="p-1 rounded-lg bg-indigo-50 border border-indigo-200 text-center">
+          <div class="p-1 rounded-lg bg-indigo-50 border ${isManual ? 'border-dashed border-indigo-400' : 'border-indigo-200'} text-center" title="${isManual ? 'Takzir (Diubah Manual)' : 'Takzir'}">
             <div class="text-[8.5px] text-indigo-600 font-medium">${title}</div>
             <div class="text-[10px] font-bold text-indigo-800">Takzir</div>
-            <div class="text-[8px] text-indigo-600">Sanksi</div>
+            <div class="text-[8px] text-indigo-600">${isManual ? 'Manual' : 'Sanksi'}</div>
           </div>
         `;
       }
@@ -2253,16 +2275,17 @@
         const mDay = mdnuHistory[d] || {};
         const aDay = asramaHistory[d] || {};
 
+        const isManFn = (ovr, rawV, tV) => (window.PPNURules && window.PPNURules.isManualCell) ? window.PPNURules.isManualCell(ovr, d, rawV, tV) : (ovr !== undefined);
         const mdnuList = [
-          { key: 'sore', label: 'Sore', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__sore__mdnu`]) || mDay.sore, time: mDay.sore_time },
-          { key: 'pel1', label: 'Pel 1', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel1__mdnu`]) || mDay.pel1, time: mDay.pel1_time },
-          { key: 'pel2', label: 'Pel 2', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel2__mdnu`]) || mDay.pel2, time: mDay.pel2_time },
-          { key: 'pel3', label: 'Pel 3', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel3__mdnu`]) || mDay.pel3, time: mDay.pel3_time }
+          { key: 'sore', label: 'Sore', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__sore__mdnu`]) || mDay.sore, time: mDay.sore_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__sore__mdnu`], mDay.sore, mDay.sore_time) },
+          { key: 'pel1', label: 'Pel 1', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel1__mdnu`]) || mDay.pel1, time: mDay.pel1_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel1__mdnu`], mDay.pel1, mDay.pel1_time) },
+          { key: 'pel2', label: 'Pel 2', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel2__mdnu`]) || mDay.pel2, time: mDay.pel2_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel2__mdnu`], mDay.pel2, mDay.pel2_time) },
+          { key: 'pel3', label: 'Pel 3', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__pel3__mdnu`]) || mDay.pel3, time: mDay.pel3_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__pel3__mdnu`], mDay.pel3, mDay.pel3_time) }
         ];
 
         const asramaList = [
-          { key: 'subuh', label: 'Subuh', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__subuh__asrama`]) || aDay.subuh, time: aDay.subuh_time },
-          { key: 'malam', label: 'Malam', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__malam__asrama`]) || aDay.malam, time: aDay.malam_time }
+          { key: 'subuh', label: 'Subuh', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__subuh__asrama`]) || aDay.subuh, time: aDay.subuh_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__subuh__asrama`], aDay.subuh, aDay.subuh_time) },
+          { key: 'malam', label: 'Malam', val: (manualCellOverrides && manualCellOverrides[`${pin}__${d}__malam__asrama`]) || aDay.malam, time: aDay.malam_time, manual: isManFn(manualCellOverrides?.[`${pin}__${d}__malam__asrama`], aDay.malam, aDay.malam_time) }
         ];
 
         const allSessions = [...mdnuList, ...asramaList];
@@ -2385,7 +2408,7 @@
                 <span class="text-[9px] font-mono text-slate-400 font-normal">Sore & Pel 1-3</span>
               </div>
               <div class="grid grid-cols-4 gap-1">
-                ${r.mdnuList.map(s => renderSessionBadge(s.label, s.val, s.time)).join('')}
+                ${r.mdnuList.map(s => renderSessionBadge(s.label, s.val, s.time, s.manual)).join('')}
               </div>
             </div>
 
@@ -2396,7 +2419,7 @@
                 <span class="text-[9px] font-mono text-slate-400 font-normal">Subuh & Malam</span>
               </div>
               <div class="grid grid-cols-2 gap-1">
-                ${r.asramaList.map(s => renderSessionBadge(s.label, s.val, s.time)).join('')}
+                ${r.asramaList.map(s => renderSessionBadge(s.label, s.val, s.time, s.manual)).join('')}
               </div>
             </div>
 
