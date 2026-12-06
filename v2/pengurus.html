@@ -119,6 +119,10 @@
       <button type="button" onclick="switchTab('radar')" id="tabBtnRadar" class="touch-target flex-1 min-w-[100px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0">
         <span>🕌 Radar</span>
       </button>
+      <button type="button" onclick="switchTab('kontrol')" id="tabBtnKontrol" class="touch-target flex-1 min-w-[125px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
+        <span>📊 Kontrol &ge;15%</span>
+        <span id="badgeKontrolCount" class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
+      </button>
       <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative">
         <span>🚨 Meja Nakal</span>
         <span id="badgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2 animate-ping"></span>
@@ -287,7 +291,149 @@
       </div>
     </section>
 
+    <!-- ================= TAB 5: KONTROL SANTRI >= 15% ALPHA ================= -->
+    <section id="panelKontrol" class="space-y-3 hidden">
+      <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl space-y-1">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900">
+            <span>📊</span> Kontrol Santri Melebihi Batas 15% Alpha (Asrama &amp; MDNU)
+          </div>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-rose-800 border border-rose-200">Dual-Track Ketat &ge; 15%</span>
+        </div>
+        <p class="text-[11px] text-rose-800 leading-relaxed">
+          Klasifikasi santri yang menyentuh batas merah: <b>Ringan</b> (15–20%), <b>Sedang</b> (20–25%), dan <b>Berat</b> (&ge; 25%). Bisa dipantau kumulatif 1 semester atau per bulan.
+        </p>
+      </div>
+
+      <!-- 4 KARTU RINGKASAN & FILTER TINGKAT -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" onclick="setKontrolTierFilter('all')" id="btnTierAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Semua &ge; 15%</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolAll">0</div>
+        </button>
+        <button type="button" onclick="setKontrolTierFilter('ringan')" id="btnTierRingan" class="text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Ringan &bull; 15–20%</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolRingan">0</div>
+        </button>
+        <button type="button" onclick="setKontrolTierFilter('sedang')" id="btnTierSedang" class="text-left p-3 rounded-2xl border border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100/70 shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-orange-700">Sedang &bull; 20–25%</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolSedang">0</div>
+        </button>
+        <button type="button" onclick="setKontrolTierFilter('berat')" id="btnTierBerat" class="text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Berat &bull; &ge; 25%</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolBerat">0</div>
+        </button>
+      </div>
+
+      <!-- TOOLBAR FILTER KONTROL >= 15% -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-2xs space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+          <div>
+            <label for="selectKontrolPeriode" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Periode Hitung</label>
+            <select id="selectKontrolPeriode" onchange="renderKontrolList()" title="Pilih Periode Kontrol" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>⭐ Kumulatif Semester (Jul s.d Kini)</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectKontrolJalur" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Jalur Absensi</label>
+            <select id="selectKontrolJalur" onchange="renderKontrolList()" title="Pilih Jalur Absensi" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="both" selected>Semua (Asrama &amp; MDNU)</option>
+              <option value="asrama">Asrama Saja</option>
+              <option value="mdnu">MDNU Saja</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectKontrolKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filter Kelas</label>
+            <select id="selectKontrolKelas" onchange="renderKontrolList()" title="Pilih Kelas Kontrol" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>Semua Kelas</option>
+              <option value="1UA">Kelas 1UA</option>
+              <option value="2UA">Kelas 2UA</option>
+              <option value="1WA">Kelas 1WA</option>
+              <option value="2WA">Kelas 2WA</option>
+              <option value="2AA">Kelas 2AA</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectKontrolKamar" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filter Kamar</label>
+            <select id="selectKontrolKamar" onchange="renderKontrolList()" title="Pilih Kamar Kontrol" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>Semua Kamar</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectKontrolStatus" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Status Pembinaan</label>
+            <select id="selectKontrolStatus" onchange="renderKontrolList()" title="Filter Status Pembinaan" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>Semua Status</option>
+              <option value="belum">Belum Ditindak</option>
+              <option value="dibina">Sudah Dibina / Diingatkan</option>
+              <option value="panggil_wali">Panggil Wali / Orang Tua</option>
+              <option value="selesai">Selesai Ditindaklanjuti</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <div class="relative flex-1">
+            <label for="inputKontrolSearch" class="sr-only">Cari santri kontrol alpha</label>
+            <input type="text" id="inputKontrolSearch" oninput="renderKontrolList()" placeholder="Cari nama santri atau PIN..." title="Cari nama atau PIN santri" class="w-full min-h-[42px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-rose-500">
+            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <button type="button" onclick="copyKontrolWaReport()" class="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 transition shrink-0">
+            <span>📋</span>
+            <span>Salin Laporan WA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DAFTAR KARTU SANTRI >= 15% -->
+      <div id="kontrolListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
   </main>
+
+  <!-- ================= MODAL TINDAK LANJUT PEMBINAAN (>= 15%) ================= -->
+  <div id="modalTindakLanjut" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeModalTindakLanjut()">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-slate-900 text-white p-4 relative shrink-0">
+        <button type="button" onclick="closeModalTindakLanjut()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs">✕</button>
+        <span class="text-[10px] font-mono font-bold bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full border border-rose-400/30" id="tlPin">1UA01</span>
+        <h3 class="text-sm font-extrabold mt-1 text-white truncate" id="tlNama">Nama Santri</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5" id="tlMeta">Periode • Kategori</p>
+      </div>
+
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label for="tlStatus" class="block font-bold text-slate-700 mb-1">Status Tindak Lanjut Pembinaan</label>
+          <select id="tlStatus" title="Status Tindak Lanjut Pembinaan" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <option value="belum">Belum Ditindak</option>
+            <option value="dibina">Sudah Dibina / Diingatkan</option>
+            <option value="panggil_wali">Panggil Wali / Orang Tua</option>
+            <option value="selesai">Selesai Ditindaklanjuti</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="tlCatatan" class="block font-bold text-slate-700 mb-1">Catatan Pembinaan / Hasil Pemanggilan</label>
+          <textarea id="tlCatatan" rows="3" placeholder="Misal: Sudah dipanggil ke pos keamanan, janji tidak mengulangi..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-slate-800"></textarea>
+        </div>
+
+        <div>
+          <label for="tlPetugas" class="block font-bold text-slate-700 mb-1">Nama Petugas / Pengurus</label>
+          <input type="text" id="tlPetugas" value="Pos Keamanan Pondok" placeholder="Pos Keamanan Pondok" title="Nama Petugas atau Pengurus" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+        </div>
+
+        <div class="pt-2 flex items-center gap-2">
+          <button type="button" onclick="closeModalTindakLanjut()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            Batal
+          </button>
+          <button type="button" id="tlBtnSave" onclick="saveTindakLanjut()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-xs">
+            Simpan Tindak Lanjut
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= MODAL AKSI CEPAT IZIN / TAKZIR ================= -->
   <div id="quickActionModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeQuickModal(event)">
@@ -329,10 +475,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.8"></script>
-  <script src="js/session-rules.js?v=2.1.8"></script>
-  <script src="js/storage-adapter.js?v=2.1.8"></script>
-  <script src="js/santri-store.js?v=2.1.8"></script>
+  <script src="js/config.js?v=2.1.9"></script>
+  <script src="js/session-rules.js?v=2.1.9"></script>
+  <script src="js/storage-adapter.js?v=2.1.9"></script>
+  <script src="js/santri-store.js?v=2.1.9"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -360,9 +506,13 @@
     let permissionsMap = {};
     let takzirDetailsMap = {};
     let manualCellOverrides = {};
+    let kontrolAlphaNotes = {};
 
-    // State Radar Kamar
-    let activeTab = 'radar'; // 'radar' | 'nakal' | 'takzir' | 'sidang'
+    // State Radar Kamar & Kontrol >= 15%
+    let activeTab = 'radar'; // 'radar' | 'kontrol' | 'nakal' | 'takzir' | 'sidang'
+    let kontrolTierFilter = 'all'; // 'all' | 'ringan' | 'sedang' | 'berat'
+    let kontrolLastItems = [];
+    let tlTarget = null;
     let radarSession = 'subuh'; // 'subuh' | 'malam'
     let radarDateISO = '';
     let radarFilter = 'belum'; // 'belum' | 'hadir' | 'izin' | 'semua'
@@ -374,6 +524,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       startLiveClock();
+      populateKontrolPeriodeOptions();
       checkAuthSession();
       loadOfflineFirstData();
       initFirebase();
@@ -458,6 +609,7 @@
       document.getElementById('mainWorkspaceSection').classList.remove('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
       updateTakzirBadgeCount();
+      updateKontrolBadgeCount();
       renderCurrentTab();
     }
 
@@ -539,6 +691,8 @@
         if (cachedSabtu) settingMalamSabtuPerTanggal = JSON.parse(cachedSabtu);
         const cachedTakzir = localStorage.getItem('ppnu_cached_takzirDetailsMap');
         if (cachedTakzir) takzirDetailsMap = JSON.parse(cachedTakzir);
+        const cachedKontrolNotes = localStorage.getItem('ppnu_cached_kontrolAlphaNotes');
+        if (cachedKontrolNotes) kontrolAlphaNotes = JSON.parse(cachedKontrolNotes);
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
           statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -555,11 +709,16 @@
     }
 
     let _pengurusRenderTimer = null;
+    let _lastKontrolBadgeAt = 0;
     function schedulePengurusRender() {
       if (_pengurusRenderTimer) clearTimeout(_pengurusRenderTimer);
       _pengurusRenderTimer = setTimeout(() => {
         _pengurusRenderTimer = null;
         updateTakzirBadgeCount();
+        if (activeTab !== 'kontrol' && isPengurusLoggedIn && (Date.now() - _lastKontrolBadgeAt > 1200)) {
+          _lastKontrolBadgeAt = Date.now();
+          updateKontrolBadgeCount();
+        }
         renderCurrentTab();
       }, 60);
     }
@@ -733,6 +892,13 @@
           schedulePengurusRender();
         });
 
+        // Catatan Tindak Lanjut Kontrol >= 15% Alpha
+        db.ref(`${root}/kontrolAlphaNotes`).on('value', snap => {
+          kontrolAlphaNotes = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
+          schedulePengurusRender();
+        });
+
       } catch (err) {
         console.error('Firebase error pengurus:', err);
       }
@@ -758,6 +924,7 @@
       activeTab = tab;
       const tabs = {
         radar: { btn: document.getElementById('tabBtnRadar'), panel: document.getElementById('panelRadar') },
+        kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol') },
         nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal') },
         takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir') },
         sidang: { btn: document.getElementById('tabBtnSidang'), panel: document.getElementById('panelSidang') },
@@ -765,6 +932,7 @@
 
       Object.keys(tabs).forEach(t => {
         const item = tabs[t];
+        if (!item || !item.btn || !item.panel) return;
         if (t === tab) {
           item.btn.className = 'touch-target flex-1 min-w-[105px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0 relative';
           item.panel.classList.remove('hidden');
@@ -781,6 +949,7 @@
     function renderCurrentTab() {
       if (!isPengurusLoggedIn) return;
       if (activeTab === 'radar') renderRadarList();
+      else if (activeTab === 'kontrol') renderKontrolList();
       else if (activeTab === 'nakal') renderNakalList();
       else if (activeTab === 'takzir') renderTakzirList();
       else if (activeTab === 'sidang') renderSidangView();
@@ -1667,6 +1836,629 @@
     function escapeJs(str) {
       if (!str) return '';
       return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+    }
+
+    // ================= TAB 5: KONTROL SANTRI >= 15% ALPHA =================
+    const BULAN_INDO_KONTROL = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function populateKontrolPeriodeOptions() {
+      const sel = document.getElementById('selectKontrolPeriode');
+      if (!sel) return;
+      const curVal = sel.value || 'all';
+      const todayISO = (window.PPNURules && window.PPNURules.getWIBTime)
+        ? window.PPNURules.getWIBTime().dateISO
+        : new Date().toISOString().slice(0, 10);
+      const curYear = parseInt(todayISO.slice(0, 4), 10) || 2026;
+      const curMonth = parseInt(todayISO.slice(5, 7), 10) || 12;
+
+      const options = [
+        '<option value="all">⭐ Kumulatif Semester (Juli s.d Terbaru)</option>'
+      ];
+      const months = [];
+      for (let y = 2026; y <= curYear; y++) {
+        const mStart = (y === 2026) ? 7 : 1;
+        const mEnd = (y === curYear) ? curMonth : 12;
+        for (let m = mStart; m <= mEnd; m++) {
+          months.push({ y, m, key: `${y}-${String(m).padStart(2, '0')}` });
+        }
+      }
+      months.reverse().forEach(item => {
+        const tag = (item.y === curYear && item.m === curMonth) ? ' (Berjalan)' : '';
+        options.push(`<option value="${item.key}">${BULAN_INDO_KONTROL[item.m]} ${item.y}${tag}</option>`);
+      });
+
+      sel.innerHTML = options.join('');
+      if (Array.from(sel.options).some(o => o.value === curVal)) {
+        sel.value = curVal;
+      } else {
+        sel.value = 'all';
+      }
+    }
+
+    function getPeriodeLabelKontrol(periode) {
+      if (!periode || periode === 'all') return 'Kumulatif Semester (Juli s.d Terbaru)';
+      const [y, m] = periode.split('-').map(Number);
+      return `${BULAN_INDO_KONTROL[m] || m} ${y || ''}`.trim();
+    }
+
+    function buildEvalDatesForPeriod(periode, category) {
+      const todayISO = (window.PPNURules && window.PPNURules.getWIBTime)
+        ? window.PPNURules.getWIBTime().dateISO
+        : new Date().toISOString().slice(0, 10);
+      const minStart = (category === 'mdnu') ? '2026-07-18' : '2026-07-14';
+      let startISO = minStart;
+      let endISO = todayISO;
+
+      if (periode && periode !== 'all' && /^\d{4}-\d{2}$/.test(periode)) {
+        const [y, m] = periode.split('-').map(Number);
+        const lastDay = String(new Date(y, m, 0).getDate()).padStart(2, '0');
+        startISO = `${periode}-01`;
+        if (startISO < minStart) startISO = minStart;
+        endISO = `${periode}-${lastDay}`;
+        if (endISO > todayISO) endISO = todayISO;
+      }
+
+      if (!startISO || !endISO || startISO > endISO) return [];
+      const [sy, sm, sd] = startISO.split('-').map(Number);
+      const [ey, em, ed] = endISO.split('-').map(Number);
+      const cur = new Date(sy, sm - 1, sd);
+      const end = new Date(ey, em - 1, ed);
+      const out = [];
+      while (cur <= end) {
+        const yyyy = cur.getFullYear();
+        const mm = String(cur.getMonth() + 1).padStart(2, '0');
+        const dd = String(cur.getDate()).padStart(2, '0');
+        out.push({ dateISO: `${yyyy}-${mm}-${dd}`, dayOfWeek: cur.getDay() });
+        cur.setDate(cur.getDate() + 1);
+      }
+      return out;
+    }
+
+    function matchKontrolClass(s, filterKelas) {
+      if (!filterKelas || filterKelas === 'all') return true;
+      if (window.PPNUSantriStore && window.PPNUSantriStore.matchSantriClass) {
+        return window.PPNUSantriStore.matchSantriClass(s, filterKelas);
+      }
+      const kelas = String((s && s.kelas) || '').toUpperCase().trim();
+      const pin = String((s && s.pin) || '').toUpperCase().trim();
+      const target = String(filterKelas).toUpperCase().trim();
+      return kelas === target || pin.startsWith(target);
+    }
+
+    function setKontrolTierFilter(tier) {
+      kontrolTierFilter = tier;
+      renderKontrolList();
+    }
+
+    function updateKontrolTierButtons(counts) {
+      const btnMap = {
+        all: document.getElementById('btnTierAll'),
+        ringan: document.getElementById('btnTierRingan'),
+        sedang: document.getElementById('btnTierSedang'),
+        berat: document.getElementById('btnTierBerat'),
+      };
+      const elAll = document.getElementById('statKontrolAll');
+      const elRingan = document.getElementById('statKontrolRingan');
+      const elSedang = document.getElementById('statKontrolSedang');
+      const elBerat = document.getElementById('statKontrolBerat');
+      if (elAll) elAll.innerText = counts.all;
+      if (elRingan) elRingan.innerText = counts.ringan;
+      if (elSedang) elSedang.innerText = counts.sedang;
+      if (elBerat) elBerat.innerText = counts.berat;
+
+      const styles = {
+        all: {
+          active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]',
+          idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-2xs transition active:scale-[0.98]',
+          subActive: 'text-[10px] font-bold uppercase tracking-wider text-slate-300',
+          subIdle: 'text-[10px] font-bold uppercase tracking-wider text-slate-500'
+        },
+        ringan: {
+          active: 'text-left p-3 rounded-2xl border-2 border-amber-600 bg-amber-100 text-amber-950 shadow-sm transition active:scale-[0.98]',
+          idle: 'text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-2xs transition active:scale-[0.98]',
+        },
+        sedang: {
+          active: 'text-left p-3 rounded-2xl border-2 border-orange-600 bg-orange-100 text-orange-950 shadow-sm transition active:scale-[0.98]',
+          idle: 'text-left p-3 rounded-2xl border border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100/70 shadow-2xs transition active:scale-[0.98]',
+        },
+        berat: {
+          active: 'text-left p-3 rounded-2xl border-2 border-rose-600 bg-rose-100 text-rose-950 shadow-sm transition active:scale-[0.98]',
+          idle: 'text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-2xs transition active:scale-[0.98]',
+        }
+      };
+
+      Object.keys(btnMap).forEach(k => {
+        const btn = btnMap[k];
+        if (!btn) return;
+        const isAct = (kontrolTierFilter === k);
+        btn.className = isAct ? styles[k].active : styles[k].idle;
+        if (k === 'all' && btn.firstElementChild) {
+          btn.firstElementChild.className = isAct ? styles.all.subActive : styles.all.subIdle;
+        }
+      });
+    }
+
+    function computeKontrolDataset(periode, jalur) {
+      if (!rawSantriList || rawSantriList.length === 0) return [];
+      const asramaDates = buildEvalDatesForPeriod(periode, 'asrama');
+      const mdnuDates = buildEvalDatesForPeriod(periode, 'mdnu');
+      const notesPeriod = (kontrolAlphaNotes && kontrolAlphaNotes[periode || 'all']) || {};
+      const out = [];
+
+      rawSantriList.forEach(s => {
+        const pin = String(s.pin || '').toUpperCase().trim();
+        if (!pin || pin === '-') return;
+        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
+        if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
+
+        const isLaju = (asrSt === 'laju' || asrSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
+        const hasMidLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
+        const isExemptAsrama = isLaju && !hasMidLaju;
+
+        let asrH = 0, asrI = 0, asrA = 0, asrT = 0;
+        if (!isExemptAsrama) {
+          asramaDates.forEach(d => {
+            const cell = PPNURules.getAsramaCell({
+              pin,
+              dateISO: d.dateISO,
+              dayOfWeek: d.dayOfWeek,
+              asramaMatrix: asramaMatrixData,
+              mdnuMatrix: mdnuMatrixData,
+              manualCellOverrides,
+              permissionDetailsMap: permissionsMap,
+              specialLiburAsrama,
+              settingMalamSabtuPerTanggal,
+              holidaysData,
+              statusSantriAsrama: statusAsramaMap,
+              tglMulaiLajuSantri,
+              tanggalMulaiSantri,
+              cutiSantri: cutiSantriMap,
+              dispensasiSantri: dispensasiSantriMap,
+            });
+            ['subuh', 'malam'].forEach(sesi => {
+              const v = cell[sesi];
+              if (v === 'H') asrH++;
+              else if (v === 'I') asrI++;
+              else if (v === 'A') asrA++;
+              else if (v === 'T') asrT++;
+            });
+          });
+        }
+        const asrTotalAlpha = asrA + asrT;
+        const asrTotalJP = asrH + asrI + asrTotalAlpha;
+        const asrTier = isExemptAsrama
+          ? PPNUStorageAdapter.classifyAlphaTier(0, 0)
+          : PPNUStorageAdapter.classifyAlphaTier(asrTotalAlpha, asrTotalJP);
+
+        let mdnH = 0, mdnI = 0, mdnA = 0, mdnT = 0;
+        mdnuDates.forEach(d => {
+          const cell = PPNURules.getMDNUCell({
+            pin,
+            dateISO: d.dateISO,
+            dayOfWeek: d.dayOfWeek,
+            mdnuMatrix: mdnuMatrixData,
+            asramaMatrix: asramaMatrixData,
+            manualCellOverrides,
+            permissionDetailsMap: permissionsMap,
+            settingMalamSabtuPerTanggal,
+            holidaysData,
+            tanggalMulaiSantri,
+            statusSantriMDNU: statusMDNUMap,
+            cutiSantri: cutiSantriMap,
+            dispensasiSantri: dispensasiSantriMap,
+          });
+          ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
+            const v = cell[sesi];
+            if (v === 'H') mdnH++;
+            else if (v === 'I') mdnI++;
+            else if (v === 'A') mdnA++;
+            else if (v === 'T') mdnT++;
+          });
+        });
+        const mdnTotalAlpha = mdnA + mdnT;
+        const mdnTotalJP = mdnH + mdnI + mdnTotalAlpha;
+        const mdnTier = PPNUStorageAdapter.classifyAlphaTier(mdnTotalAlpha, mdnTotalJP);
+
+        const asrEligible = !isExemptAsrama && asrTier.isOverLimit;
+        const mdnEligible = mdnTier.isOverLimit;
+        let include = false;
+        let primary = null;
+        let primaryTrack = '';
+
+        if (jalur === 'asrama') {
+          include = asrEligible;
+          primary = asrTier;
+          primaryTrack = 'Asrama';
+        } else if (jalur === 'mdnu') {
+          include = mdnEligible;
+          primary = mdnTier;
+          primaryTrack = 'MDNU';
+        } else {
+          include = asrEligible || mdnEligible;
+          const asrRatio = (!isExemptAsrama && asrTotalJP > 0) ? (asrTotalAlpha / asrTotalJP) : -1;
+          const mdnRatio = (mdnTotalJP > 0) ? (mdnTotalAlpha / mdnTotalJP) : -1;
+          if (asrRatio >= mdnRatio) {
+            primary = asrTier;
+            primaryTrack = (asrEligible && mdnEligible) ? 'Asrama & MDNU' : 'Asrama';
+          } else {
+            primary = mdnTier;
+            primaryTrack = (asrEligible && mdnEligible) ? 'MDNU & Asrama' : 'MDNU';
+          }
+        }
+
+        if (!include || !primary || primary.tier === 'aman') return;
+
+        const noteRec = notesPeriod[pin] || null;
+        const tlStatus = (noteRec && noteRec.status) ? noteRec.status : 'belum';
+        const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : pin.substring(0, 3));
+
+        out.push({
+          pin,
+          nama: s.nama || s.name || pin,
+          kelas: kelas || '-',
+          kamar: s.kamar || '-',
+          isExemptAsrama,
+          asrama: { hadir: asrH, izin: asrI, alpha: asrTotalAlpha, jp: asrTotalJP, ...asrTier },
+          mdnu: { hadir: mdnH, izin: mdnI, alpha: mdnTotalAlpha, jp: mdnTotalJP, ...mdnTier },
+          primary,
+          primaryTrack,
+          noteRec,
+          tlStatus,
+        });
+      });
+
+      out.sort((a, b) => {
+        if (Math.abs(b.primary.raw - a.primary.raw) > 1e-9) return b.primary.raw - a.primary.raw;
+        const maxAlphaB = Math.max(b.asrama.alpha, b.mdnu.alpha);
+        const maxAlphaA = Math.max(a.asrama.alpha, a.mdnu.alpha);
+        if (maxAlphaB !== maxAlphaA) return maxAlphaB - maxAlphaA;
+        return a.nama.localeCompare(b.nama);
+      });
+
+      return out;
+    }
+
+    function updateKontrolBadgeCount() {
+      const badge = document.getElementById('badgeKontrolCount');
+      if (!badge) return;
+      const items = computeKontrolDataset('all', 'both');
+      if (items.length > 0) {
+        badge.innerText = items.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function populateKontrolKamarSelect() {
+      const sel = document.getElementById('selectKontrolKamar');
+      if (!sel) return;
+      const currentVal = sel.value || 'all';
+      const kamarSet = new Set();
+      (rawSantriList || []).forEach(s => {
+        const pin = String(s.pin || '').toUpperCase().trim();
+        if (!pin || pin === '-') return;
+        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
+        if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
+        if (s.kamar && s.kamar !== '-') kamarSet.add(s.kamar);
+      });
+      const sorted = Array.from(kamarSet).sort();
+      let html = '<option value="all">Semua Kamar</option>';
+      sorted.forEach(k => {
+        html += `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`;
+      });
+      sel.innerHTML = html;
+      sel.value = (currentVal !== 'all' && sorted.includes(currentVal)) ? currentVal : 'all';
+    }
+
+    function getFollowUpStatusMeta(status) {
+      const map = {
+        belum: { label: 'Belum Ditindak', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+        dibina: { label: 'Sudah Dibina', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
+        panggil_wali: { label: 'Panggil Wali', cls: 'bg-amber-50 text-amber-800 border-amber-300' },
+        selesai: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      };
+      return map[status] || map.belum;
+    }
+
+    function renderKontrolList() {
+      const container = document.getElementById('kontrolListContainer');
+      if (!container) return;
+
+      populateKontrolKamarSelect();
+      const periode = document.getElementById('selectKontrolPeriode')?.value || 'all';
+      const jalur = document.getElementById('selectKontrolJalur')?.value || 'both';
+      const kelasFilter = document.getElementById('selectKontrolKelas')?.value || 'all';
+      const kamarFilter = document.getElementById('selectKontrolKamar')?.value || 'all';
+      const statusFilter = document.getElementById('selectKontrolStatus')?.value || 'all';
+      const query = (document.getElementById('inputKontrolSearch')?.value || '').toLowerCase().trim();
+
+      const rawItems = computeKontrolDataset(periode, jalur);
+      if (periode === 'all' && jalur === 'both') {
+        const badge = document.getElementById('badgeKontrolCount');
+        if (badge) {
+          if (rawItems.length > 0) {
+            badge.innerText = rawItems.length;
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+      }
+
+      const preTierItems = rawItems.filter(item => {
+        if (!matchKontrolClass(item, kelasFilter)) return false;
+        if (kamarFilter !== 'all' && item.kamar !== kamarFilter) return false;
+        if (statusFilter !== 'all' && item.tlStatus !== statusFilter) return false;
+        if (query) {
+          const matchNm = item.nama.toLowerCase().includes(query);
+          const matchPin = item.pin.toLowerCase().includes(query);
+          if (!matchNm && !matchPin) return false;
+        }
+        return true;
+      });
+
+      const counts = { all: preTierItems.length, ringan: 0, sedang: 0, berat: 0 };
+      preTierItems.forEach(item => {
+        if (item.primary.tier === 'ringan') counts.ringan++;
+        else if (item.primary.tier === 'sedang') counts.sedang++;
+        else if (item.primary.tier === 'berat') counts.berat++;
+      });
+      updateKontrolTierButtons(counts);
+
+      const finalItems = preTierItems.filter(item => (
+        kontrolTierFilter === 'all' || item.primary.tier === kontrolTierFilter
+      ));
+      kontrolLastItems = finalItems;
+
+      if (finalItems.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+            <div class="text-3xl">✨</div>
+            <div class="text-xs font-extrabold text-slate-800">Tidak Ada Santri di Kategori Ini</div>
+            <p class="text-[11px] text-slate-500 max-w-sm mx-auto">
+              Belum ada santri yang melebihi batas pada periode &amp; filter yang dipilih.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const tierStyleMap = {
+        ringan: { badge: 'bg-amber-100 text-amber-900 border-amber-300', border: 'border-amber-200' },
+        sedang: { badge: 'bg-orange-100 text-orange-900 border-orange-300', border: 'border-orange-200' },
+        berat: { badge: 'bg-rose-100 text-rose-900 border-rose-300', border: 'border-rose-300' },
+      };
+
+      let html = '';
+      finalItems.forEach(item => {
+        const ts = tierStyleMap[item.primary.tier] || tierStyleMap.ringan;
+        const fu = getFollowUpStatusMeta(item.tlStatus);
+        const tierLabel = `${item.primary.label} (${item.primary.tier === 'berat' ? (item.primary.isOver30 ? '> 30%' : '25–30%') : item.primary.rangeLabel})`;
+        const noteRec = item.noteRec;
+
+        const asrBoxCls = item.isExemptAsrama
+          ? 'bg-slate-50 border-slate-200 text-slate-500'
+          : (item.asrama.isOverLimit ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50/70 border-emerald-200 text-emerald-900');
+        const asrText = item.isExemptAsrama
+          ? '<div class="text-xs font-bold text-slate-500">Laju / Bebas</div><div class="text-[10px] text-slate-400">Tidak wajib asrama</div>'
+          : `<div class="text-sm font-black font-mono">${item.asrama.percentLabel}</div><div class="text-[10px] font-mono opacity-80">${item.asrama.alpha} Alpa / ${item.asrama.jp} JP</div>`;
+
+        const mdnBoxCls = item.mdnu.isOverLimit
+          ? 'bg-rose-50 border-rose-200 text-rose-900'
+          : 'bg-emerald-50/70 border-emerald-200 text-emerald-900';
+
+        let noteHtml = '';
+        if (noteRec && (noteRec.catatan || noteRec.status !== 'belum')) {
+          const tglStr = noteRec.updatedAt ? String(noteRec.updatedAt).slice(0, 10) : '';
+          noteHtml = `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-0.5">
+              ${noteRec.catatan ? `<div class="font-medium text-slate-800 leading-snug">"${escapeHtml(noteRec.catatan)}"</div>` : ''}
+              <div class="text-[10px] text-slate-500 font-mono">
+                Petugas: <b>${escapeHtml(noteRec.petugas || 'Pos Keamanan')}</b>${tglStr ? ` &bull; ${tglStr}` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        html += `
+          <div class="p-3.5 rounded-2xl bg-white border ${ts.border} shadow-2xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${ts.badge}">
+                  ${escapeHtml(tierLabel)}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${fu.cls}">
+                  ${escapeHtml(fu.label)}
+                </span>
+              </div>
+              <span class="text-[10px] font-mono font-bold text-slate-400 shrink-0">${escapeHtml(item.primaryTrack)}</span>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(item.nama)}</h4>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">
+                PIN: <b>${item.pin}</b> &bull; Kelas ${escapeHtml(item.kelas)} &bull; Kamar ${escapeHtml(item.kamar)}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-2 rounded-xl border ${asrBoxCls}">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75">Asrama</div>
+                ${asrText}
+              </div>
+              <div class="p-2 rounded-xl border ${mdnBoxCls}">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75">MDNU</div>
+                <div class="text-sm font-black font-mono">${item.mdnu.percentLabel}</div>
+                <div class="text-[10px] font-mono opacity-80">${item.mdnu.alpha} Alpa / ${item.mdnu.jp} JP</div>
+              </div>
+            </div>
+
+            ${noteHtml}
+
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button type="button" onclick="openModalTindakLanjut('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+                <span>✏️ Tindak Lanjut</span>
+              </button>
+              <button type="button" onclick="bukaSidangDariKontrol('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+                <span>📝 Sidang Alpa</span>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function openModalTindakLanjut(pin) {
+      const periode = document.getElementById('selectKontrolPeriode')?.value || 'all';
+      const item = kontrolLastItems.find(x => x.pin === pin);
+      const santri = item || rawSantriList.find(s => String(s.pin || '').toUpperCase().trim() === pin);
+      const nama = item ? item.nama : ((santri && (santri.nama || santri.name)) || pin);
+      const tierInfo = item ? `${item.primary.label} (${item.primary.percentLabel})` : 'Kontrol >= 15%';
+      const existing = (kontrolAlphaNotes && kontrolAlphaNotes[periode] && kontrolAlphaNotes[periode][pin]) || {};
+
+      tlTarget = { pin, periode, nama };
+      document.getElementById('tlPin').innerText = pin;
+      document.getElementById('tlNama').innerText = nama;
+      document.getElementById('tlMeta').innerText = `${getPeriodeLabelKontrol(periode)} • ${tierInfo}`;
+      document.getElementById('tlStatus').value = existing.status || 'belum';
+      document.getElementById('tlCatatan').value = existing.catatan || '';
+      document.getElementById('tlPetugas').value = existing.petugas || 'Pos Keamanan Pondok';
+
+      document.getElementById('modalTindakLanjut').classList.remove('hidden');
+    }
+
+    function closeModalTindakLanjut() {
+      document.getElementById('modalTindakLanjut').classList.add('hidden');
+      tlTarget = null;
+    }
+
+    function saveTindakLanjut() {
+      if (!tlTarget || !db) return;
+      const status = document.getElementById('tlStatus').value || 'belum';
+      const catatan = (document.getElementById('tlCatatan').value || '').trim();
+      const petugas = (document.getElementById('tlPetugas').value || '').trim() || 'Pos Keamanan Pondok';
+      const root = PPNUConfig.ROOT_PATH;
+      const { pin, periode } = tlTarget;
+
+      const payload = (status === 'belum' && !catatan)
+        ? null
+        : {
+            status,
+            catatan,
+            petugas,
+            updatedAt: new Date().toISOString()
+          };
+
+      const updates = {};
+      updates[`${root}/kontrolAlphaNotes/${periode}/${pin}`] = payload;
+
+      const btn = document.getElementById('tlBtnSave');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Menyimpan...';
+      }
+
+      db.ref().update(updates)
+        .then(() => {
+          if (!kontrolAlphaNotes[periode]) kontrolAlphaNotes[periode] = {};
+          if (payload === null) delete kontrolAlphaNotes[periode][pin];
+          else kontrolAlphaNotes[periode][pin] = payload;
+          try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
+          closeModalTindakLanjut();
+          renderKontrolList();
+          showToast(`Catatan ${pin} tersimpan.`, '✅');
+        })
+        .catch(err => {
+          console.error('Gagal simpan tindak lanjut:', err);
+          showToast('Gagal menyimpan catatan ke Cloud', '❌');
+        })
+        .finally(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = 'Simpan Tindak Lanjut';
+          }
+        });
+    }
+
+    function bukaSidangDariKontrol(pin) {
+      switchTab('sidang');
+      const sel = document.getElementById('selectSidangSantri');
+      if (sel) {
+        sel.value = pin;
+        handleSelectSidangSantri();
+      }
+      const box = document.getElementById('sidangAlpaResultContainer');
+      if (box && box.scrollIntoView) {
+        setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      }
+    }
+
+    function copyKontrolWaReport() {
+      if (!kontrolLastItems || kontrolLastItems.length === 0) {
+        showToast('Tidak ada data santri untuk disalin.', 'ℹ️');
+        return;
+      }
+      const periode = document.getElementById('selectKontrolPeriode')?.value || 'all';
+      const jalur = document.getElementById('selectKontrolJalur')?.value || 'both';
+      const jalurLabel = jalur === 'asrama' ? 'Asrama Saja' : (jalur === 'mdnu' ? 'MDNU Saja' : 'Asrama & MDNU');
+      const groups = {
+        berat: kontrolLastItems.filter(i => i.primary.tier === 'berat'),
+        sedang: kontrolLastItems.filter(i => i.primary.tier === 'sedang'),
+        ringan: kontrolLastItems.filter(i => i.primary.tier === 'ringan'),
+      };
+
+      const lines = [
+        `*LAPORAN KONTROL SANTRI >= 15% ALPHA*`,
+        `Periode: ${getPeriodeLabelKontrol(periode)}`,
+        `Jalur: ${jalurLabel} | Total: ${kontrolLastItems.length} santri`,
+        ''
+      ];
+
+      function appendGroup(title, arr) {
+        if (!arr || arr.length === 0) return;
+        lines.push(`*${title} (${arr.length} Santri)*`);
+        arr.forEach((item, idx) => {
+          const asrStr = item.isExemptAsrama ? 'Laju' : `${item.asrama.percentLabel} (${item.asrama.alpha}/${item.asrama.jp})`;
+          const mdnStr = `${item.mdnu.percentLabel} (${item.mdnu.alpha}/${item.mdnu.jp})`;
+          const fu = item.tlStatus !== 'belum' ? ` | ${getFollowUpStatusMeta(item.tlStatus).label}` : '';
+          lines.push(`${idx + 1}. ${item.nama} (${item.kelas}/${item.kamar}) — Asr: ${asrStr} | MDNU: ${mdnStr}${fu}`);
+        });
+        lines.push('');
+      }
+
+      appendGroup('BERAT (>= 25%)', groups.berat);
+      appendGroup('SEDANG (20-25%)', groups.sedang);
+      appendGroup('RINGAN (15-20%)', groups.ringan);
+
+      const text = lines.join('\n').trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Laporan WA disalin ke clipboard!', '📋'))
+          .catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Laporan WA disalin ke clipboard!', '📋');
+      } catch (e) {
+        alert('Salin manual teks laporan berikut:\n\n' + text);
+      }
     }
   </script>
 </body>

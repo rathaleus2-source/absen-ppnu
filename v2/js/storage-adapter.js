@@ -209,6 +209,80 @@ const PPNUStorageAdapter = {
   },
 
   /**
+   * Klasifikasi santri yang melewati ambang batas >= 15% Alpha ke 3 tingkat tanpa label SP:
+   * - Aman: < 15%
+   * - Ringan: 15% <= alpha < 20%
+   * - Sedang: 20% <= alpha < 25%
+   * - Berat: >= 25% (sub-tag > 30% bila >= 30%)
+   *
+   * @param {number} countAlpha
+   * @param {number} totalSessions
+   * @returns {{ tier: string, label: string, rangeLabel: string, isOverLimit: boolean, isOver30: boolean, raw: number, value: number, numberText: string, percentLabel: string }}
+   */
+  classifyAlphaTier(countAlpha = 0, totalSessions = 0) {
+    if (!totalSessions || totalSessions <= 0) {
+      return {
+        tier: 'aman',
+        label: 'Aman',
+        rangeLabel: '< 15%',
+        isOverLimit: false,
+        isOver30: false,
+        raw: 0,
+        value: 0,
+        numberText: '0',
+        percentLabel: '0%',
+      };
+    }
+
+    const isOver15 = (countAlpha * 100 >= totalSessions * this.MAX_ALPHA_TOLERANCE_PERCENT);
+    const isOver20 = (countAlpha * 100 >= totalSessions * 20);
+    const isOver25 = (countAlpha * 100 >= totalSessions * 25);
+    const isOver30 = (countAlpha * 100 >= totalSessions * 30);
+
+    const fmt = this.formatAlphaPercent(countAlpha, totalSessions);
+    let displayVal = fmt.value;
+    if (!isOver20 && displayVal >= 20) displayVal = 19.9;
+    else if (!isOver25 && displayVal >= 25) displayVal = 24.9;
+    else if (!isOver30 && displayVal >= 30) displayVal = 29.9;
+
+    const numberText = Number.isInteger(displayVal) ? String(displayVal) : displayVal.toFixed(1).replace('.', ',');
+    const percentLabel = `${numberText}%`;
+
+    let tier = 'aman';
+    let label = 'Aman';
+    let rangeLabel = '< 15%';
+    if (!isOver15) {
+      tier = 'aman';
+      label = 'Aman';
+      rangeLabel = '< 15%';
+    } else if (isOver25) {
+      tier = 'berat';
+      label = 'Berat';
+      rangeLabel = isOver30 ? '≥ 30%' : '25–30%';
+    } else if (isOver20) {
+      tier = 'sedang';
+      label = 'Sedang';
+      rangeLabel = '20–25%';
+    } else {
+      tier = 'ringan';
+      label = 'Ringan';
+      rangeLabel = '15–20%';
+    }
+
+    return {
+      tier,
+      label,
+      rangeLabel,
+      isOverLimit: isOver15,
+      isOver30,
+      raw: fmt.raw,
+      value: displayVal,
+      numberText,
+      percentLabel,
+    };
+  },
+
+  /**
    * Kalkulator Cerdas Kedisiplinan Santri: Ambang Batas Ketat < 15% Alpha & Pemulihan
    * Menghitung apakah santri dalam batas aman (< 15%), atau butuh berapa jam hadir lagi berturut-turut
    * 
