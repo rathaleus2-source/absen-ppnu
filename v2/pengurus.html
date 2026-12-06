@@ -53,7 +53,7 @@
 
   <!-- ================= TOP HEADER ================= -->
   <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
-    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <a href="portal.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition" title="Kembali ke Gerbang Portal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
@@ -112,22 +112,22 @@
   </div>
 
   <!-- ================= 2. MEJA KERJA UTAMA PENGURUS (LOGGED IN) ================= -->
-  <main id="mainWorkspaceSection" class="max-w-md mx-auto px-3.5 pt-3.5 space-y-3 hidden">
+  <main id="mainWorkspaceSection" class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-3.5 space-y-3.5 hidden">
 
     <!-- 4-TAB NAVIGATION BAR -->
-    <nav class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-2xs flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
-      <button type="button" onclick="switchTab('radar')" id="tabBtnRadar" class="touch-target flex-1 min-w-[90px] py-2 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 bg-slate-900 text-white shadow-xs shrink-0">
+    <nav class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-2xs flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px]">
+      <button type="button" onclick="switchTab('radar')" id="tabBtnRadar" class="touch-target flex-1 min-w-[100px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0">
         <span>🕌 Radar</span>
       </button>
-      <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="touch-target flex-1 min-w-[95px] py-2 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100 shrink-0 relative">
+      <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative">
         <span>🚨 Meja Nakal</span>
-        <span id="badgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5 animate-ping"></span>
+        <span id="badgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2 animate-ping"></span>
       </button>
-      <button type="button" onclick="switchTab('takzir')" id="tabBtnTakzir" class="touch-target flex-1 min-w-[95px] py-2 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100 shrink-0">
+      <button type="button" onclick="switchTab('takzir')" id="tabBtnTakzir" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
         <span>⚖️ Buku Takzir</span>
-        <span id="badgeTakzirCount" class="text-[9px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded-full font-mono">0</span>
+        <span id="badgeTakzirCount" class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-mono">0</span>
       </button>
-      <button type="button" onclick="switchTab('sidang')" id="tabBtnSidang" class="touch-target flex-1 min-w-[95px] py-2 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100 shrink-0">
+      <button type="button" onclick="switchTab('sidang')" id="tabBtnSidang" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
         <span>📝 Sidang Alpa</span>
       </button>
     </nav>
@@ -136,68 +136,70 @@
     <section id="panelRadar" class="space-y-3">
       
       <!-- KONTROL SESI ASRAMA & TANGGAL -->
-      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs space-y-2.5">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-2xs space-y-2.5">
         <div class="flex items-center justify-between text-xs">
           <div class="flex items-center gap-1.5 font-bold text-slate-800">
             <span>📡</span>
             <span>Radar Sesi Asrama</span>
           </div>
           <div class="flex items-center gap-1">
-            <input type="date" id="inputRadarDate" onchange="handleRadarDateChange()" title="Pilih Tanggal Radar Sesi" class="text-[11px] font-mono font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-hidden">
+            <input type="date" id="inputRadarDate" onchange="handleRadarDateChange()" title="Pilih Tanggal Radar Sesi" class="min-h-[38px] text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-slate-700 focus:outline-hidden">
           </div>
         </div>
 
-        <!-- Tombol Sesi Subuh / Malam -->
-        <div class="grid grid-cols-2 gap-1.5 text-xs">
-          <button type="button" onclick="setRadarSession('subuh')" id="btnRadarSubuh" class="py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center bg-emerald-800 text-white shadow-xs">
-            <span>Subuh (05:00 - 06:30)</span>
-            <span class="text-[9px] font-normal text-emerald-200">Cutoff 06:30 WIB</span>
-          </button>
-          <button type="button" onclick="setRadarSession('malam')" id="btnRadarMalam" class="py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center text-slate-600 hover:bg-slate-100 border border-slate-200">
-            <span>Malam (18:30 - 23:00)</span>
-            <span class="text-[9px] font-normal text-slate-400">Kamis & Jumat Malam</span>
-          </button>
-        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-stretch">
+          <!-- Tombol Sesi Subuh / Malam -->
+          <div class="md:col-span-5 grid grid-cols-2 gap-1.5 text-xs">
+            <button type="button" onclick="setRadarSession('subuh')" id="btnRadarSubuh" class="min-h-[48px] py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center bg-emerald-800 text-white shadow-xs">
+              <span>Subuh (05:00 - 06:30)</span>
+              <span class="text-[9px] font-normal text-emerald-200">Cutoff 06:30 WIB</span>
+            </button>
+            <button type="button" onclick="setRadarSession('malam')" id="btnRadarMalam" class="min-h-[48px] py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center text-slate-600 hover:bg-slate-100 border border-slate-200">
+              <span>Malam (18:30 - 23:00)</span>
+              <span class="text-[9px] font-normal text-slate-400">Kamis &amp; Jumat Malam</span>
+            </button>
+          </div>
 
-        <!-- RINGKASAN REKAP STATS OBRAK-ABRIK -->
-        <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-[11px] pt-1">
-          <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[9px] text-slate-400">Total Mukim</div>
-            <div class="font-extrabold text-slate-800" id="statRadarTotal">0</div>
-          </div>
-          <div class="p-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
-            <div class="text-[9px] text-emerald-600">Sudah Tap</div>
-            <div class="font-extrabold text-emerald-700" id="statRadarHadir">0</div>
-          </div>
-          <div class="p-1.5 rounded-xl bg-rose-50 border border-rose-200">
-            <div class="text-[9px] text-rose-600">Belum Tap</div>
-            <div class="font-extrabold text-rose-700" id="statRadarBelum">0</div>
-          </div>
-          <div class="p-1.5 rounded-xl bg-amber-50 border border-amber-200">
-            <div class="text-[9px] text-amber-600">Izin Pos</div>
-            <div class="font-extrabold text-amber-700" id="statRadarIzin">0</div>
+          <!-- RINGKASAN REKAP STATS OBRAK-ABRIK -->
+          <div class="md:col-span-7 grid grid-cols-4 gap-1.5 text-center font-mono text-[11px]">
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-center">
+              <div class="text-[9.5px] text-slate-400">Total Mukim</div>
+              <div class="text-sm font-extrabold text-slate-800" id="statRadarTotal">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col justify-center">
+              <div class="text-[9.5px] text-emerald-600">Sudah Tap</div>
+              <div class="text-sm font-extrabold text-emerald-700" id="statRadarHadir">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-rose-50 border border-rose-200 flex flex-col justify-center">
+              <div class="text-[9.5px] text-rose-600">Belum Tap</div>
+              <div class="text-sm font-extrabold text-rose-700" id="statRadarBelum">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-col justify-center">
+              <div class="text-[9.5px] text-amber-600">Izin Pos</div>
+              <div class="text-sm font-extrabold text-amber-700" id="statRadarIzin">0</div>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- FILTER & SEARCH SANTRI RADAR -->
-      <div class="space-y-2">
-        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]">
-          <button type="button" onclick="setRadarFilter('belum')" id="tabRfBelum" class="px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-rose-700 text-white shadow-2xs">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+          <button type="button" onclick="setRadarFilter('belum')" id="tabRfBelum" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-rose-700 text-white shadow-2xs">
             ⚠️ Belum Tap (<span id="countRfBelum">0</span>)
           </button>
-          <button type="button" onclick="setRadarFilter('hadir')" id="tabRfHadir" class="px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-emerald-800 hover:bg-emerald-50 border border-slate-200">
+          <button type="button" onclick="setRadarFilter('hadir')" id="tabRfHadir" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-emerald-800 hover:bg-emerald-50 border border-slate-200">
             ✅ Sudah Tap (<span id="countRfHadir">0</span>)
           </button>
-          <button type="button" onclick="setRadarFilter('izin')" id="tabRfIzin" class="px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-amber-800 hover:bg-amber-50 border border-slate-200">
+          <button type="button" onclick="setRadarFilter('izin')" id="tabRfIzin" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-amber-800 hover:bg-amber-50 border border-slate-200">
             📋 Izin (<span id="countRfIzin">0</span>)
           </button>
-          <button type="button" onclick="setRadarFilter('semua')" id="tabRfSemua" class="px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200">
+          <button type="button" onclick="setRadarFilter('semua')" id="tabRfSemua" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200">
             Semua
           </button>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2">
+        <div class="flex flex-col sm:flex-row gap-2 md:w-[400px] shrink-0">
           <select id="selectRadarKamar" onchange="handleRadarKamarChange()" title="Filter Kamar Asrama" aria-label="Filter Kamar Asrama" class="touch-target w-full sm:w-44 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs">
             <option value="all">Semua Kamar</option>
           </select>
@@ -208,9 +210,9 @@
         </div>
       </div>
 
-      <!-- DAFTAR SANTRI RADAR KAMAR -->
-      <div id="radarListContainer" class="space-y-2">
-        <div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
+      <!-- DAFTAR SANTRI RADAR KAMAR (2 KOLOM DI DESKTOP) -->
+      <div id="radarListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="col-span-full p-6 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
           Memuat data radar kamar...
         </div>
       </div>
@@ -227,7 +229,7 @@
         </p>
       </div>
 
-      <div id="nakalListContainer" class="space-y-2.5">
+      <div id="nakalListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- Rendered by JS -->
       </div>
     </section>
@@ -243,7 +245,7 @@
         </p>
       </div>
 
-      <div id="takzirListContainer" class="space-y-2.5">
+      <div id="takzirListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- Rendered by JS -->
       </div>
     </section>
@@ -260,8 +262,8 @@
       </div>
 
       <!-- FORM CARI SANTRI SIDANG -->
-      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs space-y-3">
-        <div class="space-y-1">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-2xs space-y-3">
+        <div class="space-y-1 md:max-w-md">
           <label for="selectSidangSantri" class="block text-xs font-bold text-slate-700">Pilih Santri yang Bersidang</label>
           <select id="selectSidangSantri" onchange="handleSelectSidangSantri()" title="Pilih Santri yang Bersidang" class="touch-target w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
             <option value="">-- Pilih Santri --</option>
@@ -269,7 +271,7 @@
         </div>
 
         <!-- DAFTAR HARI ALPA SANTRI TERPILIH -->
-        <div id="sidangAlpaResultContainer" class="space-y-2 pt-1 border-t border-slate-100 hidden">
+        <div id="sidangAlpaResultContainer" class="space-y-2 pt-2 border-t border-slate-100 hidden">
           <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
             <div>
               <span>Daftar Sesi Alpa Santri Ini:</span>
@@ -278,7 +280,7 @@
             <span id="sidangAlpaTotalCount" class="font-mono text-rose-700 shrink-0">0 Alpa</span>
           </div>
 
-          <div id="sidangAlpaList" class="space-y-2 max-h-[360px] overflow-y-auto pr-0.5">
+          <div id="sidangAlpaList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[480px] overflow-y-auto pr-0.5">
             <!-- List kartu sesi alpa -->
           </div>
         </div>
@@ -327,10 +329,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.7"></script>
-  <script src="js/session-rules.js?v=2.1.7"></script>
-  <script src="js/storage-adapter.js?v=2.1.7"></script>
-  <script src="js/santri-store.js?v=2.1.7"></script>
+  <script src="js/config.js?v=2.1.8"></script>
+  <script src="js/session-rules.js?v=2.1.8"></script>
+  <script src="js/storage-adapter.js?v=2.1.8"></script>
+  <script src="js/santri-store.js?v=2.1.8"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -764,10 +766,11 @@
       Object.keys(tabs).forEach(t => {
         const item = tabs[t];
         if (t === tab) {
-          item.btn.className = 'touch-target flex-1 min-w-[95px] py-2 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 bg-slate-900 text-white shadow-xs shrink-0 relative';
+          item.btn.className = 'touch-target flex-1 min-w-[105px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0 relative';
           item.panel.classList.remove('hidden');
+          if (item.btn.scrollIntoView) item.btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         } else {
-          item.btn.className = 'touch-target flex-1 min-w-[95px] py-2 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100 shrink-0 relative';
+          item.btn.className = 'touch-target flex-1 min-w-[105px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative';
           item.panel.classList.add('hidden');
         }
       });
@@ -820,15 +823,15 @@
         semua: document.getElementById('tabRfSemua'),
       };
 
-      Object.keys(tabs).forEach(k => {
+        Object.keys(tabs).forEach(k => {
         const el = tabs[k];
         if (k === filter) {
-          if (k === 'belum') el.className = 'px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-rose-700 text-white shadow-2xs';
-          else if (k === 'hadir') el.className = 'px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-emerald-700 text-white shadow-2xs';
-          else if (k === 'izin') el.className = 'px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-amber-600 text-white shadow-2xs';
-          else el.className = 'px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-900 text-white shadow-2xs';
+          if (k === 'belum') el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-rose-700 text-white shadow-2xs';
+          else if (k === 'hadir') el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-emerald-700 text-white shadow-2xs';
+          else if (k === 'izin') el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-amber-600 text-white shadow-2xs';
+          else el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-900 text-white shadow-2xs';
         } else {
-          el.className = 'px-2.5 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
+          el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
         }
       });
 
@@ -946,7 +949,7 @@
           ? `Hari Libur Khusus: ${escapeHtml(holidayDesc)}`
           : (radarSession === 'subuh' ? 'Libur rutin Subuh (Jumat / Minggu)' : 'Tidak ada jadwal Asrama Malam pada hari ini');
         container.innerHTML = `
-          <div class="p-7 text-center bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
+          <div class="col-span-full p-7 text-center bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
             <div class="text-3xl">🏖️</div>
             <div class="text-xs font-extrabold text-amber-900">Sesi Asrama ini sedang Libur Terjadwal</div>
             <p class="text-[11px] text-amber-800">${liburReason}</p>
@@ -995,7 +998,7 @@
       if (filtered.length === 0) {
         if (radarFilter === 'belum') {
           container.innerHTML = `
-            <div class="p-8 text-center bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
+            <div class="col-span-full p-8 text-center bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
               <div class="text-3xl">🎉</div>
               <div class="text-xs font-bold text-emerald-900">Alhamdulillah, Seluruh Santri Sudah Tap!</div>
               <p class="text-[10.5px] text-emerald-700">Tidak ada santri mukim yang tertinggal pada sesi ini. Asrama tertib!</p>
@@ -1003,7 +1006,7 @@
           `;
         } else {
           container.innerHTML = `
-            <div class="p-8 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
+            <div class="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
               Tidak ada data santri pada filter ini.
             </div>
           `;
@@ -1116,7 +1119,7 @@
       const keys = Object.keys(penangguhanData || {});
       if (keys.length === 0) {
         container.innerHTML = `
-          <div class="p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+          <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
             <div class="text-3xl">🕊️</div>
             <div class="text-xs font-extrabold text-slate-800">Meja Bersih Tanpa Pelanggaran</div>
             <p class="text-[11px] text-slate-500 max-w-xs mx-auto">
@@ -1305,7 +1308,7 @@
 
       if (listTakzir.length === 0) {
         container.innerHTML = `
-          <div class="p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+          <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
             <div class="text-3xl">🎉</div>
             <div class="text-xs font-extrabold text-slate-800">Buku Takzir Bersih</div>
             <p class="text-[11px] text-slate-500">Tidak ada santri yang memiliki tanggungan hukuman takzir saat ini.</p>
@@ -1505,7 +1508,7 @@
 
       if (alpaItems.length === 0) {
         listContainer.innerHTML = `
-          <div class="p-6 text-center bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-800 font-bold space-y-1">
+          <div class="col-span-full p-6 text-center bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-800 font-bold space-y-1">
             <div>🎉 Santri ini tidak memiliki catatan Alpa aktif!</div>
             <div class="text-[10px] text-emerald-600 font-normal">Tidak ada data alpa yang perlu disidangkan.</div>
           </div>

@@ -40,7 +40,7 @@
 
   <!-- ================= TOP HERO SECTION ================= -->
   <header class="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-900 text-white border-b border-slate-800 shadow-lg">
-    <div class="max-w-md mx-auto px-4 pt-6 pb-5 space-y-4">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       
       <!-- IDENTITAS PESANTREN -->
       <div class="flex items-center gap-3.5">
@@ -52,13 +52,13 @@
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             Sistem Presensi Terpadu v2.0
           </div>
-          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">PP. Nurul Ummah Putra</h1>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">PP. Nurul Ummah Putra</h1>
           <p class="text-xs text-slate-400 font-medium">Kotagede, Yogyakarta</p>
         </div>
       </div>
 
       <!-- STATUS WAKTU & SESI LIVE -->
-      <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3 flex items-center justify-between shadow-xs">
+      <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3 flex items-center justify-between gap-4 shadow-xs md:min-w-[340px]">
         <div>
           <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Waktu Indonesia Barat</div>
           <div id="liveClockWIB" class="text-sm font-mono font-extrabold text-emerald-400">--:--:-- WIB</div>
@@ -73,103 +73,113 @@
   </header>
 
   <!-- ================= 4 GERBANG UTAMA (ROLE PORTALS) ================= -->
-  <main class="max-w-md mx-auto px-3.5 pt-4 space-y-3.5">
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-4">
 
     <div class="px-1 flex items-center justify-between text-xs font-extrabold text-slate-500 uppercase tracking-wider">
       <span>PILIH GERBANG PORTAL</span>
       <span class="text-[10px] text-emerald-700 font-mono font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">4 Peran</span>
     </div>
 
-    <!-- 1. MADING SANTRI -->
-    <a href="santri.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-emerald-300 transition-all duration-200 active:scale-[0.99] group">
-      <div class="flex items-start justify-between gap-3 mb-2">
-        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-200">
-          🎓
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-4">
+      <!-- 1. MADING SANTRI -->
+      <a href="santri.html" class="flex flex-col justify-between h-full bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-emerald-300 transition-all duration-200 active:scale-[0.99] group">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-200">
+              🎓
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+              Bebas Akses (Tanpa Login)
+            </span>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
+            Mading & Rekap Santri
+          </h3>
+          <p class="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">
+            Papan pengumuman presensi kelas harian, riwayat scan mandiri, dan kalkulator matematika batas aman alpa &lt; 15%.
+          </p>
         </div>
-        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-          Bebas Akses (Tanpa Login)
-        </span>
-      </div>
-      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
-        Mading & Rekap Santri
-      </h3>
-      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-        Papan pengumuman presensi kelas harian, riwayat scan mandiri, dan kalkulator matematika batas aman alpa 15%.
-      </p>
-      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
-        <span>Buka Papan Mading</span>
-        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </div>
-    </a>
+        <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+          <span>Buka Papan Mading</span>
+          <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </div>
+      </a>
 
-    <!-- 2. PRESENSI USTADZ -->
-    <a href="ustadz.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-teal-300 transition-all duration-200 active:scale-[0.99] group">
-      <div class="flex items-start justify-between gap-3 mb-2">
-        <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-200">
-          📖
+      <!-- 2. PRESENSI USTADZ -->
+      <a href="ustadz.html" class="flex flex-col justify-between h-full bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-teal-300 transition-all duration-200 active:scale-[0.99] group">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-200">
+              📖
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 shrink-0">
+              🔒 Dilindungi Sandi
+            </span>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-teal-700 transition">
+            Presensi Pelajaran (Ustadz)
+          </h3>
+          <p class="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">
+            Input dan verifikasi kehadiran santri saat jam ngaji di kelas. Desain tombol kartu ramah jempol (Hadir, Izin, Alpha, Takzir).
+          </p>
         </div>
-        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 shrink-0">
-          🔒 Dilindungi Sandi
-        </span>
-      </div>
-      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-teal-700 transition">
-        Presensi Pelajaran (Ustadz)
-      </h3>
-      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-        Input dan verifikasi kehadiran santri saat jam ngaji di kelas. Desain tombol kartu ramah jempol (Hadir, Izin, Alpha, Takzir).
-      </p>
-      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
-        <span>Masuk Presensi Kelas</span>
-        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </div>
-    </a>
+        <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
+          <span>Masuk Presensi Kelas</span>
+          <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </div>
+      </a>
 
-    <!-- 3. PENGURUS KEAMANAN -->
-    <a href="pengurus.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-amber-300 transition-all duration-200 active:scale-[0.99] group">
-      <div class="flex items-start justify-between gap-3 mb-2">
-        <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-200">
-          🛡️
+      <!-- 3. PENGURUS KEAMANAN -->
+      <a href="pengurus.html" class="flex flex-col justify-between h-full bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-amber-300 transition-all duration-200 active:scale-[0.99] group">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-200">
+              🛡️
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+              Divisi Keamanan
+            </span>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-amber-700 transition">
+            Pos Keamanan & Takzir
+          </h3>
+          <p class="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">
+            Radar kamar Subuh/Malam, buku catatan takzir, deteksi otomatis santri tap kabur, dan sidang alpa tanggal 1.
+          </p>
         </div>
-        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
-          Divisi Keamanan
-        </span>
-      </div>
-      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-amber-700 transition">
-        Pos Keamanan & Takzir
-      </h3>
-      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-        Radar kamar Subuh/Malam, buku catatan takzir, deteksi otomatis santri tap kabur, dan sidang alpa tanggal 1.
-      </p>
-      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
-        <span>Meja Pos Keamanan</span>
-        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </div>
-    </a>
+        <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
+          <span>Meja Pos Keamanan</span>
+          <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </div>
+      </a>
 
-    <!-- 4. SUPERADMIN & REKAP MASTER -->
-    <a href="admin.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-400 transition-all duration-200 active:scale-[0.99] group">
-      <div class="flex items-start justify-between gap-3 mb-2">
-        <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-slate-800 group-hover:text-white transition-colors duration-200">
-          📊
+      <!-- 4. SUPERADMIN & REKAP MASTER -->
+      <a href="admin.html" class="flex flex-col justify-between h-full bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-400 transition-all duration-200 active:scale-[0.99] group">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-slate-800 group-hover:text-white transition-colors duration-200">
+              📊
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+              Superadmin
+            </span>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-slate-900 transition">
+            Spreadsheet Master & Pengaturan
+          </h3>
+          <p class="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">
+            Tabel master seluruh santri multi-sesi, pengaturan libur pesantren, dan kelola status (Mukim, Laju, Kantin, Boyong).
+          </p>
         </div>
-        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-          Superadmin
-        </span>
-      </div>
-      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-slate-900 transition">
-        Spreadsheet Master & Pengaturan
-      </h3>
-      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-        Tabel master seluruh santri multi-sesi, pengaturan libur pesantren, dan kelola status (Mukim, Laju, Kantin, Boyong).
-      </p>
-      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700">
-        <span>Buka Spreadsheet Induk</span>
-        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </div>
-    </a>
+        <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700">
+          <span>Buka Spreadsheet Induk</span>
+          <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </div>
+      </a>
+    </div>
 
     <!-- ================= STATUS SINKRONISASI DATABASE CLOUD ================= -->
-    <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs space-y-2.5 mt-4">
+    <section class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs space-y-2.5">
       <div class="flex items-center justify-between text-xs font-bold text-slate-700">
         <span class="flex items-center gap-1.5">
           <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
@@ -180,12 +190,12 @@
           <span id="cloudConnText">Menghubungkan...</span>
         </span>
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px] font-medium text-slate-600">
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5 text-[11px] font-medium text-slate-600">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
           <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Pembaruan Terakhir</div>
           <div id="cloudLastSyncText" class="font-mono text-slate-800 font-bold truncate">Memuat...</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
           <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Jadwal Hari Ini</div>
           <div id="todayScheduleStatus" class="text-slate-800 font-bold truncate">Memeriksa...</div>
         </div>
@@ -202,8 +212,8 @@
   </main>
 
   <!-- ================= MODUL JS WAKTU WIB ================= -->
-  <script src="js/config.js?v=2.1.7"></script>
-  <script src="js/session-rules.js?v=2.1.7"></script>
+  <script src="js/config.js?v=2.1.8"></script>
+  <script src="js/session-rules.js?v=2.1.8"></script>
   <script>
     let holidaysData = {};
     let isCloudConnected = false;

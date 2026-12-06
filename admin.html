@@ -46,12 +46,12 @@
     }
     @media (max-width: 640px) {
       :root {
-        --col-pin-w: 44px;
-        --col-nama-w: 122px;
+        --col-pin-w: 0px;
+        --col-nama-w: 128px;
         --col-stat-w: 34px;
         --col-pct-w: 48px;
         --col-sesi-w: 42px;
-        --cell-h: 34px;
+        --cell-h: 38px;
         --cell-font: 10.5px;
         --cell-badge-w: 24px;
         --cell-badge-h: 20px;
@@ -196,6 +196,16 @@
       z-index: 37 !important;
     }
 
+    @media (max-width: 640px) {
+      table.app-table .col-pin,
+      .sticky-col-pin {
+        display: none !important;
+      }
+      .sticky-col-nama {
+        left: 0 !important;
+      }
+    }
+
     .sticky-header {
       position: sticky;
       top: 0;
@@ -276,7 +286,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-32 overflow-x-hidden select-none">
+<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-24 md:pb-16 overflow-x-hidden select-none">
 
   <!-- ================= TOP HEADER APLIKASI ================= -->
   <header class="sticky top-0 z-50 bg-slate-900 text-white shadow-md border-b border-slate-800">
@@ -340,55 +350,98 @@
   <!-- ================= WORKSPACE SUPERADMIN ================= -->
   <main id="adminWorkspace" class="max-w-7xl mx-auto px-2 sm:px-4 pt-3 space-y-3">
 
-    <!-- MASTER TAB NAVIGATION -->
-    <nav class="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-1 overflow-x-auto no-scrollbar text-xs font-bold">
-      <button type="button" onclick="switchAdminTab('asrama')" id="tabNavAsrama" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs">
+    <!-- MASTER TAB NAVIGATION (DESKTOP) -->
+    <nav class="hidden md:flex bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px] font-bold">
+      <button type="button" onclick="switchAdminTab('asrama')" id="tabNavAsrama" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs">
         <span>🛏️</span> Master Asrama
       </button>
-      <button type="button" onclick="switchAdminTab('mdnu')" id="tabNavMDNU" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
+      <button type="button" onclick="switchAdminTab('mdnu')" id="tabNavMDNU" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
         <span>📖</span> Master MDNU
       </button>
-      <button type="button" onclick="switchAdminTab('santri')" id="tabNavSantri" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
+      <button type="button" onclick="switchAdminTab('santri')" id="tabNavSantri" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
         <span>👥</span> Kelola Santri (<span id="badgeTotalSantri">0</span>)
       </button>
-      <button type="button" onclick="switchAdminTab('malamSabtu')" id="tabNavMalamSabtu" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
+      <button type="button" onclick="switchAdminTab('malamSabtu')" id="tabNavMalamSabtu" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
         <span>🌙</span> Malam Sabtu
       </button>
-      <button type="button" onclick="switchAdminTab('libur')" id="tabNavLibur" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
+      <button type="button" onclick="switchAdminTab('libur')" id="tabNavLibur" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
         <span>🏖️</span> Jadwal Libur
       </button>
-      <button type="button" onclick="switchAdminTab('security')" id="tabNavSecurity" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-        <span>🛡️</span> Reset & Password
+      <button type="button" onclick="switchAdminTab('security')" id="tabNavSecurity" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
+        <span>🛡️</span> Reset &amp; Password
       </button>
     </nav>
+
+    <!-- MENU BAWAH KHUSUS HP (GAYA APP MODERN) -->
+    <nav id="mobileBottomNavAdmin" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
+      <div class="grid grid-cols-4 gap-1 px-1.5 py-1.5">
+        <button type="button" onclick="switchAdminTab('asrama')" id="mobAdminTabAsrama" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
+          <span class="text-lg leading-none">🏠</span>
+          <span class="text-[11px] mt-1 leading-tight">Asrama</span>
+        </button>
+        <button type="button" onclick="switchAdminTab('mdnu')" id="mobAdminTabMDNU" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">📖</span>
+          <span class="text-[11px] mt-1 leading-tight">MDNU</span>
+        </button>
+        <button type="button" onclick="switchAdminTab('santri')" id="mobAdminTabSantri" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">👥</span>
+          <span class="text-[11px] mt-1 leading-tight">Santri</span>
+        </button>
+        <button type="button" onclick="toggleAdminMoreSheet()" id="mobAdminTabMore" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">⚙️</span>
+          <span class="text-[11px] mt-1 leading-tight">Lainnya</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- BOTTOM SHEET MENU LAINNYA KHUSUS HP -->
+    <div id="mobileAdminMoreSheet" class="md:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-end justify-center" onclick="toggleAdminMoreSheet(true)">
+      <div class="w-full bg-white rounded-t-3xl p-4 pb-6 shadow-2xl border-t border-slate-200 space-y-2.5" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Menu Admin Lainnya</span>
+          <button type="button" onclick="toggleAdminMoreSheet(true)" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold">✕</button>
+        </div>
+        <button type="button" onclick="selectAdminMoreTab('malamSabtu')" id="sheetBtnMalamSabtu" class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left text-sm font-bold text-slate-800 flex items-center gap-3 active:scale-[0.99] transition">
+          <span class="text-lg">🌙</span>
+          <span>Alokasi Malam Sabtu</span>
+        </button>
+        <button type="button" onclick="selectAdminMoreTab('libur')" id="sheetBtnLibur" class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left text-sm font-bold text-slate-800 flex items-center gap-3 active:scale-[0.99] transition">
+          <span class="text-lg">🏖️</span>
+          <span>Jadwal Hari Libur</span>
+        </button>
+        <button type="button" onclick="selectAdminMoreTab('security')" id="sheetBtnSecurity" class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left text-sm font-bold text-slate-800 flex items-center gap-3 active:scale-[0.99] transition">
+          <span class="text-lg">🛡️</span>
+          <span>Reset Data, Gembok &amp; Password</span>
+        </button>
+      </div>
+    </div>
 
     <!-- ================= TAB 1: MASTER SPREADSHEET ASRAMA ================= -->
     <section id="panelAsrama" class="space-y-3">
       <!-- TOOLBAR KONTROL SPREADSHEET ASRAMA -->
-      <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-            <h2 class="text-sm font-extrabold text-slate-900">Rekap Asrama Putra (Subuh & Malam)</h2>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Rekap Asrama Putra (Subuh &amp; Malam)</h2>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <div class="relative">
-              <label for="inputSearchAsrama" class="sr-only">Cari santri Asrama</label>
-              <input type="text" id="inputSearchAsrama" oninput="renderAsramaSpreadsheet()" placeholder="Cari nama / PIN..." title="Cari nama atau PIN santri di tabel Asrama" class="w-40 sm:w-48 pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-emerald-600">
-              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </div>
-            <button type="button" onclick="exportToExcel('asrama')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleExtraFilterPanel('asrama')" id="btnToggleFilterAsrama" class="sm:hidden min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1 transition">
+              <span>⚙️</span>
+              <span>Filter &amp; Cari</span>
+            </button>
+            <button type="button" onclick="exportToExcel('asrama')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              <span>Download Excel</span>
+              <span>Excel</span>
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-          <div>
-            <label for="selectMonthAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Bulan & Tahun</label>
-            <select id="selectMonthAsrama" name="selectMonthAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Bulan & Tahun Asrama" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs items-end">
+          <div class="min-w-0">
+            <label for="selectMonthAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Bulan &amp; Tahun</label>
+            <select id="selectMonthAsrama" name="selectMonthAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Bulan & Tahun Asrama" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
               <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
               <option value="2026-10">Oktober 2026</option>
@@ -397,9 +450,9 @@
               <option value="2026-07">Juli 2026 (Terkunci)</option>
             </select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="selectKelasAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Filter Kelas</label>
-            <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
               <option value="all" selected>Semua Kelas</option>
               <option value="1UA">Kelas 1UA</option>
               <option value="2UA">Kelas 2UA</option>
@@ -408,35 +461,45 @@
               <option value="2AA">Kelas 2AA</option>
             </select>
           </div>
+          <div class="col-span-2 sm:col-span-1 grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'start')" class="min-h-[40px] py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-200 active:scale-95 transition" title="Geser ke Awal Bulan">
+              « Awal
+            </button>
+            <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'today')" class="min-h-[40px] py-2 px-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-xs font-bold text-emerald-800 border border-emerald-300 active:scale-95 transition" title="Geser ke Hari Ini">
+              ⇔ Hari Ini
+            </button>
+            <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'end')" class="min-h-[40px] py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-200 active:scale-95 transition" title="Geser ke Akhir Bulan">
+              Akhir »
+            </button>
+          </div>
+        </div>
+
+        <div id="extraFilterAsrama" class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs items-end">
+          <div class="relative">
+            <label for="inputSearchAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Cari Santri</label>
+            <div class="relative">
+              <input type="text" id="inputSearchAsrama" oninput="renderAsramaSpreadsheet()" placeholder="Cari nama / PIN..." title="Cari nama atau PIN santri di tabel Asrama" class="w-full min-h-[40px] pl-8 pr-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-emerald-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+          </div>
           <div>
             <label for="selectStatusAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Filter Santri</label>
-            <select id="selectStatusAsrama" name="selectStatusAsrama" onchange="renderAsramaSpreadsheet()" title="Filter Status Santri Asrama" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <select id="selectStatusAsrama" name="selectStatusAsrama" onchange="renderAsramaSpreadsheet()" title="Filter Status Santri Asrama" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
               <option value="mukim" selected>Santri Mukim Saja</option>
               <option value="all">Semua Termasuk Laju</option>
             </select>
           </div>
-          <div class="flex items-end">
-            <label class="flex items-center gap-1.5 cursor-pointer py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-xl w-full">
-              <input type="checkbox" id="chkHideEmptyAsrama" onchange="renderAsramaSpreadsheet()" title="Sembunyikan Kolom Libur Asrama" aria-label="Sembunyikan Kolom Libur Asrama" class="rounded text-emerald-600 focus:ring-0">
-              <span class="text-[11px] font-medium text-slate-700">Sembunyikan Libur</span>
+          <div>
+            <label class="flex items-center gap-2 cursor-pointer min-h-[40px] py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl w-full">
+              <input type="checkbox" id="chkHideEmptyAsrama" checked onchange="renderAsramaSpreadsheet()" title="Sembunyikan Kolom Libur Asrama" aria-label="Sembunyikan Kolom Libur Asrama" class="rounded text-emerald-600 focus:ring-0">
+              <span class="text-xs font-semibold text-slate-700">Sembunyikan Libur</span>
             </label>
-          </div>
-          <div class="flex items-end gap-1">
-            <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'start')" class="flex-1 py-1.5 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 border border-slate-200" title="Geser ke Awal Bulan">
-              « Awal
-            </button>
-            <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'today')" class="flex-1 py-1.5 px-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-[11px] font-bold text-emerald-800 border border-emerald-300" title="Geser ke Hari Ini">
-              ⇔ Hari Ini
-            </button>
-            <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'end')" class="flex-1 py-1.5 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 border border-slate-200" title="Geser ke Akhir Bulan">
-              Akhir »
-            </button>
           </div>
         </div>
       </div>
 
       <!-- HEADER BANNER ASRAMA (IDENTIK WEB UTAMA) -->
-      <div id="bannerAsrama" class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-xs flex items-center justify-between">
+      <div id="bannerAsrama" class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 text-white font-extrabold px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
           <span class="text-xs sm:text-sm tracking-wide" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA</span>
@@ -455,30 +518,29 @@
     <!-- ================= TAB 2: MASTER SPREADSHEET MDNU ================= -->
     <section id="panelMDNU" class="space-y-3 hidden">
       <!-- TOOLBAR KONTROL SPREADSHEET MDNU -->
-      <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full bg-teal-500"></span>
-            <h2 class="text-sm font-extrabold text-slate-900">Rekap MDNU Putra (Sore & Pel 1-3)</h2>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full bg-teal-500 shrink-0"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Rekap MDNU Putra (Sore &amp; Pel 1-3)</h2>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <div class="relative">
-              <label for="inputSearchMDNU" class="sr-only">Cari santri MDNU</label>
-              <input type="text" id="inputSearchMDNU" oninput="renderMDNUSpreadsheet()" placeholder="Cari nama / PIN..." title="Cari nama atau PIN santri di tabel MDNU" class="w-40 sm:w-48 pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-600">
-              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </div>
-            <button type="button" onclick="exportToExcel('mdnu')" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleExtraFilterPanel('mdnu')" id="btnToggleFilterMDNU" class="sm:hidden min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1 transition">
+              <span>⚙️</span>
+              <span>Filter &amp; Cari</span>
+            </button>
+            <button type="button" onclick="exportToExcel('mdnu')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              <span>Download Excel</span>
+              <span>Excel</span>
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div>
-            <label for="selectMonthMDNU" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Bulan & Tahun</label>
-            <select id="selectMonthMDNU" name="selectMonthMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Bulan & Tahun MDNU" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs items-end">
+          <div class="min-w-0">
+            <label for="selectMonthMDNU" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Bulan &amp; Tahun</label>
+            <select id="selectMonthMDNU" name="selectMonthMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Bulan & Tahun MDNU" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
               <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
               <option value="2026-10">Oktober 2026</option>
@@ -487,9 +549,9 @@
               <option value="2026-07">Juli 2026 (Terkunci)</option>
             </select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="selectKelasMDNU" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Filter Kelas</label>
-            <select id="selectKelasMDNU" name="selectKelasMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Kelas MDNU" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <select id="selectKelasMDNU" name="selectKelasMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Kelas MDNU" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
               <option value="1UA" selected>Kelas 1UA</option>
               <option value="2UA">Kelas 2UA</option>
               <option value="1WA">Kelas 1WA</option>
@@ -498,28 +560,38 @@
               <option value="all">Semua Kelas</option>
             </select>
           </div>
-          <div class="flex items-end">
-            <label class="flex items-center gap-1.5 cursor-pointer py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-xl w-full">
-              <input type="checkbox" id="chkHideEmptyMDNU" onchange="renderMDNUSpreadsheet()" title="Sembunyikan Kolom Libur MDNU" aria-label="Sembunyikan Kolom Libur MDNU" class="rounded text-teal-600 focus:ring-0">
-              <span class="text-[11px] font-medium text-slate-700">Sembunyikan Kolom Libur</span>
-            </label>
-          </div>
-          <div class="flex items-end gap-1">
-            <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'start')" class="flex-1 py-1.5 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 border border-slate-200" title="Geser ke Awal Bulan">
+          <div class="col-span-2 sm:col-span-1 grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'start')" class="min-h-[40px] py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-200 active:scale-95 transition" title="Geser ke Awal Bulan">
               « Awal
             </button>
-            <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'today')" class="flex-1 py-1.5 px-1 rounded-xl bg-teal-100 hover:bg-teal-200 text-[11px] font-bold text-teal-800 border border-teal-300" title="Geser ke Hari Ini">
+            <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'today')" class="min-h-[40px] py-2 px-2 rounded-xl bg-teal-100 hover:bg-teal-200 text-xs font-bold text-teal-800 border border-teal-300 active:scale-95 transition" title="Geser ke Hari Ini">
               ⇔ Hari Ini
             </button>
-            <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'end')" class="flex-1 py-1.5 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 border border-slate-200" title="Geser ke Akhir Bulan">
+            <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'end')" class="min-h-[40px] py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-200 active:scale-95 transition" title="Geser ke Akhir Bulan">
               Akhir »
             </button>
+          </div>
+        </div>
+
+        <div id="extraFilterMDNU" class="hidden sm:grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs items-end">
+          <div class="relative">
+            <label for="inputSearchMDNU" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Cari Santri</label>
+            <div class="relative">
+              <input type="text" id="inputSearchMDNU" oninput="renderMDNUSpreadsheet()" placeholder="Cari nama / PIN..." title="Cari nama atau PIN santri di tabel MDNU" class="w-full min-h-[40px] pl-8 pr-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+          </div>
+          <div>
+            <label class="flex items-center gap-2 cursor-pointer min-h-[40px] py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl w-full">
+              <input type="checkbox" id="chkHideEmptyMDNU" checked onchange="renderMDNUSpreadsheet()" title="Sembunyikan Kolom Libur MDNU" aria-label="Sembunyikan Kolom Libur MDNU" class="rounded text-teal-600 focus:ring-0">
+              <span class="text-xs font-semibold text-slate-700">Sembunyikan Kolom Libur</span>
+            </label>
           </div>
         </div>
       </div>
 
       <!-- HEADER BANNER MDNU (IDENTIK WEB UTAMA) -->
-      <div id="bannerMDNU" class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-slate-900 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-xs flex items-center justify-between">
+      <div id="bannerMDNU" class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-slate-900 text-white font-extrabold px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
           <span class="text-xs sm:text-sm tracking-wide" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA</span>
@@ -544,44 +616,49 @@
             <p class="text-xs text-slate-500">Atur status Mukim, Laju, Kantin, Cuti, dan Boyong sesuai hukum absensi pesantren.</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="openModalTambahSantri()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
+            <button type="button" onclick="openModalTambahSantri()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
               <span>+ Tambah Santri</span>
             </button>
           </div>
         </div>
 
         <!-- FILTER CHIPS & SEARCH -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
-            <button type="button" onclick="setFilterSantriInduk('all')" id="btnFsAll" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-900 text-white shadow-2xs shrink-0">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs pb-0.5">
+            <button type="button" onclick="setFilterSantriInduk('all')" id="btnFsAll" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-900 text-white shadow-2xs shrink-0">
               Semua (<span id="countFsAll">0</span>)
             </button>
-            <button type="button" onclick="setFilterSantriInduk('mukim')" id="btnFsMukim" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 shrink-0">
+            <button type="button" onclick="setFilterSantriInduk('mukim')" id="btnFsMukim" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 shrink-0">
               Mukim (<span id="countFsMukim">0</span>)
             </button>
-            <button type="button" onclick="setFilterSantriInduk('laju')" id="btnFsLaju" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-amber-800 hover:bg-amber-50 border border-slate-200 shrink-0">
+            <button type="button" onclick="setFilterSantriInduk('laju')" id="btnFsLaju" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-amber-800 hover:bg-amber-50 border border-slate-200 shrink-0">
               Laju (<span id="countFsLaju">0</span>)
             </button>
-            <button type="button" onclick="setFilterSantriInduk('kantin')" id="btnFsKantin" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-purple-800 hover:bg-purple-50 border border-slate-200 shrink-0">
+            <button type="button" onclick="setFilterSantriInduk('kantin')" id="btnFsKantin" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-purple-800 hover:bg-purple-50 border border-slate-200 shrink-0">
               Kantin (<span id="countFsKantin">0</span>)
             </button>
-            <button type="button" onclick="setFilterSantriInduk('cuti')" id="btnFsCuti" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-sky-800 hover:bg-sky-50 border border-slate-200 shrink-0">
+            <button type="button" onclick="setFilterSantriInduk('cuti')" id="btnFsCuti" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-sky-800 hover:bg-sky-50 border border-slate-200 shrink-0">
               Cuti (<span id="countFsCuti">0</span>)
             </button>
-            <button type="button" onclick="setFilterSantriInduk('boyong')" id="btnFsBoyong" class="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-rose-800 hover:bg-rose-50 border border-slate-200 shrink-0">
+            <button type="button" onclick="setFilterSantriInduk('boyong')" id="btnFsBoyong" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-rose-800 hover:bg-rose-50 border border-slate-200 shrink-0">
               Boyong (<span id="countFsBoyong">0</span>)
             </button>
           </div>
 
           <div class="flex-1 min-w-[200px] relative">
             <label for="inputSearchSantriInduk" class="sr-only">Cari nama atau PIN santri</label>
-            <input type="text" id="inputSearchSantriInduk" oninput="renderSantriIndukList()" title="Cari nama atau PIN santri" aria-label="Cari nama atau PIN santri" placeholder="Cari nama atau PIN santri..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-slate-800">
-            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="inputSearchSantriInduk" oninput="renderSantriIndukList()" title="Cari nama atau PIN santri" aria-label="Cari nama atau PIN santri" placeholder="Cari nama atau PIN santri..." class="w-full min-h-[42px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[13px] sm:text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-slate-800">
+            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           </div>
         </div>
 
-        <!-- DAFTAR SANTRI TABLE -->
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <!-- DAFTAR SANTRI CARDS KHUSUS HP -->
+        <div id="mobileSantriIndukCards" class="md:hidden space-y-2.5">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+        <!-- DAFTAR SANTRI TABLE (DESKTOP & TABLET) -->
+        <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
           <table class="w-full text-left text-xs">
             <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
               <tr>
@@ -774,7 +851,13 @@
             </button>
           </div>
 
-          <div class="border border-slate-200 rounded-xl overflow-x-auto">
+          <!-- DAFTAR LIBUR CARDS KHUSUS HP -->
+          <div id="mobileLiburKhususCards" class="md:hidden space-y-2.5">
+            <!-- Rendered dynamically by JS -->
+          </div>
+
+          <!-- DAFTAR LIBUR TABLE (DESKTOP & TABLET) -->
+          <div class="hidden md:block border border-slate-200 rounded-xl overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
                 <tr>
@@ -819,21 +902,21 @@
             Mengubah batas ini hanya membuka edit sel Admin &amp; Sidang Alpa Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-10-31</span>.
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="touch-target px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition">
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+            <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition">
               🔓 Buka Mulai Awal Semester (14 Jul 2026)
             </button>
-            <button type="button" onclick="setQuickFrozenDate('2026-10-31')" class="touch-target px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
+            <button type="button" onclick="setQuickFrozenDate('2026-10-31')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
               🧊 Kunci Lagi (s.d. 31 Okt 2026)
             </button>
           </div>
 
-          <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-100">
-            <div>
+          <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-col sm:flex-row sm:items-end gap-2 pt-2 border-t border-slate-100">
+            <div class="w-full sm:w-auto">
               <label for="inputFrozenUntilDate" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Terkunci Sampai Tanggal (Custom)</label>
-              <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+              <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="w-full sm:w-auto min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
             </div>
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
+            <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
               Simpan Tanggal Gembok
             </button>
           </form>
@@ -1069,11 +1152,11 @@
   </div>
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.1.7"></script>
-  <script src="js/session-rules.js?v=2.1.7"></script>
+  <script src="js/config.js?v=2.1.8"></script>
+  <script src="js/session-rules.js?v=2.1.8"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.7"></script>
-  <script src="js/storage-adapter.js?v=2.1.7"></script>
+  <script src="js/santri-store.js?v=2.1.8"></script>
+  <script src="js/storage-adapter.js?v=2.1.8"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -1604,8 +1687,38 @@
     }
 
     // ================= TAB SWITCHING =================
+    function toggleExtraFilterPanel(type) {
+      const id = (type === 'asrama') ? 'extraFilterAsrama' : 'extraFilterMDNU';
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function toggleAdminMoreSheet(forceClose) {
+      const sheet = document.getElementById('mobileAdminMoreSheet');
+      if (!sheet) return;
+      if (forceClose) {
+        sheet.classList.add('hidden');
+        sheet.classList.remove('flex');
+        return;
+      }
+      const isHidden = sheet.classList.contains('hidden');
+      if (isHidden) {
+        sheet.classList.remove('hidden');
+        sheet.classList.add('flex');
+      } else {
+        sheet.classList.add('hidden');
+        sheet.classList.remove('flex');
+      }
+    }
+
+    function selectAdminMoreTab(tab) {
+      toggleAdminMoreSheet(true);
+      switchAdminTab(tab);
+    }
+
     function switchAdminTab(tab) {
       currentAdminTab = tab;
+      toggleAdminMoreSheet(true);
       const tabConfig = {
         asrama: { btn: document.getElementById('tabNavAsrama'), panel: document.getElementById('panelAsrama') },
         mdnu: { btn: document.getElementById('tabNavMDNU'), panel: document.getElementById('panelMDNU') },
@@ -1619,13 +1732,29 @@
         const { btn, panel } = tabConfig[t];
         if (!btn || !panel) return;
         if (t === tab) {
-          btn.className = "px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs";
+          btn.className = "px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs";
           panel.classList.remove('hidden');
         } else {
-          btn.className = "px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100";
+          btn.className = "px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100";
           panel.classList.add('hidden');
         }
       });
+
+      const mobAsr = document.getElementById('mobAdminTabAsrama');
+      const mobMdn = document.getElementById('mobAdminTabMDNU');
+      const mobSan = document.getElementById('mobAdminTabSantri');
+      const mobMore = document.getElementById('mobAdminTabMore');
+      const mobActiveMap = {
+        asrama: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80",
+        mdnu: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80",
+        santri: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-slate-900 text-white font-extrabold shadow-xs",
+        more: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-amber-50 text-amber-900 font-extrabold border border-amber-200/80"
+      };
+      const mobInactive = "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold";
+      if (mobAsr) mobAsr.className = (tab === 'asrama') ? mobActiveMap.asrama : mobInactive;
+      if (mobMdn) mobMdn.className = (tab === 'mdnu') ? mobActiveMap.mdnu : mobInactive;
+      if (mobSan) mobSan.className = (tab === 'santri') ? mobActiveMap.santri : mobInactive;
+      if (mobMore) mobMore.className = (tab === 'malamSabtu' || tab === 'libur' || tab === 'security') ? mobActiveMap.more : mobInactive;
 
       if (tab === 'asrama') renderAsramaSpreadsheet();
       if (tab === 'mdnu') renderMDNUSpreadsheet();
@@ -1951,10 +2080,13 @@
         html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
           <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${santri.pin}</td>
           <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${santri.name}">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="truncate">${santri.name}</span>
-              ${isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
-              ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            <div class="flex flex-col justify-center min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="truncate">${santri.name}</span>
+                ${isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
+                ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+              </div>
+              <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${santri.pin}</span>
             </div>
           </td>
           <td class="col-stat font-mono font-bold text-emerald-900 bg-emerald-50/40">${countH}</td>
@@ -2267,9 +2399,12 @@
         html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">
           <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${santri.pin}</td>
           <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${santri.name}">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="truncate">${santri.name}</span>
-              ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            <div class="flex flex-col justify-center min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="truncate">${santri.name}</span>
+                ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+              </div>
+              <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${santri.pin}</span>
             </div>
           </td>
           <td class="col-stat font-mono font-bold text-indigo-900 bg-indigo-50/40">${countH}</td>
@@ -2842,6 +2977,7 @@
       });
 
       let html = '';
+      let cardsHtml = '';
       filtered.forEach((s, idx) => {
         const pin = s.pin;
         const stAsr = (pin && statusSantriAsrama[pin]) || s.status || 'mukim';
@@ -2895,13 +3031,36 @@
             </button>
           </td>
         </tr>`;
+
+        cardsHtml += `<div class="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">${s.pin}</span>
+                <span class="text-[11px] font-mono font-bold text-slate-500">${sKelas} • Kamar ${sKamar}</span>
+              </div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1 leading-snug">${sName}</div>
+            </div>
+            <button type="button" onclick="openModalEditSantri('${s.pin}')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 active:scale-95 transition">
+              Edit
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 text-[11px]">
+            <span class="text-slate-400 font-semibold">Asrama:</span>${badgeAsr}
+            <span class="text-slate-400 font-semibold ml-1">MDNU:</span>${badgeMdn}
+            ${tglInfo !== '-' ? `<span class="w-full text-[11px] font-mono text-slate-600 mt-0.5">${tglInfo}</span>` : ''}
+          </div>
+        </div>`;
       });
 
       if (filtered.length === 0) {
         html = `<tr><td colspan="9" class="p-6 text-center text-slate-400 text-xs">Tidak ada data santri yang cocok.</td></tr>`;
+        cardsHtml = `<div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">Tidak ada data santri yang cocok.</div>`;
       }
 
       tbody.innerHTML = html;
+      const mobContainer = document.getElementById('mobileSantriIndukCards');
+      if (mobContainer) mobContainer.innerHTML = cardsHtml;
     }
 
     function setFilterSantriInduk(key) {
@@ -2911,9 +3070,9 @@
         const btn = document.getElementById('btnFs' + k.charAt(0).toUpperCase() + k.slice(1));
         if (!btn) return;
         if (k === key) {
-          btn.className = "px-2.5 py-1.5 rounded-xl font-bold bg-slate-900 text-white shadow-2xs shrink-0";
+          btn.className = "min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-900 text-white shadow-2xs shrink-0";
         } else {
-          btn.className = "px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 shrink-0";
+          btn.className = "min-h-[40px] px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 shrink-0";
         }
       });
       renderSantriIndukList();
@@ -3406,6 +3565,7 @@
       if (countEl) countEl.textContent = `${keys.length} Hari Terjadwal`;
 
       let html = '';
+      let cardsHtml = '';
       keys.forEach((dateISO, idx) => {
         const item = holidaysData[dateISO];
         let desc = '';
@@ -3444,13 +3604,31 @@
             </button>
           </td>
         </tr>`;
+
+        cardsHtml += `<div class="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${dateISO}</span>
+              <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${desc}</div>
+            </div>
+            <button type="button" onclick="handleHapusLibur('${dateISO}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
+              Hapus
+            </button>
+          </div>
+          <div class="pt-1 border-t border-slate-100">
+            ${badgeHtml}
+          </div>
+        </div>`;
       });
 
       if (keys.length === 0) {
         html = `<tr><td colspan="5" class="p-6 text-center text-slate-400 text-xs">Belum ada hari libur khusus yang didaftarkan.</td></tr>`;
+        cardsHtml = `<div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">Belum ada hari libur khusus yang didaftarkan.</div>`;
       }
 
       tbody.innerHTML = html;
+      const mobLiburCards = document.getElementById('mobileLiburKhususCards');
+      if (mobLiburCards) mobLiburCards.innerHTML = cardsHtml;
     }
 
     function buildDateRangeISO(startISO, endISO) {
