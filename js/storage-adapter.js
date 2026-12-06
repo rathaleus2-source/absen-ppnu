@@ -2,7 +2,7 @@
  * storage-adapter.js - Jembatan Data & Multi-Path Atomic Adapter PPNU v2.0
  * Menerapkan 7 Benteng Keamanan Sistem:
  * 1. Multi-Path Atomic Update (anti-stomping race condition antar-ustadz)
- * 2. Gembok Data Historis (Freeze <= 2026-09-30)
+ * 2. Gembok Data Historis (Freeze <= 2026-10-31)
  * 3. Evaluasi Reaktif Izin Resmi
  * 4. Standarisasi Format ISO YYYY-MM-DD
  * 5. Sharding Cache Per-Kelas (~50 KB, anti-quota error 5MB di HP)
@@ -12,7 +12,7 @@
 
 const PPNUStorageAdapter = {
   // Gembok Data Historis Mutlak
-  FROZEN_UNTIL_DATE: '2026-09-30',
+  FROZEN_UNTIL_DATE: '2026-10-31',
 
   // Ambang Batas Maksimal Toleransi Alpha Pesantren (15%)
   MAX_ALPHA_TOLERANCE_PERCENT: 15,
@@ -27,7 +27,7 @@ const PPNUStorageAdapter = {
   },
 
   /**
-   * Cek apakah tanggal termasuk zona beku historis (Juli - September 2026)
+   * Cek apakah tanggal termasuk zona beku historis (Juli - Oktober 2026)
    * @param {string} dateISO - Format: YYYY-MM-DD
    * @returns {boolean}
    */

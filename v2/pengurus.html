@@ -319,9 +319,9 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.0.4"></script>
-  <script src="js/session-rules.js?v=2.1.2"></script>
-  <script src="js/storage-adapter.js?v=2.0.4"></script>
+  <script src="js/config.js?v=2.1.3"></script>
+  <script src="js/session-rules.js?v=2.1.3"></script>
+  <script src="js/storage-adapter.js?v=2.1.3"></script>
   <script src="js/santri-store.js?v=2.1.2"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
@@ -872,7 +872,7 @@
         return;
       }
       if (PPNUStorageAdapter.isDateFrozen(radarDateISO)) {
-        alert(`Tanggal ${radarDateISO} terkunci mutlak (<= 2026-09-30)`);
+        alert(`Tanggal ${radarDateISO} terkunci mutlak (<= ${PPNUStorageAdapter.FROZEN_UNTIL_DATE})`);
         return;
       }
 
@@ -1153,7 +1153,7 @@
 
       resContainer.classList.remove('hidden');
 
-      // Kumpulkan seluruh Alpa aktif pada periode berjalan (> 2026-09-30)
+      // Kumpulkan seluruh Alpa aktif pada periode berjalan (> 2026-10-31)
       const alpaItems = [];
 
       ['mdnu', 'asrama'].forEach(kat => {
