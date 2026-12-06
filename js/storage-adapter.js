@@ -284,9 +284,10 @@ const PPNUStorageAdapter = {
 
   /**
    * Membangun daftar key permissionDetailsMap ({PIN}__{YYYY-MM-DD}__{sesi}__{kategori})
-   * dengan menghormati gembok freeze & pembebasan asrama santri Laju/Kantin.
+   * dengan menghormati gembok freeze, pembebasan asrama santri Laju/Kantin,
+   * serta rentang Mulai Sesi s.d. Sampai Sesi lintas hari.
    */
-  buildIzinSessionKeys({ pin, startDateISO, endDateISO, modeSesi = 'all', sessions = [], isExemptAsrama = false, frozenUntilDate = null } = {}) {
+  buildIzinSessionKeys({ pin, startDateISO, endDateISO, modeSesi = 'all', startSesi = 'asrama_subuh', endSesi = 'asrama_malam', sessions = [], isExemptAsrama = false, frozenUntilDate = null } = {}) {
     const cleanPin = this.sanitizePin(pin);
     if (!cleanPin || !/^\d{4}-\d{2}-\d{2}$/.test(String(startDateISO || ''))) {
       return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
@@ -296,35 +297,46 @@ const PPNUStorageAdapter = {
       return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
     }
 
+    const ORDERED_SESSIONS = [
+      { id: 'asrama_subuh', cat: 'asrama', sess: 'subuh', order: 0 },
+      { id: 'mdnu_sore',    cat: 'mdnu',   sess: 'sore',  order: 1 },
+      { id: 'mdnu_pel1',    cat: 'mdnu',   sess: 'pel1',  order: 2 },
+      { id: 'mdnu_pel2',    cat: 'mdnu',   sess: 'pel2',  order: 3 },
+      { id: 'mdnu_pel3',    cat: 'mdnu',   sess: 'pel3',  order: 4 },
+      { id: 'asrama_malam', cat: 'asrama', sess: 'malam', order: 5 },
+    ];
+    const orderById = {};
+    const byId = {};
+    ORDERED_SESSIONS.forEach(s => {
+      orderById[s.id] = s.order;
+      byId[s.id] = s;
+    });
+
+    const isCustom = (modeSesi === 'custom');
+    const customPairs = [];
+    let startOrder = 0;
+    let endOrder = 5;
+
+    if (isCustom) {
+      (Array.isArray(sessions) ? sessions : []).forEach(s => {
+        const mapped = byId[s];
+        if (!mapped) return;
+        if (isExemptAsrama && mapped.cat === 'asrama') return;
+        customPairs.push(mapped);
+      });
+    } else {
+      startOrder = (orderById[startSesi] !== undefined) ? orderById[startSesi] : 0;
+      endOrder = (orderById[endSesi] !== undefined) ? orderById[endSesi] : 5;
+      if (startDateISO === endISO && startOrder > endOrder) {
+        return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
+      }
+    }
+
     const freeze = frozenUntilDate || this.getFrozenUntilDate();
     const [sy, sm, sd] = startDateISO.split('-').map(Number);
     const [ey, em, ed] = endISO.split('-').map(Number);
     let cur = Date.UTC(sy, sm - 1, sd);
     const stop = Date.UTC(ey, em - 1, ed);
-
-    const sessionMap = {
-      asrama_subuh: { cat: 'asrama', sess: 'subuh' },
-      asrama_malam: { cat: 'asrama', sess: 'malam' },
-      mdnu_sore: { cat: 'mdnu', sess: 'sore' },
-      mdnu_pel1: { cat: 'mdnu', sess: 'pel1' },
-      mdnu_pel2: { cat: 'mdnu', sess: 'pel2' },
-      mdnu_pel3: { cat: 'mdnu', sess: 'pel3' },
-    };
-
-    const targetPairs = [];
-    if (modeSesi === 'custom') {
-      (Array.isArray(sessions) ? sessions : []).forEach(s => {
-        const mapped = sessionMap[s];
-        if (!mapped) return;
-        if (isExemptAsrama && mapped.cat === 'asrama') return;
-        targetPairs.push(mapped);
-      });
-    } else {
-      if (!isExemptAsrama) {
-        targetPairs.push(sessionMap.asrama_subuh, sessionMap.asrama_malam);
-      }
-      targetPairs.push(sessionMap.mdnu_sore, sessionMap.mdnu_pel1, sessionMap.mdnu_pel2, sessionMap.mdnu_pel3);
-    }
 
     const keys = [];
     const skippedFrozenDates = [];
@@ -338,9 +350,19 @@ const PPNUStorageAdapter = {
         skippedFrozenDates.push(dateISO);
       } else {
         activeDays++;
-        targetPairs.forEach(({ cat, sess }) => {
-          keys.push(`${cleanPin}__${dateISO}__${sess}__${cat}`);
-        });
+        if (isCustom) {
+          customPairs.forEach(({ cat, sess }) => {
+            keys.push(`${cleanPin}__${dateISO}__${sess}__${cat}`);
+          });
+        } else {
+          const dayMin = (dateISO === startDateISO) ? startOrder : 0;
+          const dayMax = (dateISO === endISO) ? endOrder : 5;
+          ORDERED_SESSIONS.forEach(s => {
+            if (s.order >= dayMin && s.order <= dayMax && !(isExemptAsrama && s.cat === 'asrama')) {
+              keys.push(`${cleanPin}__${dateISO}__${s.sess}__${s.cat}`);
+            }
+          });
+        }
       }
       cur += 86400000;
     }
@@ -365,6 +387,19 @@ const PPNUStorageAdapter = {
     }
 
     const endDate = izin.tglSelesai || izin.tglMulai || todayISO;
+    const startDate = izin.tglMulai || endDate;
+    const orderByStartId = {
+      asrama_subuh: 0,
+      mdnu_sore: 1,
+      mdnu_pel1: 2,
+      mdnu_pel2: 3,
+      mdnu_pel3: 4,
+      asrama_malam: 5,
+    };
+    const startOrder = (izin.modeSesi !== 'custom' && izin.startSesi && orderByStartId[izin.startSesi] !== undefined)
+      ? orderByStartId[izin.startSesi]
+      : 0;
+    const sessOrderMap = { subuh: 0, sore: 1, pel1: 2, pel2: 3, pel3: 4, malam: 5 };
 
     if (izin.manualReturnedAt) {
       const retDate = String(izin.manualReturnedAt).slice(0, 10);
@@ -399,9 +434,11 @@ const PPNUStorageAdapter = {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dISO)) continue;
       if (dISO < endDate || (todayISO && dISO > todayISO)) continue;
 
+      const minSessOrder = (dISO === startDate && startOrder > 0) ? startOrder : 0;
       const dayHits = [];
       const aRec = asrDates[dISO] || {};
       ['subuh', 'malam'].forEach(sess => {
+        if ((sessOrderMap[sess] || 0) < minSessOrder) return;
         const t = String(aRec[`${sess}_time`] || '').trim();
         if (t || aRec[sess] === 'H') {
           dayHits.push({ dateISO: dISO, time: t, source: t ? `Finger (${sess})` : sessLabelMap[sess] });
@@ -410,6 +447,7 @@ const PPNUStorageAdapter = {
 
       const mRec = mdnDates[dISO] || {};
       ['sore', 'pel1', 'pel2', 'pel3'].forEach(sess => {
+        if ((sessOrderMap[sess] || 0) < minSessOrder) return;
         const t = String(mRec[`${sess}_time`] || '').trim();
         if (t || mRec[sess] === 'H') {
           dayHits.push({ dateISO: dISO, time: t, source: t ? `Finger (${sess})` : sessLabelMap[sess] });

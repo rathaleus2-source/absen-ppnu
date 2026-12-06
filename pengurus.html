@@ -501,6 +501,30 @@
               <input type="date" id="izinTglSelesai" onchange="updateIzinDatePreview()" title="Tanggal Selesai Izin" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
             </div>
           </div>
+          <div id="boxIzinRangeSesi" class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="izinSesiMulai" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Mulai Sesi</label>
+              <select id="izinSesiMulai" onchange="updateIzinDatePreview()" title="Sesi Mulai Izin" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
+                <option value="asrama_subuh" selected>Asr Subuh (Awal)</option>
+                <option value="mdnu_sore">MDNU Sore</option>
+                <option value="mdnu_pel1">MDNU Pel 1</option>
+                <option value="mdnu_pel2">MDNU Pel 2</option>
+                <option value="mdnu_pel3">MDNU Pel 3</option>
+                <option value="asrama_malam">Asr Malam</option>
+              </select>
+            </div>
+            <div>
+              <label for="izinSesiSampai" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Sampai Sesi</label>
+              <select id="izinSesiSampai" onchange="updateIzinDatePreview()" title="Sesi Sampai Izin" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
+                <option value="asrama_subuh">Asr Subuh</option>
+                <option value="mdnu_sore">MDNU Sore</option>
+                <option value="mdnu_pel1">MDNU Pel 1</option>
+                <option value="mdnu_pel2">MDNU Pel 2</option>
+                <option value="mdnu_pel3">MDNU Pel 3</option>
+                <option value="asrama_malam" selected>Asr Malam (Akhir)</option>
+              </select>
+            </div>
+          </div>
           <div id="izinDatePreviewBox" class="text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap">
             <span>-</span>
           </div>
@@ -512,11 +536,11 @@
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-slate-200">
               <input type="radio" name="izinModeSesi" value="all" checked onchange="toggleIzinModeSesi()" class="text-emerald-700 focus:ring-0">
-              <span class="font-bold text-slate-800 text-[11px]">Seharian Penuh</span>
+              <span class="font-bold text-slate-800 text-[11px]">Rentang Sesi / Penuh</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-slate-200">
               <input type="radio" name="izinModeSesi" value="custom" onchange="toggleIzinModeSesi()" class="text-emerald-700 focus:ring-0">
-              <span class="font-bold text-slate-800 text-[11px]">Pilih Sesi Tertentu</span>
+              <span class="font-bold text-slate-800 text-[11px]">Pilih Sesi Acak</span>
             </label>
           </div>
           <div id="boxIzinCustomSesi" class="hidden pt-1 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
@@ -591,10 +615,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.2.0"></script>
-  <script src="js/session-rules.js?v=2.2.0"></script>
-  <script src="js/storage-adapter.js?v=2.2.0"></script>
-  <script src="js/santri-store.js?v=2.2.0"></script>
+  <script src="js/config.js?v=2.2.2"></script>
+  <script src="js/session-rules.js?v=2.2.2"></script>
+  <script src="js/storage-adapter.js?v=2.2.2"></script>
+  <script src="js/santri-store.js?v=2.2.2"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -1103,6 +1127,15 @@
       mdnu_pel3: 'Pel 3',
     };
 
+    const IZIN_SESSION_ORDER = {
+      asrama_subuh: 0,
+      mdnu_sore: 1,
+      mdnu_pel1: 2,
+      mdnu_pel2: 3,
+      mdnu_pel3: 4,
+      asrama_malam: 5,
+    };
+
     function addDaysISO(dateISO, deltaDays) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateISO || ''))) return '';
       const [y, m, d] = dateISO.split('-').map(Number);
@@ -1367,6 +1400,8 @@
       const box = document.getElementById('izinDatePreviewBox');
       const mode = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
       const multiNote = document.getElementById('izinCustomMultiDayNote');
+      const startSesi = document.getElementById('izinSesiMulai')?.value || 'asrama_subuh';
+      const endSesi = document.getElementById('izinSesiSampai')?.value || 'asrama_malam';
 
       let days = 0;
       if (/^\d{4}-\d{2}-\d{2}$/.test(startISO) && /^\d{4}-\d{2}-\d{2}$/.test(endISO)) {
@@ -1375,6 +1410,11 @@
         days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) + 1;
       }
 
+      const isInvalidSameDaySess = (mode !== 'custom' && days === 1 && (IZIN_SESSION_ORDER[startSesi] || 0) > (IZIN_SESSION_ORDER[endSesi] || 0));
+      const isCustomRangeSess = (mode !== 'custom' && !(startSesi === 'asrama_subuh' && endSesi === 'asrama_malam'));
+      const startSesiLbl = IZIN_SESSION_LABELS[startSesi] || startSesi;
+      const endSesiLbl = IZIN_SESSION_LABELS[endSesi] || endSesi;
+
       if (box) {
         if (!startISO || !endISO) {
           box.className = 'text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
@@ -1382,12 +1422,18 @@
         } else if (days < 1) {
           box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
           box.innerHTML = '<span>⚠️ Tanggal selesai lebih awal dari tanggal mulai!</span>';
+        } else if (isInvalidSameDaySess) {
+          box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
+          box.innerHTML = '<span>⚠️ Sesi selesai lebih awal dari sesi mulai!</span>';
         } else if (days === 1) {
           box.className = 'text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
-          box.innerHTML = `<span>📅 ${escapeHtml(formatDateIndoShort(startISO))}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">1 Hari</span>`;
+          const sessTxt = isCustomRangeSess ? ` (${startSesiLbl} s.d. ${endSesiLbl})` : '';
+          box.innerHTML = `<span>📅 ${escapeHtml(formatDateIndoShort(startISO))}${escapeHtml(sessTxt)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">1 Hari</span>`;
         } else {
           box.className = 'text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
-          box.innerHTML = `<span>📅 ${escapeHtml(formatDateIndoShort(startISO))} s.d. ${escapeHtml(formatDateIndoShort(endISO))}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">${days} Hari</span>`;
+          const startTxt = isCustomRangeSess ? `${formatDateIndoShort(startISO)} (${startSesiLbl})` : formatDateIndoShort(startISO);
+          const endTxt = isCustomRangeSess ? `${formatDateIndoShort(endISO)} (${endSesiLbl})` : formatDateIndoShort(endISO);
+          box.innerHTML = `<span>📅 ${escapeHtml(startTxt)} s.d. ${escapeHtml(endTxt)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">${days} Hari</span>`;
         }
       }
 
@@ -1405,8 +1451,10 @@
 
     function toggleIzinModeSesi() {
       const mode = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
-      const box = document.getElementById('boxIzinCustomSesi');
-      if (box) box.classList.toggle('hidden', mode !== 'custom');
+      const boxCustom = document.getElementById('boxIzinCustomSesi');
+      const boxRange = document.getElementById('boxIzinRangeSesi');
+      if (boxCustom) boxCustom.classList.toggle('hidden', mode !== 'custom');
+      if (boxRange) boxRange.classList.toggle('hidden', mode === 'custom');
       updateIzinDatePreview();
     }
 
@@ -1443,6 +1491,12 @@
         document.getElementById('izinKeluarPondok').checked = Boolean(existing.keluarPondok);
         document.getElementById('izinTglMulai').value = existing.tglMulai || todayISO;
         document.getElementById('izinTglSelesai').value = existing.tglSelesai || existing.tglMulai || todayISO;
+        if (document.getElementById('izinSesiMulai')) {
+          document.getElementById('izinSesiMulai').value = existing.startSesi || 'asrama_subuh';
+        }
+        if (document.getElementById('izinSesiSampai')) {
+          document.getElementById('izinSesiSampai').value = existing.endSesi || 'asrama_malam';
+        }
         const mode = existing.modeSesi === 'custom' ? 'custom' : 'all';
         const radio = document.querySelector(`input[name="izinModeSesi"][value="${mode}"]`);
         if (radio) radio.checked = true;
@@ -1466,6 +1520,12 @@
         document.getElementById('izinKeluarPondok').checked = false;
         document.getElementById('izinTglMulai').value = todayISO;
         document.getElementById('izinTglSelesai').value = todayISO;
+        if (document.getElementById('izinSesiMulai')) {
+          document.getElementById('izinSesiMulai').value = 'asrama_subuh';
+        }
+        if (document.getElementById('izinSesiSampai')) {
+          document.getElementById('izinSesiSampai').value = 'asrama_malam';
+        }
         const radioAll = document.querySelector('input[name="izinModeSesi"][value="all"]');
         if (radioAll) radioAll.checked = true;
         document.querySelectorAll('input[name="izinSessCheck"]').forEach(cb => { cb.checked = false; });
@@ -1497,6 +1557,8 @@
       const keluarPondok = Boolean(document.getElementById('izinKeluarPondok').checked);
       const tglMulai = document.getElementById('izinTglMulai').value;
       const tglSelesai = document.getElementById('izinTglSelesai').value;
+      const startSesi = document.getElementById('izinSesiMulai')?.value || 'asrama_subuh';
+      const endSesi = document.getElementById('izinSesiSampai')?.value || 'asrama_malam';
       const modeSesi = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
       const sessions = Array.from(document.querySelectorAll('input[name="izinSessCheck"]:checked')).map(c => c.value);
       const noIzin = (document.getElementById('izinNoSurat').value || '').trim();
@@ -1516,8 +1578,12 @@
         showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', '⚠️');
         return;
       }
+      if (modeSesi !== 'custom' && tglMulai === tglSelesai && (IZIN_SESSION_ORDER[startSesi] || 0) > (IZIN_SESSION_ORDER[endSesi] || 0)) {
+        showToast('Sesi selesai tidak boleh lebih awal dari sesi mulai pada hari yang sama.', '⚠️');
+        return;
+      }
       if (modeSesi === 'custom' && sessions.length === 0) {
-        showToast('Pilih minimal 1 sesi absensi atau gunakan Seharian Penuh.', '⚠️');
+        showToast('Pilih minimal 1 sesi absensi atau gunakan Rentang Sesi / Penuh.', '⚠️');
         return;
       }
       if (!alasan) {
@@ -1533,6 +1599,8 @@
         startDateISO: tglMulai,
         endDateISO: tglSelesai,
         modeSesi,
+        startSesi,
+        endSesi,
         sessions,
         isExemptAsrama,
         frozenUntilDate: freezeDate,
@@ -1606,6 +1674,8 @@
         tglSelesai,
         totalDays: built.totalDays,
         modeSesi,
+        startSesi: modeSesi === 'custom' ? '' : startSesi,
+        endSesi: modeSesi === 'custom' ? '' : endSesi,
         sessions: modeSesi === 'custom' ? sessions : [],
         noIzin,
         pemberiIzin,
@@ -1860,6 +1930,16 @@
       if (!item) return 'Seharian Penuh';
       if (item.modeSesi === 'custom' && Array.isArray(item.sessions) && item.sessions.length > 0) {
         return item.sessions.map(s => IZIN_SESSION_LABELS[s] || s).join(', ');
+      }
+      const startSesi = item.startSesi || 'asrama_subuh';
+      const endSesi = item.endSesi || 'asrama_malam';
+      if (!(startSesi === 'asrama_subuh' && endSesi === 'asrama_malam')) {
+        const sLbl = IZIN_SESSION_LABELS[startSesi] || startSesi;
+        const eLbl = IZIN_SESSION_LABELS[endSesi] || endSesi;
+        if (item.tglMulai && item.tglSelesai && item.tglMulai === item.tglSelesai) {
+          return `${sLbl} s.d. ${eLbl}`;
+        }
+        return `Mulai ${sLbl} s.d. ${eLbl}`;
       }
       const isExempt = isSantriExemptAsrama(item.pin);
       return isExempt ? 'Seharian (Khusus MDNU)' : 'Seharian Penuh';
