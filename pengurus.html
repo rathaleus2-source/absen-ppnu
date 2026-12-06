@@ -87,7 +87,7 @@
       <div class="space-y-1">
         <h2 class="text-base font-extrabold text-slate-900">Gerbang Pos Keamanan</h2>
         <p class="text-xs text-slate-500 leading-relaxed">
-          Ruang kerja khusus divisi keamanan pondok untuk memantau radar Subuh/Malam, meja takzir, dan sidang santri.
+          Ruang kerja khusus divisi keamanan pondok untuk input surat izin santri, kontrol batas 15% alpha, meja nakal, dan buku takzir.
         </p>
       </div>
 
@@ -114,16 +114,17 @@
   <!-- ================= 2. MEJA KERJA UTAMA PENGURUS (LOGGED IN) ================= -->
   <main id="mainWorkspaceSection" class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-3.5 space-y-3.5 hidden">
 
-    <!-- 5-TAB NAVIGATION BAR (DESKTOP & TABLET) -->
+    <!-- 4-TAB NAVIGATION BAR (DESKTOP & TABLET) -->
     <nav id="desktopTopNavPengurus" class="hidden md:flex bg-white rounded-2xl p-1.5 border border-slate-200 shadow-2xs items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px]">
-      <button type="button" onclick="switchTab('radar')" id="tabBtnRadar" class="touch-target flex-1 min-w-[100px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0">
-        <span>🕌 Radar</span>
+      <button type="button" onclick="switchTab('izin')" id="tabBtnIzin" class="touch-target flex-1 min-w-[125px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0">
+        <span>📄 Surat Izin</span>
+        <span id="badgeIzinLateCount" class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
       </button>
       <button type="button" onclick="switchTab('kontrol')" id="tabBtnKontrol" class="touch-target flex-1 min-w-[125px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
         <span>📊 Kontrol &ge;15%</span>
         <span id="badgeKontrolCount" class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
       </button>
-      <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative">
+      <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative">
         <span>🚨 Meja Nakal</span>
         <span id="badgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2 animate-ping"></span>
       </button>
@@ -131,122 +132,112 @@
         <span>⚖️ Buku Takzir</span>
         <span id="badgeTakzirCount" class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-mono">0</span>
       </button>
-      <button type="button" onclick="switchTab('sidang')" id="tabBtnSidang" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
-        <span>📝 Sidang Alpa</span>
-      </button>
     </nav>
 
-    <!-- MENU BAWAH 5-TAB KHUSUS HP (GAYA APP MODERN) -->
+    <!-- MENU BAWAH 4-TAB KHUSUS HP (GAYA APP MODERN) -->
     <nav id="mobileBottomNavPengurus" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
-      <div class="grid grid-cols-5 gap-1 px-1.5 py-1.5">
-        <button type="button" onclick="switchTab('radar')" id="mobTabBtnRadar" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
-          <span class="text-lg leading-none">🕌</span>
-          <span class="text-[10.5px] mt-1 leading-tight">Radar</span>
+      <div class="grid grid-cols-4 gap-1 px-1.5 py-1.5">
+        <button type="button" onclick="switchTab('izin')" id="mobTabBtnIzin" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
+          <span class="text-lg leading-none">📄</span>
+          <span class="text-[11px] mt-1 leading-tight">Izin</span>
+          <span id="mobBadgeIzinLateCount" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
         </button>
         <button type="button" onclick="switchTab('kontrol')" id="mobTabBtnKontrol" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
           <span class="text-lg leading-none">📊</span>
-          <span class="text-[10.5px] mt-1 leading-tight">&ge;15%</span>
-          <span id="mobBadgeKontrolCount" class="hidden absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
+          <span class="text-[11px] mt-1 leading-tight">&ge;15%</span>
+          <span id="mobBadgeKontrolCount" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
         </button>
         <button type="button" onclick="switchTab('nakal')" id="mobTabBtnNakal" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
           <span class="text-lg leading-none">🚨</span>
-          <span class="text-[10.5px] mt-1 leading-tight">Nakal</span>
-          <span id="mobBadgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-2.5 animate-ping"></span>
+          <span class="text-[11px] mt-1 leading-tight">Nakal</span>
+          <span id="mobBadgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-3 animate-ping"></span>
         </button>
         <button type="button" onclick="switchTab('takzir')" id="mobTabBtnTakzir" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
           <span class="text-lg leading-none">⚖️</span>
-          <span class="text-[10.5px] mt-1 leading-tight">Takzir</span>
-          <span id="mobBadgeTakzirCount" class="hidden absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
-        </button>
-        <button type="button" onclick="switchTab('sidang')" id="mobTabBtnSidang" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">📝</span>
-          <span class="text-[10.5px] mt-1 leading-tight">Sidang</span>
+          <span class="text-[11px] mt-1 leading-tight">Takzir</span>
+          <span id="mobBadgeTakzirCount" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
         </button>
       </div>
     </nav>
 
-    <!-- ================= TAB 1: RADAR KAMAR ASRAMA (SUBUH / MALAM) ================= -->
-    <section id="panelRadar" class="space-y-3">
-      
-      <!-- KONTROL SESI ASRAMA & TANGGAL -->
+    <!-- ================= TAB 1: SURAT IZIN SANTRI & PANTAUAN KEMBALI ================= -->
+    <section id="panelIzin" class="space-y-3">
+      <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl space-y-1">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+            <span>📄</span> Perizinan Santri Pos Keamanan (Pengganti Google Form)
+          </div>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">Sinkron Otomatis Absen &amp; Kembali</span>
+        </div>
+        <p class="text-[11px] text-emerald-800 leading-relaxed">
+          Surat izin yang dicatat langsung berlaku ke absensi <b>Asrama &amp; MDNU</b>. Bagi santri keluar pondok, status <b>Sudah Kembali</b> vs <b>Melewati Batas</b> dideteksi otomatis dari scan fingerprint atau hadir Ustadz.
+        </p>
+      </div>
+
+      <!-- 4 KARTU RINGKASAN & FILTER IZIN -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" onclick="setIzinQuickFilter('all')" id="btnIzinFilterAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Semua Izin</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinAll">0</div>
+        </button>
+        <button type="button" onclick="setIzinQuickFilter('hari_ini')" id="btnIzinFilterHariIni" class="text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktif Hari Ini</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinHariIni">0</div>
+        </button>
+        <button type="button" onclick="setIzinQuickFilter('diluar')" id="btnIzinFilterDiLuar" class="text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Sedang Di Luar</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinDiLuar">0</div>
+        </button>
+        <button type="button" onclick="setIzinQuickFilter('telat')" id="btnIzinFilterTelat" class="text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-2xs transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Melewati Batas</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinTelat">0</div>
+        </button>
+      </div>
+
+      <!-- TOOLBAR AKSI & FILTER SURAT IZIN -->
       <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-2xs space-y-2.5">
-        <div class="flex items-center justify-between text-xs">
-          <div class="flex items-center gap-1.5 font-bold text-slate-800">
-            <span>📡</span>
-            <span>Radar Sesi Asrama</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <input type="date" id="inputRadarDate" onchange="handleRadarDateChange()" title="Pilih Tanggal Radar Sesi" class="min-h-[38px] text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-slate-700 focus:outline-hidden">
-          </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button type="button" onclick="openModalIzin()" class="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.99] transition">
+            <span>+ Input Surat Izin Baru</span>
+          </button>
+          <button type="button" onclick="copyIzinHariIniWa()" class="min-h-[44px] sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.99] transition shrink-0">
+            <span>📋</span>
+            <span>Salin Izin Hari Ini (WA)</span>
+          </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-stretch">
-          <!-- Tombol Sesi Subuh / Malam -->
-          <div class="md:col-span-5 grid grid-cols-2 gap-1.5 text-xs">
-            <button type="button" onclick="setRadarSession('subuh')" id="btnRadarSubuh" class="min-h-[48px] py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center bg-emerald-800 text-white shadow-xs">
-              <span>Subuh (05:00 - 06:30)</span>
-              <span class="text-[9px] font-normal text-emerald-200">Cutoff 06:30 WIB</span>
-            </button>
-            <button type="button" onclick="setRadarSession('malam')" id="btnRadarMalam" class="min-h-[48px] py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center text-slate-600 hover:bg-slate-100 border border-slate-200">
-              <span>Malam (18:30 - 23:00)</span>
-              <span class="text-[9px] font-normal text-slate-400">Kamis &amp; Jumat Malam</span>
-            </button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1">
+          <div>
+            <label for="selectIzinMonth" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bulan Surat Izin</label>
+            <select id="selectIzinMonth" onchange="renderIzinList()" title="Pilih Bulan Surat Izin" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>Semua Bulan</option>
+            </select>
           </div>
-
-          <!-- RINGKASAN REKAP STATS OBRAK-ABRIK -->
-          <div class="md:col-span-7 grid grid-cols-4 gap-1.5 text-center font-mono text-[11px]">
-            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-center">
-              <div class="text-[9.5px] text-slate-400">Total Mukim</div>
-              <div class="text-sm font-extrabold text-slate-800" id="statRadarTotal">0</div>
-            </div>
-            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col justify-center">
-              <div class="text-[9.5px] text-emerald-600">Sudah Tap</div>
-              <div class="text-sm font-extrabold text-emerald-700" id="statRadarHadir">0</div>
-            </div>
-            <div class="p-2 rounded-xl bg-rose-50 border border-rose-200 flex flex-col justify-center">
-              <div class="text-[9.5px] text-rose-600">Belum Tap</div>
-              <div class="text-sm font-extrabold text-rose-700" id="statRadarBelum">0</div>
-            </div>
-            <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-col justify-center">
-              <div class="text-[9.5px] text-amber-600">Izin Pos</div>
-              <div class="text-sm font-extrabold text-amber-700" id="statRadarIzin">0</div>
+          <div>
+            <label for="selectIzinKategori" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kategori Izin</label>
+            <select id="selectIzinKategori" onchange="renderIzinList()" title="Filter Kategori Izin" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>Semua Kategori</option>
+              <option value="Sakit">Sakit</option>
+              <option value="Pulang / Keluar Pondok">Pulang / Keluar Pondok</option>
+              <option value="Acara Keluarga">Acara Keluarga</option>
+              <option value="Tugas Pondok">Tugas Pondok</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputIzinSearch" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari Surat / Santri</label>
+            <div class="relative">
+              <input type="text" id="inputIzinSearch" oninput="renderIzinList()" placeholder="Nama, PIN, No. Surat, alasan..." title="Cari nama, PIN, nomor surat, atau alasan" class="w-full min-h-[40px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- FILTER & SEARCH SANTRI RADAR -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-          <button type="button" onclick="setRadarFilter('belum')" id="tabRfBelum" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-rose-700 text-white shadow-2xs">
-            ⚠️ Belum Tap (<span id="countRfBelum">0</span>)
-          </button>
-          <button type="button" onclick="setRadarFilter('hadir')" id="tabRfHadir" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-emerald-800 hover:bg-emerald-50 border border-slate-200">
-            ✅ Sudah Tap (<span id="countRfHadir">0</span>)
-          </button>
-          <button type="button" onclick="setRadarFilter('izin')" id="tabRfIzin" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-amber-800 hover:bg-amber-50 border border-slate-200">
-            📋 Izin (<span id="countRfIzin">0</span>)
-          </button>
-          <button type="button" onclick="setRadarFilter('semua')" id="tabRfSemua" class="min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200">
-            Semua
-          </button>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2 md:w-[400px] shrink-0">
-          <select id="selectRadarKamar" onchange="handleRadarKamarChange()" title="Filter Kamar Asrama" aria-label="Filter Kamar Asrama" class="touch-target w-full sm:w-44 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs">
-            <option value="all">Semua Kamar</option>
-          </select>
-          <div class="relative flex-1">
-            <input type="text" id="inputRadarSearch" oninput="renderRadarList()" title="Cari nama santri atau PIN" aria-label="Cari nama santri atau PIN" placeholder="Cari nama santri atau PIN..." class="touch-target w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          </div>
-        </div>
-      </div>
-
-      <!-- DAFTAR SANTRI RADAR KAMAR (2 KOLOM DI DESKTOP) -->
-      <div id="radarListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- DAFTAR KARTU SURAT IZIN (2 KOLOM DI DESKTOP) -->
+      <div id="izinListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="col-span-full p-6 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
-          Memuat data radar kamar...
+          Memuat daftar surat izin santri...
         </div>
       </div>
     </section>
@@ -283,44 +274,7 @@
       </div>
     </section>
 
-    <!-- ================= TAB 4: SIDANG KLARIFIKASI ALPA AWAL BULAN ================= -->
-    <section id="panelSidang" class="space-y-3 hidden">
-      <div class="bg-amber-50 border border-amber-200 p-3 rounded-2xl space-y-1">
-        <div class="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-          <span>📝</span> Sidang Klarifikasi Alpa & Rekonsiliasi Izin
-        </div>
-        <p class="text-[11px] text-amber-700 leading-relaxed">
-          Khusus tanggal 1 awal bulan atau klarifikasi resmi. Mengubah status Alpha (<span class="font-mono font-bold">A</span>) menjadi Izin (<span class="font-mono font-bold">I</span>) dengan lampiran surat keterangan sah.
-        </p>
-      </div>
-
-      <!-- FORM CARI SANTRI SIDANG -->
-      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-2xs space-y-3">
-        <div class="space-y-1 md:max-w-md">
-          <label for="selectSidangSantri" class="block text-xs font-bold text-slate-700">Pilih Santri yang Bersidang</label>
-          <select id="selectSidangSantri" onchange="handleSelectSidangSantri()" title="Pilih Santri yang Bersidang" class="touch-target w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
-            <option value="">-- Pilih Santri --</option>
-          </select>
-        </div>
-
-        <!-- DAFTAR HARI ALPA SANTRI TERPILIH -->
-        <div id="sidangAlpaResultContainer" class="space-y-2 pt-2 border-t border-slate-100 hidden">
-          <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
-            <div>
-              <span>Daftar Sesi Alpa Santri Ini:</span>
-              <span id="sidangAlpaRangeLabel" class="block text-[10px] font-mono font-normal text-slate-500">Mulai 2026-11-01</span>
-            </div>
-            <span id="sidangAlpaTotalCount" class="font-mono text-rose-700 shrink-0">0 Alpa</span>
-          </div>
-
-          <div id="sidangAlpaList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[480px] overflow-y-auto pr-0.5">
-            <!-- List kartu sesi alpa -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= TAB 5: KONTROL SANTRI >= 15% ALPHA ================= -->
+    <!-- ================= TAB 2: KONTROL SANTRI >= 15% ALPHA ================= -->
     <section id="panelKontrol" class="space-y-3 hidden">
       <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl space-y-1">
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -464,36 +418,145 @@
     </div>
   </div>
 
-  <!-- ================= MODAL AKSI CEPAT IZIN / TAKZIR ================= -->
-  <div id="quickActionModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeQuickModal(event)">
-    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-100 overflow-hidden" onclick="event.stopPropagation()">
-      <div class="bg-slate-900 text-white p-4 relative shrink-0">
-        <button type="button" onclick="closeQuickModal()" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs">✕</button>
-        <span class="text-[10px] font-mono font-bold bg-emerald-600/30 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30" id="qmPin">1UA01</span>
-        <h3 class="text-sm font-extrabold mt-1 text-white truncate" id="qmNama">Nama Santri</h3>
-        <p class="text-xs text-slate-400 mt-0.5" id="qmDetail">Subuh • 20 Okt 2026</p>
+  <!-- ================= MODAL INPUT / EDIT SURAT IZIN SANTRI ================= -->
+  <div id="modalSuratIzin" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalIzin()">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="bg-emerald-900 text-white p-4 relative shrink-0">
+        <button type="button" onclick="closeModalIzin()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-800 text-emerald-100 hover:text-white flex items-center justify-center text-xs">✕</button>
+        <span class="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30" id="modalIzinBadge">SURAT IZIN BARU</span>
+        <h3 class="text-sm sm:text-base font-extrabold mt-1 text-white" id="modalIzinTitle">Input Surat Izin Santri</h3>
+        <p class="text-[11px] text-emerald-200 mt-0.5">Langsung aktif ke tabel absensi Asrama &amp; MDNU.</p>
       </div>
 
-      <div class="p-4 space-y-3 text-xs">
+      <form onsubmit="handleSimpanSuratIzin(event)" class="p-4 space-y-3 text-xs overflow-y-auto flex-1">
+        <input type="hidden" id="izinEditId">
+
+        <!-- PILIH SANTRI + CARI CEPAT -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="izinSantriPin" class="block font-bold text-slate-700">Pilih Santri</label>
+            <span id="izinSantriStatusHint" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 hidden">-</span>
+          </div>
+          <input type="text" id="izinSantriSearch" oninput="filterIzinSantriSelect()" placeholder="Ketik cepat nama atau PIN untuk menyaring..." title="Cari santri untuk surat izin" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-emerald-600">
+          <select id="izinSantriPin" onchange="updateIzinSantriStatusHint()" title="Pilih Santri Pemohon Izin" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800" required>
+            <option value="">-- Pilih Santri --</option>
+          </select>
+        </div>
+
+        <!-- KATEGORI & KELUAR PONDOK -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="izinKategori" class="block font-bold text-slate-700 mb-1">Kategori Izin</label>
+            <select id="izinKategori" onchange="handleIzinKategoriChange()" title="Pilih Kategori Izin" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="Sakit">Sakit</option>
+              <option value="Pulang / Keluar Pondok">Pulang / Keluar Pondok</option>
+              <option value="Acara Keluarga">Acara Keluarga</option>
+              <option value="Tugas Pondok">Tugas Pondok</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2 cursor-pointer min-h-[42px] px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200 w-full">
+              <input type="checkbox" id="izinKeluarPondok" class="rounded text-amber-600 focus:ring-0">
+              <span class="text-[11px] font-bold text-amber-950 leading-tight">Santri keluar area pondok (pantau kembali)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- RENTANG TANGGAL + TOMBOL DURASI CEPAT -->
+        <div class="space-y-1.5 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="font-bold text-slate-700">Tanggal &amp; Lama Izin</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setIzinDurationDays(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] font-bold text-slate-700 transition">1 Hari</button>
+              <button type="button" onclick="setIzinDurationDays(2)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] font-bold text-slate-700 transition">2 Hari</button>
+              <button type="button" onclick="setIzinDurationDays(3)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] font-bold text-slate-700 transition">3 Hari</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="izinTglMulai" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Dari Tanggal</label>
+              <input type="date" id="izinTglMulai" title="Tanggal Mulai Izin" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+            </div>
+            <div>
+              <label for="izinTglSelesai" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Sampai Tanggal</label>
+              <input type="date" id="izinTglSelesai" title="Tanggal Selesai Izin" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE SESI IZIN -->
+        <div class="space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-700">Cakupan Sesi Absensi</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-slate-200">
+              <input type="radio" name="izinModeSesi" value="all" checked onchange="toggleIzinModeSesi()" class="text-emerald-700 focus:ring-0">
+              <span class="font-bold text-slate-800 text-[11px]">Seharian Penuh</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-slate-200">
+              <input type="radio" name="izinModeSesi" value="custom" onchange="toggleIzinModeSesi()" class="text-emerald-700 focus:ring-0">
+              <span class="font-bold text-slate-800 text-[11px]">Pilih Sesi Tertentu</span>
+            </label>
+          </div>
+          <div id="boxIzinCustomSesi" class="hidden pt-1 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="asrama_subuh" class="rounded text-emerald-700">
+              <span class="font-semibold text-slate-700">Asr Subuh</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="asrama_malam" class="rounded text-emerald-700">
+              <span class="font-semibold text-slate-700">Asr Malam</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="mdnu_sore" class="rounded text-indigo-700">
+              <span class="font-semibold text-slate-700">MDNU Sore</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="mdnu_pel1" class="rounded text-indigo-700">
+              <span class="font-semibold text-slate-700">MDNU Pel 1</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="mdnu_pel2" class="rounded text-indigo-700">
+              <span class="font-semibold text-slate-700">MDNU Pel 2</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="mdnu_pel3" class="rounded text-indigo-700">
+              <span class="font-semibold text-slate-700">MDNU Pel 3</span>
+            </label>
+          </div>
+          <p id="izinLajuExemptNote" class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg hidden">
+            Santri Laju/Kantin: sesi Asrama dibebaskan otomatis, izin hanya dicatat ke sesi MDNU.
+          </p>
+        </div>
+
+        <!-- NO SURAT & PEMBERI IZIN -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="izinNoSurat" class="block font-bold text-slate-700 mb-1">No. Surat (Opsional)</label>
+            <input type="text" id="izinNoSurat" placeholder="Contoh: 224" title="Nomor Surat Izin" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800">
+          </div>
+          <div>
+            <label for="izinPemberi" class="block font-bold text-slate-700 mb-1">Pemberi Izin (ACC)</label>
+            <input type="text" id="izinPemberi" list="datalistPemberiIzin" value="Pos Keamanan Pondok" placeholder="Nama pengurus / keamanan..." title="Pemberi Izin" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800" required>
+            <datalist id="datalistPemberiIzin"></datalist>
+          </div>
+        </div>
+
+        <!-- ALASAN -->
         <div>
-          <label for="qmInputAlasan" class="block font-bold text-slate-700 mb-1" id="qmLabelAlasan">Keterangan / Alasan Surat</label>
-          <input type="text" id="qmInputAlasan" title="Keterangan atau Alasan Surat" aria-label="Keterangan atau Alasan Surat" placeholder="Misal: Sakit di kamar / Izin Pulang..." class="touch-target w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
+          <label for="izinAlasan" class="block font-bold text-slate-700 mb-1">Keterangan / Alasan Lengkap</label>
+          <textarea id="izinAlasan" rows="2" placeholder="Misal: Sakit demam istirahat di kamar / Pulang acara keluarga..." title="Keterangan atau Alasan Izin" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-600" required></textarea>
         </div>
 
-        <div id="qmFieldPemberi">
-          <label for="qmInputPemberi" class="block font-bold text-slate-700 mb-1">Pemberi Izin / Pos Jaga</label>
-          <input type="text" id="qmInputPemberi" value="Pos Keamanan Pondok" placeholder="Pos Keamanan Pondok" title="Pemberi Izin / Pos Jaga" class="touch-target w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
-        </div>
-
-        <div class="pt-2 flex items-center gap-2">
-          <button type="button" onclick="closeQuickModal()" class="touch-target flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+        <div class="pt-1 flex items-center gap-2">
+          <button type="button" onclick="closeModalIzin()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
             Batal
           </button>
-          <button type="button" id="qmBtnConfirm" onclick="confirmQuickAction()" class="touch-target flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-xs">
-            Simpan Status
+          <button type="submit" id="btnSimpanIzin" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-xs">
+            Simpan Surat Izin
           </button>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -504,10 +567,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.10"></script>
-  <script src="js/session-rules.js?v=2.1.10"></script>
-  <script src="js/storage-adapter.js?v=2.1.10"></script>
-  <script src="js/santri-store.js?v=2.1.10"></script>
+  <script src="js/config.js?v=2.2.0"></script>
+  <script src="js/session-rules.js?v=2.2.0"></script>
+  <script src="js/storage-adapter.js?v=2.2.0"></script>
+  <script src="js/santri-store.js?v=2.2.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -536,28 +599,23 @@
     let takzirDetailsMap = {};
     let manualCellOverrides = {};
     let kontrolAlphaNotes = {};
+    let suratIzinMap = {};
+    let takzirIzinMap = {};
 
-    // State Radar Kamar & Kontrol >= 15%
-    let activeTab = 'radar'; // 'radar' | 'kontrol' | 'nakal' | 'takzir' | 'sidang'
+    // State Portal Keamanan (Surat Izin, Kontrol >= 15%, Nakal, Takzir)
+    let activeTab = 'izin'; // 'izin' | 'kontrol' | 'nakal' | 'takzir'
+    let izinQuickFilter = 'all'; // 'all' | 'hari_ini' | 'diluar' | 'telat'
     let kontrolTierFilter = 'all'; // 'all' | 'ringan' | 'sedang' | 'berat'
     let kontrolLastItems = [];
     let tlTarget = null;
-    let radarSession = 'subuh'; // 'subuh' | 'malam'
-    let radarDateISO = '';
-    let radarFilter = 'belum'; // 'belum' | 'hadir' | 'izin' | 'semua'
-    let radarKamarFilter = 'all';
-    let radarSearch = '';
-
-    // State Quick Modal
-    let qmTarget = null; // { pin, nama, date, sesi, targetStatus }
 
     window.addEventListener('DOMContentLoaded', () => {
       startLiveClock();
       populateKontrolPeriodeOptions();
+      populateIzinMonthOptions();
       checkAuthSession();
       loadOfflineFirstData();
       initFirebase();
-      initRadarDefaults();
     });
 
     function startLiveClock() {
@@ -637,6 +695,8 @@
       document.getElementById('authGateSection').classList.add('hidden');
       document.getElementById('mainWorkspaceSection').classList.remove('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
+      updateIzinLateBadgeCount();
+      updateNakalBadge();
       updateTakzirBadgeCount();
       updateKontrolBadgeCount();
       renderCurrentTab();
@@ -722,6 +782,10 @@
         if (cachedTakzir) takzirDetailsMap = JSON.parse(cachedTakzir);
         const cachedKontrolNotes = localStorage.getItem('ppnu_cached_kontrolAlphaNotes');
         if (cachedKontrolNotes) kontrolAlphaNotes = JSON.parse(cachedKontrolNotes);
+        const cachedSuratIzin = localStorage.getItem('ppnu_cached_suratIzinList');
+        if (cachedSuratIzin) suratIzinMap = JSON.parse(cachedSuratIzin);
+        const cachedTakzirIzin = localStorage.getItem('ppnu_cached_takzirIzinList');
+        if (cachedTakzirIzin) takzirIzinMap = JSON.parse(cachedTakzirIzin);
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
           statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -731,7 +795,9 @@
           statusAsramaMap = window.PPNU_INITIAL_SEED.statusAsrama || {};
           statusMDNUMap = window.PPNU_INITIAL_SEED.statusMDNU || {};
         }
-        populateSidangSantriDropdown();
+        populateIzinSantriDropdown();
+        populateIzinMonthOptions();
+        populatePemberiIzinDatalist();
       } catch (e) {
         console.warn('Gagal membaca cache santri:', e);
       }
@@ -743,6 +809,8 @@
       if (_pengurusRenderTimer) clearTimeout(_pengurusRenderTimer);
       _pengurusRenderTimer = setTimeout(() => {
         _pengurusRenderTimer = null;
+        updateIzinLateBadgeCount();
+        updateNakalBadge();
         updateTakzirBadgeCount();
         if (activeTab !== 'kontrol' && isPengurusLoggedIn && (Date.now() - _lastKontrolBadgeAt > 1200)) {
           _lastKontrolBadgeAt = Date.now();
@@ -818,7 +886,7 @@
               };
             });
             try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
-            populateSidangSantriDropdown();
+            populateIzinSantriDropdown();
             schedulePengurusRender();
           }
         });
@@ -828,7 +896,7 @@
             const val = snap.val();
             if (val) {
               rawSantriList = Array.isArray(val) ? val : Object.values(val);
-              populateSidangSantriDropdown();
+              populateIzinSantriDropdown();
               schedulePengurusRender();
             }
           }
@@ -838,13 +906,13 @@
         db.ref(`${root}/statusSantriAsrama`).on('value', snap => {
           statusAsramaMap = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap)); } catch (e) {}
-          populateSidangSantriDropdown();
+          populateIzinSantriDropdown();
           schedulePengurusRender();
         });
         db.ref(`${root}/statusSantriMDNU`).on('value', snap => {
           statusMDNUMap = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap)); } catch (e) {}
-          populateSidangSantriDropdown();
+          populateIzinSantriDropdown();
           schedulePengurusRender();
         });
         db.ref(`${root}/holidays`).on('value', snap => {
@@ -928,63 +996,61 @@
           schedulePengurusRender();
         });
 
+        // Daftar Surat Izin Santri Resmi (Pengganti Google Form)
+        db.ref(`${root}/suratIzinList`).on('value', snap => {
+          suratIzinMap = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (e) {}
+          populateIzinMonthOptions();
+          populatePemberiIzinDatalist();
+          schedulePengurusRender();
+        });
+
+        // Takzir Kembali Terlambat dari Surat Izin
+        db.ref(`${root}/takzirIzinList`).on('value', snap => {
+          takzirIzinMap = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (e) {}
+          schedulePengurusRender();
+        });
+
       } catch (err) {
         console.error('Firebase error pengurus:', err);
       }
     }
 
-    function initRadarDefaults() {
-      const wib = PPNURules.getWIBTime();
-      radarDateISO = wib.dateISO;
-      const elDate = document.getElementById('inputRadarDate');
-      if (elDate) elDate.value = radarDateISO;
-
-      // Auto pilih sesi berdasarkan jam WIB saat ini
-      const hour = PPNURules.getWIBDate().getHours();
-      if (hour >= 18 || hour <= 2) {
-        setRadarSession('malam');
-      } else {
-        setRadarSession('subuh');
-      }
-    }
-
-    // ================= TAB NAVIGATION =================
+    // ================= TAB NAVIGATION (4 TAB UTAMA) =================
     function switchTab(tab) {
       activeTab = tab;
       const tabs = {
-        radar: { btn: document.getElementById('tabBtnRadar'), panel: document.getElementById('panelRadar') },
+        izin: { btn: document.getElementById('tabBtnIzin'), panel: document.getElementById('panelIzin') },
         kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol') },
         nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal') },
         takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir') },
-        sidang: { btn: document.getElementById('tabBtnSidang'), panel: document.getElementById('panelSidang') },
       };
 
       Object.keys(tabs).forEach(t => {
         const item = tabs[t];
         if (!item || !item.btn || !item.panel) return;
         if (t === tab) {
-          item.btn.className = 'touch-target flex-1 min-w-[105px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0 relative';
+          item.btn.className = 'touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0 relative';
           item.panel.classList.remove('hidden');
           if (item.btn.scrollIntoView) item.btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         } else {
-          item.btn.className = 'touch-target flex-1 min-w-[105px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative';
+          item.btn.className = 'touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative';
           item.panel.classList.add('hidden');
         }
       });
 
       const mobTabs = {
-        radar: document.getElementById('mobTabBtnRadar'),
+        izin: document.getElementById('mobTabBtnIzin'),
         kontrol: document.getElementById('mobTabBtnKontrol'),
         nakal: document.getElementById('mobTabBtnNakal'),
         takzir: document.getElementById('mobTabBtnTakzir'),
-        sidang: document.getElementById('mobTabBtnSidang'),
       };
       const mobActiveStyles = {
-        radar: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80',
+        izin: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80',
         kontrol: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-rose-50 text-rose-800 font-extrabold border border-rose-200/80',
         nakal: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-rose-50 text-rose-800 font-extrabold border border-rose-200/80',
         takzir: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80',
-        sidang: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-amber-50 text-amber-900 font-extrabold border border-amber-200/80',
       };
       const mobInactiveStyle = 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold';
       Object.keys(mobTabs).forEach(t => {
@@ -997,288 +1063,806 @@
 
     function renderCurrentTab() {
       if (!isPengurusLoggedIn) return;
-      if (activeTab === 'radar') renderRadarList();
+      if (activeTab === 'izin') renderIzinList();
       else if (activeTab === 'kontrol') renderKontrolList();
       else if (activeTab === 'nakal') renderNakalList();
       else if (activeTab === 'takzir') renderTakzirList();
-      else if (activeTab === 'sidang') renderSidangView();
     }
 
-    // ================= TAB 1: RADAR ASRAMA (SUBUH / MALAM) =================
-    function setRadarSession(sesi) {
-      radarSession = sesi;
-      const btnSubuh = document.getElementById('btnRadarSubuh');
-      const btnMalam = document.getElementById('btnRadarMalam');
+    // ================= TAB 1: SURAT IZIN SANTRI & PANTAUAN KEMBALI =================
+    const IZIN_SESSION_LABELS = {
+      asrama_subuh: 'Asr Subuh',
+      asrama_malam: 'Asr Malam',
+      mdnu_sore: 'MDNU Sore',
+      mdnu_pel1: 'Pel 1',
+      mdnu_pel2: 'Pel 2',
+      mdnu_pel3: 'Pel 3',
+    };
 
-      if (sesi === 'subuh') {
-        btnSubuh.className = 'py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center bg-emerald-800 text-white shadow-xs';
-        btnSubuh.querySelector('span:last-child').className = 'text-[9px] font-normal text-emerald-200';
-        btnMalam.className = 'py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center text-slate-600 hover:bg-slate-100 border border-slate-200';
-        btnMalam.querySelector('span:last-child').className = 'text-[9px] font-normal text-slate-400';
+    function addDaysISO(dateISO, deltaDays) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateISO || ''))) return '';
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function getEffectiveFreezeDate() {
+      if (window.PPNUStorageAdapter && PPNUStorageAdapter.getFrozenUntilDate) {
+        return PPNUStorageAdapter.getFrozenUntilDate();
+      }
+      return '2026-10-31';
+    }
+
+    function isSantriExemptAsrama(pin, sObj) {
+      const cleanPin = String(pin || '').toUpperCase().trim();
+      const asr = String((statusAsramaMap && statusAsramaMap[cleanPin]) || (sObj && sObj.status) || 'mukim').toLowerCase().trim();
+      const mdn = String((statusMDNUMap && statusMDNUMap[cleanPin]) || '').toLowerCase().trim();
+      return asr === 'laju' || asr === 'kantin' || mdn === 'kantin';
+    }
+
+    function getActiveNonBoyongSantri() {
+      const seen = new Set();
+      const out = [];
+      (rawSantriList || []).forEach(s => {
+        const pin = String(s.pin || '').toUpperCase().trim();
+        if (!pin || pin === '-' || seen.has(pin)) return;
+        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
+        if (asrSt === 'boyong' || mdnSt === 'boyong' || String(s.status || '').toLowerCase().trim() === 'boyong') return;
+        seen.add(pin);
+        const kelas = s.kelas || (window.PPNUSantriStore ? PPNUSantriStore.extractClassFromPin(pin) : pin.substring(0, 3));
+        out.push({
+          pin,
+          nama: s.nama || s.name || pin,
+          kelas: kelas || '-',
+          kamar: s.kamar || '-',
+          isExemptAsrama: isSantriExemptAsrama(pin, s),
+        });
+      });
+      out.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+      return out;
+    }
+
+    function populateIzinMonthOptions() {
+      const sel = document.getElementById('selectIzinMonth');
+      if (!sel) return;
+      const curVal = sel.value || 'all';
+      const todayMonth = PPNURules.getWIBTime().dateISO.slice(0, 7);
+      const months = new Set([todayMonth]);
+      Object.values(suratIzinMap || {}).forEach(item => {
+        if (item && item.tglMulai && /^\d{4}-\d{2}-\d{2}$/.test(item.tglMulai)) months.add(item.tglMulai.slice(0, 7));
+        if (item && item.tglSelesai && /^\d{4}-\d{2}-\d{2}$/.test(item.tglSelesai)) months.add(item.tglSelesai.slice(0, 7));
+      });
+      const sorted = Array.from(months).sort().reverse();
+      const namaBulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      let html = '<option value="all">Semua Bulan</option>';
+      sorted.forEach(ym => {
+        const [yr, mo] = ym.split('-');
+        const label = `${namaBulan[Number(mo)] || mo} ${yr}`;
+        html += `<option value="${ym}">${label}</option>`;
+      });
+      sel.innerHTML = html;
+      sel.value = (curVal === 'all' || months.has(curVal)) ? curVal : 'all';
+    }
+
+    function populateIzinSantriDropdown(filterText = '') {
+      const sel = document.getElementById('izinSantriPin');
+      if (!sel) return;
+      const prev = sel.value;
+      const q = String(filterText || '').toLowerCase().trim();
+      const list = getActiveNonBoyongSantri().filter(s => {
+        if (!q) return true;
+        return s.nama.toLowerCase().includes(q) || s.pin.toLowerCase().includes(q) || s.kelas.toLowerCase().includes(q) || s.kamar.toLowerCase().includes(q);
+      });
+
+      let html = '<option value="">-- Pilih Santri --</option>';
+      list.forEach(s => {
+        const tag = s.isExemptAsrama ? ' • Laju/Kantin' : '';
+        html += `<option value="${s.pin}">${s.pin} - ${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} / Km. ${escapeHtml(s.kamar)}${tag})</option>`;
+      });
+      sel.innerHTML = html;
+      if (prev && list.some(s => s.pin === prev)) {
+        sel.value = prev;
+      }
+      updateIzinSantriStatusHint();
+    }
+
+    function filterIzinSantriSelect() {
+      const q = document.getElementById('izinSantriSearch')?.value || '';
+      populateIzinSantriDropdown(q);
+    }
+
+    function updateIzinSantriStatusHint() {
+      const sel = document.getElementById('izinSantriPin');
+      const badge = document.getElementById('izinSantriStatusHint');
+      const note = document.getElementById('izinLajuExemptNote');
+      if (!sel || !badge || !note) return;
+      const pin = String(sel.value || '').toUpperCase().trim();
+      if (!pin) {
+        badge.classList.add('hidden');
+        note.classList.add('hidden');
+        return;
+      }
+      const santri = getActiveNonBoyongSantri().find(s => s.pin === pin);
+      const isExempt = santri ? santri.isExemptAsrama : isSantriExemptAsrama(pin);
+      badge.classList.remove('hidden');
+      if (isExempt) {
+        badge.innerText = 'Santri Laju / Kantin';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+        note.classList.remove('hidden');
       } else {
-        btnMalam.className = 'py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center bg-indigo-900 text-white shadow-xs';
-        btnMalam.querySelector('span:last-child').className = 'text-[9px] font-normal text-indigo-200';
-        btnSubuh.className = 'py-2 px-2 rounded-xl font-bold transition flex flex-col items-center justify-center text-slate-600 hover:bg-slate-100 border border-slate-200';
-        btnSubuh.querySelector('span:last-child').className = 'text-[9px] font-normal text-slate-400';
-      }
-      renderRadarList();
-    }
-
-    function handleRadarDateChange() {
-      const val = document.getElementById('inputRadarDate').value;
-      if (val) {
-        radarDateISO = val;
-        renderRadarList();
+        badge.innerText = 'Santri Mukim';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200';
+        note.classList.add('hidden');
       }
     }
 
-    function setRadarFilter(filter) {
-      radarFilter = filter;
-      const tabs = {
-        belum: document.getElementById('tabRfBelum'),
-        hadir: document.getElementById('tabRfHadir'),
-        izin: document.getElementById('tabRfIzin'),
-        semua: document.getElementById('tabRfSemua'),
+    function getNextSuggestedNoIzin() {
+      let maxNo = 0;
+      Object.values(suratIzinMap || {}).forEach(item => {
+        const n = parseInt(String((item && item.noIzin) || '').replace(/[^\d]/g, ''), 10);
+        if (!isNaN(n) && n > maxNo && n < 100000) maxNo = n;
+      });
+      Object.values(permissionsMap || {}).forEach(item => {
+        const n = parseInt(String((item && item.noIzin) || '').replace(/[^\d]/g, ''), 10);
+        if (!isNaN(n) && n > maxNo && n < 100000) maxNo = n;
+      });
+      return String(maxNo + 1);
+    }
+
+    function populatePemberiIzinDatalist() {
+      const dl = document.getElementById('datalistPemberiIzin');
+      if (!dl) return;
+      const defaults = ['Pos Keamanan Pondok', 'Pengurus Keamanan', 'Kesiswaan MDNU', 'Pengasuh Pondok'];
+      const names = new Set(defaults);
+      Object.values(suratIzinMap || {}).forEach(item => {
+        if (item && item.pemberiIzin) names.add(String(item.pemberiIzin).trim());
+      });
+      dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}">`).join('');
+    }
+
+    function handleIzinKategoriChange() {
+      const kat = document.getElementById('izinKategori')?.value || '';
+      const chk = document.getElementById('izinKeluarPondok');
+      if (!chk) return;
+      if (kat === 'Pulang / Keluar Pondok' || kat === 'Acara Keluarga') {
+        chk.checked = true;
+      } else if (kat === 'Sakit') {
+        chk.checked = false;
+      }
+    }
+
+    function toggleIzinModeSesi() {
+      const mode = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
+      const box = document.getElementById('boxIzinCustomSesi');
+      if (box) box.classList.toggle('hidden', mode !== 'custom');
+    }
+
+    function setIzinDurationDays(days) {
+      const elMulai = document.getElementById('izinTglMulai');
+      const elSelesai = document.getElementById('izinTglSelesai');
+      if (!elMulai || !elSelesai) return;
+      const startISO = elMulai.value || PPNURules.getWIBTime().dateISO;
+      if (!elMulai.value) elMulai.value = startISO;
+      elSelesai.value = addDaysISO(startISO, Math.max(0, Number(days) - 1));
+    }
+
+    function openModalIzin(editId = null, prefillPin = null) {
+      const modal = document.getElementById('modalSuratIzin');
+      if (!modal) return;
+
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      const existing = editId && suratIzinMap ? suratIzinMap[editId] : null;
+
+      document.getElementById('izinEditId').value = existing ? editId : '';
+      document.getElementById('izinSantriSearch').value = '';
+      populateIzinSantriDropdown('');
+      populatePemberiIzinDatalist();
+
+      const badge = document.getElementById('modalIzinBadge');
+      const title = document.getElementById('modalIzinTitle');
+      const btnSubmit = document.getElementById('btnSimpanIzin');
+      const selPin = document.getElementById('izinSantriPin');
+
+      if (existing) {
+        badge.innerText = 'EDIT / PERPANJANG IZIN';
+        title.innerText = `Edit Surat Izin • ${existing.nama || existing.pin}`;
+        btnSubmit.innerText = 'Simpan Perubahan';
+        selPin.value = existing.pin || '';
+        document.getElementById('izinKategori').value = existing.kategori || 'Sakit';
+        document.getElementById('izinKeluarPondok').checked = Boolean(existing.keluarPondok);
+        document.getElementById('izinTglMulai').value = existing.tglMulai || todayISO;
+        document.getElementById('izinTglSelesai').value = existing.tglSelesai || existing.tglMulai || todayISO;
+        const mode = existing.modeSesi === 'custom' ? 'custom' : 'all';
+        const radio = document.querySelector(`input[name="izinModeSesi"][value="${mode}"]`);
+        if (radio) radio.checked = true;
+        const sessSet = new Set(Array.isArray(existing.sessions) ? existing.sessions : []);
+        document.querySelectorAll('input[name="izinSessCheck"]').forEach(cb => {
+          cb.checked = sessSet.has(cb.value);
+        });
+        document.getElementById('izinNoSurat').value = existing.noIzin || '';
+        document.getElementById('izinPemberi').value = existing.pemberiIzin || 'Pos Keamanan Pondok';
+        document.getElementById('izinAlasan').value = existing.alasan || '';
+      } else {
+        badge.innerText = 'SURAT IZIN BARU';
+        title.innerText = 'Input Surat Izin Santri';
+        btnSubmit.innerText = 'Simpan Surat Izin';
+        selPin.value = prefillPin ? String(prefillPin).toUpperCase().trim() : '';
+        document.getElementById('izinKategori').value = 'Sakit';
+        document.getElementById('izinKeluarPondok').checked = false;
+        document.getElementById('izinTglMulai').value = todayISO;
+        document.getElementById('izinTglSelesai').value = todayISO;
+        const radioAll = document.querySelector('input[name="izinModeSesi"][value="all"]');
+        if (radioAll) radioAll.checked = true;
+        document.querySelectorAll('input[name="izinSessCheck"]').forEach(cb => { cb.checked = false; });
+        document.getElementById('izinNoSurat').value = getNextSuggestedNoIzin();
+        document.getElementById('izinPemberi').value = 'Pos Keamanan Pondok';
+        document.getElementById('izinAlasan').value = '';
+      }
+
+      toggleIzinModeSesi();
+      updateIzinSantriStatusHint();
+      modal.classList.remove('hidden');
+    }
+
+    function closeModalIzin() {
+      const modal = document.getElementById('modalSuratIzin');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function handleSimpanSuratIzin(e) {
+      if (e) e.preventDefault();
+      if (!db) {
+        showToast('Koneksi database belum siap', '⚠️');
+        return;
+      }
+
+      const editId = (document.getElementById('izinEditId').value || '').trim();
+      const pin = String(document.getElementById('izinSantriPin').value || '').toUpperCase().trim();
+      const kategori = document.getElementById('izinKategori').value || 'Lainnya';
+      const keluarPondok = Boolean(document.getElementById('izinKeluarPondok').checked);
+      const tglMulai = document.getElementById('izinTglMulai').value;
+      const tglSelesai = document.getElementById('izinTglSelesai').value;
+      const modeSesi = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
+      const sessions = Array.from(document.querySelectorAll('input[name="izinSessCheck"]:checked')).map(c => c.value);
+      const noIzin = (document.getElementById('izinNoSurat').value || '').trim();
+      const pemberiIzin = (document.getElementById('izinPemberi').value || '').trim() || 'Pos Keamanan Pondok';
+      const alasan = (document.getElementById('izinAlasan').value || '').trim();
+
+      if (!pin) {
+        showToast('Silakan pilih santri terlebih dahulu.', '⚠️');
+        return;
+      }
+      if (!tglMulai || !tglSelesai || tglSelesai < tglMulai) {
+        showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', '⚠️');
+        return;
+      }
+      if (modeSesi === 'custom' && sessions.length === 0) {
+        showToast('Pilih minimal 1 sesi absensi atau gunakan Seharian Penuh.', '⚠️');
+        return;
+      }
+      if (!alasan) {
+        showToast('Masukkan keterangan / alasan izin.', '⚠️');
+        return;
+      }
+
+      const santriObj = getActiveNonBoyongSantri().find(s => s.pin === pin) || {};
+      const isExemptAsrama = santriObj.isExemptAsrama !== undefined ? santriObj.isExemptAsrama : isSantriExemptAsrama(pin);
+      const freezeDate = getEffectiveFreezeDate();
+      const built = PPNUStorageAdapter.buildIzinSessionKeys({
+        pin,
+        startDateISO: tglMulai,
+        endDateISO: tglSelesai,
+        modeSesi,
+        sessions,
+        isExemptAsrama,
+        frozenUntilDate: freezeDate,
+      });
+
+      if (!built.keys || built.keys.length === 0) {
+        alert(`Ditolak: Semua tanggal yang dipilih berada pada arsip terkunci (<= ${freezeDate}) atau tidak ada sesi aktif.`);
+        return;
+      }
+
+      const izinId = editId || `izin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const existing = editId && suratIzinMap ? suratIzinMap[editId] : null;
+      const root = PPNUConfig.ROOT_PATH;
+      const updates = {};
+
+      // Hapus key permissionDetailsMap lama bila tanggal/sesinya dikurangi saat edit (kecuali zona freeze)
+      const newKeySet = new Set(built.keys);
+      if (existing && Array.isArray(existing.keys)) {
+        existing.keys.forEach(oldKey => {
+          if (newKeySet.has(oldKey)) return;
+          const parts = oldKey.split('__');
+          const dISO = parts[1];
+          if (dISO && PPNUStorageAdapter.isDateFrozen(dISO)) return;
+          updates[`${root}/permissionDetailsMap/${oldKey}`] = null;
+          if (manualCellOverrides && manualCellOverrides[oldKey] === 'I') {
+            updates[`${root}/manualCellOverrides/${oldKey}`] = null;
+          }
+        });
+      }
+
+      const permPayload = {
+        alasan: `[${kategori}] ${alasan}`,
+        durasi: built.totalDays > 1 ? `${built.totalDays} Hari` : '1 Hari',
+        noIzin,
+        pemberiIzin,
+        keluarPondok,
+        suratIzinId: izinId,
+        waktuDicatat: new Date().toISOString(),
       };
 
-        Object.keys(tabs).forEach(k => {
-        const el = tabs[k];
-        if (k === filter) {
-          if (k === 'belum') el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-rose-700 text-white shadow-2xs';
-          else if (k === 'hadir') el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-emerald-700 text-white shadow-2xs';
-          else if (k === 'izin') el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-amber-600 text-white shadow-2xs';
-          else el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-900 text-white shadow-2xs';
-        } else {
-          el.className = 'min-h-[40px] px-3 py-1.5 rounded-xl font-bold transition shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
+      built.keys.forEach(key => {
+        const [kPin, kDate, kSess, kCat] = key.split('__');
+        const matData = kCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
+        const matRec = (matData && matData[kPin] && matData[kPin][kDate]) || {};
+        const scanTime = matRec[`${kSess}_time`];
+        const curMatVal = matRec[kSess];
+
+        updates[`${root}/permissionDetailsMap/${key}`] = permPayload;
+
+        // Jangan timpa Hadir ('H') atau scan finger nyata
+        if (!scanTime && curMatVal !== 'H') {
+          if (manualCellOverrides && manualCellOverrides[key] === 'A') {
+            updates[`${root}/manualCellOverrides/${key}`] = 'I';
+          }
+          if (curMatVal === 'A') {
+            const matRoot = kCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
+            updates[`${root}/${matRoot}/${kPin}/${kDate}/${kSess}`] = 'I';
+          }
         }
       });
 
-      renderRadarList();
-    }
+      const record = {
+        id: izinId,
+        pin,
+        nama: santriObj.nama || (existing && existing.nama) || pin,
+        kelas: santriObj.kelas || (existing && existing.kelas) || '-',
+        kamar: santriObj.kamar || (existing && existing.kamar) || '-',
+        kategori,
+        keluarPondok,
+        tglMulai,
+        tglSelesai,
+        totalDays: built.totalDays,
+        modeSesi,
+        sessions: modeSesi === 'custom' ? sessions : [],
+        noIzin,
+        pemberiIzin,
+        alasan,
+        keys: built.keys,
+        createdAt: (existing && existing.createdAt) || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
 
-    function handleRadarKamarChange() {
-      const sel = document.getElementById('selectRadarKamar');
-      radarKamarFilter = sel ? sel.value : 'all';
-      renderRadarList();
-    }
-
-    function populateRadarKamarDropdown(students) {
-      const sel = document.getElementById('selectRadarKamar');
-      if (!sel) return;
-      const roomStats = {};
-      students.forEach(s => {
-        const k = s.kamar || '-';
-        if (!roomStats[k]) roomStats[k] = { total: 0, belum: 0 };
-        roomStats[k].total++;
-        if (s.isBelum) roomStats[k].belum++;
-      });
-
-      const rooms = Object.keys(roomStats).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-      if (radarKamarFilter !== 'all' && !roomStats[radarKamarFilter]) {
-        radarKamarFilter = 'all';
+      // Pertahankan konfirmasi kembali manual jika tanggal selesai tidak diperpanjang
+      if (existing && existing.manualReturnedAt && tglSelesai <= (existing.tglSelesai || tglSelesai) && keluarPondok) {
+        record.manualReturnedAt = existing.manualReturnedAt;
+        record.manualReturnedTime = existing.manualReturnedTime || '';
       }
 
-      let html = `<option value="all">Semua Kamar (${students.length})</option>`;
-      rooms.forEach(k => {
-        const st = roomStats[k];
-        const statusLabel = st.belum > 0 ? `${st.belum} belum` : 'Lengkap ✓';
-        html += `<option value="${escapeHtml(k)}">${escapeHtml(k)} (${statusLabel})</option>`;
-      });
+      updates[`${root}/suratIzinList/${izinId}`] = record;
 
-      sel.innerHTML = html;
-      sel.value = radarKamarFilter;
+      const btn = document.getElementById('btnSimpanIzin');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Menyimpan...';
+      }
+
+      db.ref().update(updates)
+        .then(() => {
+          suratIzinMap[izinId] = record;
+          try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
+          closeModalIzin();
+          populateIzinMonthOptions();
+          populatePemberiIzinDatalist();
+          schedulePengurusRender();
+          const skipInfo = built.skippedFrozenDates.length > 0 ? ` (${built.skippedFrozenDates.length} tgl freeze dilewati)` : '';
+          showToast(`${existing ? 'Perubahan' : 'Surat'} izin ${record.nama} tersimpan${skipInfo}`, '✅');
+        })
+        .catch(err => {
+          console.error('Gagal simpan surat izin:', err);
+          showToast('Gagal menyimpan surat izin ke Cloud', '❌');
+        })
+        .finally(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = editId ? 'Simpan Perubahan' : 'Simpan Surat Izin';
+          }
+        });
     }
 
-    function renderRadarList() {
-      const container = document.getElementById('radarListContainer');
-      if (!rawSantriList.length || !container) return;
+    function konfirmasiKembaliIzin(izinId) {
+      const item = suratIzinMap && suratIzinMap[izinId];
+      if (!item || !db) return;
+      if (!confirm(`Konfirmasi bahwa ${item.nama || item.pin} sudah kembali ke pondok sekarang?`)) return;
 
-      radarSearch = (document.getElementById('inputRadarSearch')?.value || '').toLowerCase().trim();
-      const parts = (radarDateISO || '').split('-');
-      const dayOfWeek = (parts.length === 3)
-        ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay()
-        : PPNURules.getWIBDate().getDay();
+      const wib = PPNURules.getWIBTime();
+      const root = PPNUConfig.ROOT_PATH;
+      const updates = {};
+      updates[`${root}/suratIzinList/${izinId}/manualReturnedAt`] = wib.dateISO;
+      updates[`${root}/suratIzinList/${izinId}/manualReturnedTime`] = wib.timeStr;
+      updates[`${root}/suratIzinList/${izinId}/updatedAt`] = new Date().toISOString();
 
-      // Evaluasi dengan mesin aturan tunggal PPNURules
-      const candidateStudents = rawSantriList.filter(s => {
-        const pin = String(s.pin || '').toUpperCase().trim();
-        if (!pin || pin === '-') return false;
-        const asramaStatus = String(statusAsramaMap[pin] || s.status || 'mukim').toLowerCase().trim();
-        const mdnuStatus = String(statusMDNUMap[pin] || '').toLowerCase().trim();
-        if (asramaStatus === 'boyong' || mdnuStatus === 'boyong' || s.status === 'boyong') return false;
-        const isLaju = (asramaStatus === 'laju' || asramaStatus === 'kantin');
-        if (isLaju && !(tglMulaiLajuSantri && tglMulaiLajuSantri[pin])) return false;
+      db.ref().update(updates)
+        .then(() => {
+          suratIzinMap[izinId].manualReturnedAt = wib.dateISO;
+          suratIzinMap[izinId].manualReturnedTime = wib.timeStr;
+          try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
+          schedulePengurusRender();
+          showToast(`${item.nama || item.pin} ditandai Sudah Kembali (${wib.timeStr})`, '✅');
+        })
+        .catch(err => {
+          console.error('Gagal konfirmasi kembali:', err);
+          showToast('Gagal menyimpan konfirmasi kembali', '❌');
+        });
+    }
+
+    function batalkanSuratIzin(izinId) {
+      const item = suratIzinMap && suratIzinMap[izinId];
+      if (!item || !db) return;
+      if (!confirm(`Batalkan & hapus surat izin milik ${item.nama || item.pin} (${item.tglMulai} s.d. ${item.tglSelesai})?\nSesi di zona aktif akan dikosongkan dari izin ini.`)) return;
+
+      const root = PPNUConfig.ROOT_PATH;
+      const updates = {};
+      updates[`${root}/suratIzinList/${izinId}`] = null;
+
+      (Array.isArray(item.keys) ? item.keys : []).forEach(key => {
+        const parts = key.split('__');
+        const [kPin, dISO, kSess, kCat] = parts;
+        if (!dISO || PPNUStorageAdapter.isDateFrozen(dISO)) return;
+        updates[`${root}/permissionDetailsMap/${key}`] = null;
+        if (manualCellOverrides && manualCellOverrides[key] === 'I') {
+          updates[`${root}/manualCellOverrides/${key}`] = null;
+        }
+        const matData = kCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
+        const curMatVal = matData && matData[kPin] && matData[kPin][dISO] && matData[kPin][dISO][kSess];
+        const scanTime = matData && matData[kPin] && matData[kPin][dISO] && matData[kPin][dISO][`${kSess}_time`];
+        if (!scanTime && curMatVal === 'I') {
+          const matRoot = kCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
+          updates[`${root}/${matRoot}/${kPin}/${dISO}/${kSess}`] = null;
+        }
+      });
+
+      if (takzirIzinMap && takzirIzinMap[izinId] && !takzirIzinMap[izinId].selesai) {
+        updates[`${root}/takzirIzinList/${izinId}`] = null;
+      }
+
+      db.ref().update(updates)
+        .then(() => {
+          delete suratIzinMap[izinId];
+          try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
+          schedulePengurusRender();
+          showToast(`Surat izin ${item.nama || item.pin} dibatalkan.`, '🗑️');
+        })
+        .catch(err => {
+          console.error('Gagal batalkan surat izin:', err);
+          showToast('Gagal membatalkan surat izin', '❌');
+        });
+    }
+
+    function beriTakzirTelatIzin(izinId) {
+      const item = suratIzinMap && suratIzinMap[izinId];
+      if (!item || !db) return;
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      const ret = PPNUStorageAdapter.evaluateIzinReturnStatus({
+        izin: item,
+        todayISO,
+        asramaMatrix: asramaMatrixData,
+        mdnuMatrix: mdnuMatrixData,
+      });
+
+      const defaultHukuman = `Terlambat kembali ${ret.daysLate || 1} hari (batas izin ${item.tglSelesai})`;
+      const hukuman = prompt(`Catat hukuman takzir untuk ${item.nama || item.pin}:\n(${defaultHukuman})`, defaultHukuman);
+      if (hukuman === null) return;
+
+      const cleanHukuman = hukuman.trim() || defaultHukuman;
+      const payload = {
+        id: izinId,
+        pin: item.pin,
+        nama: item.nama || item.pin,
+        kelas: item.kelas || '-',
+        kamar: item.kamar || '-',
+        noIzin: item.noIzin || '',
+        tglMulai: item.tglMulai || '',
+        tglSelesai: item.tglSelesai || '',
+        daysLate: ret.daysLate || 1,
+        alasanIzin: item.alasan || '',
+        hukuman: cleanHukuman,
+        selesai: false,
+        dicatatPada: new Date().toISOString(),
+        dicatatOleh: 'Pos Keamanan Pondok',
+      };
+
+      const root = PPNUConfig.ROOT_PATH;
+      const updates = {};
+      updates[`${root}/takzirIzinList/${izinId}`] = payload;
+
+      db.ref().update(updates)
+        .then(() => {
+          takzirIzinMap[izinId] = payload;
+          try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (err) {}
+          schedulePengurusRender();
+          showToast(`${item.nama || item.pin} masuk daftar Buku Takzir!`, '⚖️');
+        })
+        .catch(err => {
+          console.error('Gagal catat takzir izin:', err);
+          showToast('Gagal mencatat takzir ke Cloud', '❌');
+        });
+    }
+
+    function selesaikanTakzirIzin(izinId) {
+      const item = takzirIzinMap && takzirIzinMap[izinId];
+      if (!item || !db) return;
+      if (!confirm(`Tandai hukuman takzir terlambat kembali untuk ${item.nama || item.pin} sudah selesai?`)) return;
+
+      const root = PPNUConfig.ROOT_PATH;
+      const updates = {};
+      updates[`${root}/takzirIzinList/${izinId}/selesai`] = true;
+      updates[`${root}/takzirIzinList/${izinId}/diselesaikanPada`] = new Date().toISOString();
+
+      db.ref().update(updates)
+        .then(() => {
+          takzirIzinMap[izinId].selesai = true;
+          try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (err) {}
+          schedulePengurusRender();
+          showToast(`Takzir ${item.nama || item.pin} ditandai selesai.`, '✅');
+        })
+        .catch(err => {
+          console.error('Gagal selesaikan takzir izin:', err);
+          showToast('Gagal memperbarui status takzir', '❌');
+        });
+    }
+
+    function setIzinQuickFilter(filter) {
+      izinQuickFilter = filter || 'all';
+      updateIzinFilterButtons();
+      renderIzinList();
+    }
+
+    function updateIzinFilterButtons() {
+      const map = {
+        all: { id: 'btnIzinFilterAll', active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-2xs transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-2xs transition active:scale-[0.98]' },
+        hari_ini: { id: 'btnIzinFilterHariIni', active: 'text-left p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-700 text-white shadow-2xs transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-2xs transition active:scale-[0.98]' },
+        diluar: { id: 'btnIzinFilterDiLuar', active: 'text-left p-3 rounded-2xl border-2 border-amber-600 bg-amber-600 text-white shadow-2xs transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-2xs transition active:scale-[0.98]' },
+        telat: { id: 'btnIzinFilterTelat', active: 'text-left p-3 rounded-2xl border-2 border-rose-700 bg-rose-700 text-white shadow-2xs transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-2xs transition active:scale-[0.98]' },
+      };
+      Object.keys(map).forEach(k => {
+        const cfg = map[k];
+        const el = document.getElementById(cfg.id);
+        if (!el) return;
+        const isAct = (izinQuickFilter === k);
+        el.className = isAct ? cfg.active : cfg.idle;
+        const lbl = el.querySelector('div:first-child');
+        if (lbl) {
+          if (isAct) {
+            lbl.className = 'text-[10px] font-bold uppercase tracking-wider opacity-85';
+          } else {
+            const idleLblMap = {
+              all: 'text-[10px] font-bold uppercase tracking-wider text-slate-500',
+              hari_ini: 'text-[10px] font-bold uppercase tracking-wider text-emerald-700',
+              diluar: 'text-[10px] font-bold uppercase tracking-wider text-amber-700',
+              telat: 'text-[10px] font-bold uppercase tracking-wider text-rose-700',
+            };
+            lbl.className = idleLblMap[k];
+          }
+        }
+      });
+    }
+
+    function updateIzinLateBadgeCount() {
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      let lateCount = 0;
+      Object.values(suratIzinMap || {}).forEach(item => {
+        if (!item || !item.pin) return;
+        const ret = PPNUStorageAdapter.evaluateIzinReturnStatus({
+          izin: item,
+          todayISO,
+          asramaMatrix: asramaMatrixData,
+          mdnuMatrix: mdnuMatrixData,
+        });
+        if (ret.code === 'belum_kembali_telat') lateCount++;
+      });
+
+      const badge = document.getElementById('badgeIzinLateCount');
+      const mobBadge = document.getElementById('mobBadgeIzinLateCount');
+      if (badge) {
+        badge.innerText = lateCount;
+        badge.classList.toggle('hidden', lateCount <= 0);
+      }
+      if (mobBadge) {
+        mobBadge.innerText = lateCount;
+        mobBadge.classList.toggle('hidden', lateCount <= 0);
+      }
+    }
+
+    function formatIzinSessionScope(item) {
+      if (!item) return 'Seharian Penuh';
+      if (item.modeSesi === 'custom' && Array.isArray(item.sessions) && item.sessions.length > 0) {
+        return item.sessions.map(s => IZIN_SESSION_LABELS[s] || s).join(', ');
+      }
+      const isExempt = isSantriExemptAsrama(item.pin);
+      return isExempt ? 'Seharian (Khusus MDNU)' : 'Seharian Penuh';
+    }
+
+    function renderIzinList() {
+      const container = document.getElementById('izinListContainer');
+      if (!container) return;
+
+      updateIzinFilterButtons();
+      updateIzinLateBadgeCount();
+
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      const monthFilter = document.getElementById('selectIzinMonth')?.value || 'all';
+      const katFilter = document.getElementById('selectIzinKategori')?.value || 'all';
+      const query = (document.getElementById('inputIzinSearch')?.value || '').toLowerCase().trim();
+
+      const baseItems = Object.values(suratIzinMap || {}).filter(item => item && item.pin).map(item => {
+        const ret = PPNUStorageAdapter.evaluateIzinReturnStatus({
+          izin: item,
+          todayISO,
+          asramaMatrix: asramaMatrixData,
+          mdnuMatrix: mdnuMatrixData,
+        });
+        const isActiveToday = Boolean(item.tglMulai && item.tglSelesai && item.tglMulai <= todayISO && todayISO <= item.tglSelesai);
+        return { item, ret, isActiveToday };
+      });
+
+      // Terapkan filter Bulan & Kategori sebelum hitung 4 KPI kartu
+      const scoped = baseItems.filter(({ item }) => {
+        if (monthFilter !== 'all') {
+          const mStart = (item.tglMulai || '').slice(0, 7);
+          const mEnd = (item.tglSelesai || '').slice(0, 7);
+          if (mStart !== monthFilter && mEnd !== monthFilter) return false;
+        }
+        if (katFilter !== 'all' && item.kategori !== katFilter) return false;
         return true;
       });
 
-      const evaluatedAll = candidateStudents.map(s => {
-        const pin = String(s.pin || '').toUpperCase().trim();
-        const cell = PPNURules.getAsramaCell({
-          pin,
-          dateISO: radarDateISO,
-          dayOfWeek,
-          asramaMatrix: asramaMatrixData,
-          mdnuMatrix: mdnuMatrixData,
-          manualCellOverrides,
-          permissionDetailsMap: permissionsMap,
-          specialLiburAsrama,
-          settingMalamSabtuPerTanggal,
-          holidaysData,
-          statusSantriAsrama: statusAsramaMap,
-          tglMulaiLajuSantri,
-          tanggalMulaiSantri,
-          cutiSantri: cutiSantriMap,
-          dispensasiSantri: dispensasiSantriMap,
+      let statAll = scoped.length;
+      let statHariIni = 0;
+      let statDiLuar = 0;
+      let statTelat = 0;
+      scoped.forEach(({ ret, isActiveToday }) => {
+        if (isActiveToday) statHariIni++;
+        if (ret.code === 'sedang_diluar') statDiLuar++;
+        if (ret.code === 'belum_kembali_telat') statTelat++;
+      });
+
+      const elAll = document.getElementById('statIzinAll');
+      const elHari = document.getElementById('statIzinHariIni');
+      const elLuar = document.getElementById('statIzinDiLuar');
+      const elTelat = document.getElementById('statIzinTelat');
+      if (elAll) elAll.innerText = statAll;
+      if (elHari) elHari.innerText = statHariIni;
+      if (elLuar) elLuar.innerText = statDiLuar;
+      if (elTelat) elTelat.innerText = statTelat;
+
+      let filtered = scoped.filter(({ ret, isActiveToday }) => {
+        if (izinQuickFilter === 'hari_ini') return isActiveToday;
+        if (izinQuickFilter === 'diluar') return ret.code === 'sedang_diluar';
+        if (izinQuickFilter === 'telat') return ret.code === 'belum_kembali_telat';
+        return true;
+      });
+
+      if (query) {
+        filtered = filtered.filter(({ item }) => {
+          return String(item.nama || '').toLowerCase().includes(query)
+            || String(item.pin || '').toLowerCase().includes(query)
+            || String(item.noIzin || '').toLowerCase().includes(query)
+            || String(item.alasan || '').toLowerCase().includes(query)
+            || String(item.kamar || '').toLowerCase().includes(query);
         });
-        const val = cell[radarSession] || '-';
-        const scanTime = cell[`${radarSession}_time`] || '';
-        const perm = permissionsMap[`${pin}__${radarDateISO}__${radarSession}__asrama`] || null;
-        return {
-          pin,
-          nama: s.nama || pin,
-          kamar: s.kamar || '-',
-          val,
-          scanTime,
-          perm,
-          isExempt: (val === 'LAJU' || val === 'BELUM' || val === 'K' || val === 'KKN'),
-          isLibur: (val === 'LIBUR'),
-          isHadir: (val === 'H'),
-          isIzin: (val === 'I'),
-          isTakzir: (val === 'T'),
-          isBelum: (val === '-' || val === 'A')
-        };
-      }).filter(s => !s.isExempt);
+      }
 
-      const nonLiburStudents = evaluatedAll.filter(s => !s.isLibur);
-      const isSessionAllLibur = evaluatedAll.length > 0 && nonLiburStudents.length === 0;
+      // Prioritaskan Melewati Batas & Sedang Di Luar di atas, lalu tanggal terbaru
+      const priorityRank = { belum_kembali_telat: 0, sedang_diluar: 1, kembali_terlambat: 2, di_pondok: 3, kembali_tepat: 4, kembali_manual: 4 };
+      filtered.sort((a, b) => {
+        const pa = priorityRank[a.ret.code] !== undefined ? priorityRank[a.ret.code] : 5;
+        const pb = priorityRank[b.ret.code] !== undefined ? priorityRank[b.ret.code] : 5;
+        if (pa !== pb) return pa - pb;
+        return String(b.item.updatedAt || b.item.tglMulai || '').localeCompare(String(a.item.updatedAt || a.item.tglMulai || ''));
+      });
 
-      if (isSessionAllLibur) {
-        populateRadarKamarDropdown([]);
-        document.getElementById('statRadarTotal').innerText = evaluatedAll.length;
-        document.getElementById('statRadarHadir').innerText = 0;
-        document.getElementById('statRadarBelum').innerText = 0;
-        document.getElementById('statRadarIzin').innerText = 0;
-        document.getElementById('countRfBelum').innerText = 0;
-        document.getElementById('countRfHadir').innerText = 0;
-        document.getElementById('countRfIzin').innerText = 0;
-
-        const holidayDesc = (PPNURules.getHolidayDescription && PPNURules.getHolidayDescription(holidaysData, radarDateISO)) || '';
-        const liburReason = holidayDesc
-          ? `Hari Libur Khusus: ${escapeHtml(holidayDesc)}`
-          : (radarSession === 'subuh' ? 'Libur rutin Subuh (Jumat / Minggu)' : 'Tidak ada jadwal Asrama Malam pada hari ini');
+      if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="col-span-full p-7 text-center bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
-            <div class="text-3xl">🏖️</div>
-            <div class="text-xs font-extrabold text-amber-900">Sesi Asrama ini sedang Libur Terjadwal</div>
-            <p class="text-[11px] text-amber-800">${liburReason}</p>
+          <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+            <div class="text-3xl">📄</div>
+            <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin di Filter Ini</div>
+            <p class="text-[11px] text-slate-500">Klik <b>+ Input Surat Izin Baru</b> untuk mencatat izin santri dan langsung mensinkronkannya ke absen.</p>
           </div>
         `;
         return;
       }
 
-      populateRadarKamarDropdown(nonLiburStudents);
-      const kamarScopedStudents = (radarKamarFilter === 'all')
-        ? nonLiburStudents
-        : nonLiburStudents.filter(s => (s.kamar || '-') === radarKamarFilter);
-
-      let countHadir = 0;
-      let countBelum = 0;
-      let countIzin = 0;
-
-      kamarScopedStudents.forEach(s => {
-        if (s.isHadir) countHadir++;
-        else if (s.isIzin) countIzin++;
-        else if (s.isBelum) countBelum++;
-      });
-
-      // Update angka ringkasan sesuai cakupan kamar
-      document.getElementById('statRadarTotal').innerText = kamarScopedStudents.length;
-      document.getElementById('statRadarHadir').innerText = countHadir;
-      document.getElementById('statRadarBelum').innerText = countBelum;
-      document.getElementById('statRadarIzin').innerText = countIzin;
-
-      document.getElementById('countRfBelum').innerText = countBelum;
-      document.getElementById('countRfHadir').innerText = countHadir;
-      document.getElementById('countRfIzin').innerText = countIzin;
-
-      // Filter
-      let filtered = kamarScopedStudents.filter(s => {
-        if (radarFilter === 'belum') return s.isBelum;
-        if (radarFilter === 'hadir') return s.isHadir;
-        if (radarFilter === 'izin') return s.isIzin;
-        return true;
-      });
-
-      if (radarSearch) {
-        filtered = filtered.filter(s => s.nama.toLowerCase().includes(radarSearch) || s.pin.toLowerCase().includes(radarSearch) || s.kamar.toLowerCase().includes(radarSearch));
-      }
-
-      if (filtered.length === 0) {
-        if (radarFilter === 'belum') {
-          container.innerHTML = `
-            <div class="col-span-full p-8 text-center bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1.5">
-              <div class="text-3xl">🎉</div>
-              <div class="text-xs font-bold text-emerald-900">Alhamdulillah, Seluruh Santri Sudah Tap!</div>
-              <p class="text-[10.5px] text-emerald-700">Tidak ada santri mukim yang tertinggal pada sesi ini. Asrama tertib!</p>
-            </div>
-          `;
-        } else {
-          container.innerHTML = `
-            <div class="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">
-              Tidak ada data santri pada filter ini.
-            </div>
-          `;
-        }
-        return;
-      }
-
       let html = '';
-      filtered.forEach(s => {
-        let badgeStatus = '';
-        let cardBg = 'bg-white border-slate-200';
+      filtered.forEach(({ item, ret }) => {
+        const sId = escapeJs(String(item.id || ''));
+        let borderCls = 'border-slate-200 bg-white';
+        let statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">🏫 ${escapeHtml(ret.label)}</span>`;
 
-        if (s.isTakzir) {
-          cardBg = 'bg-indigo-50/40 border-indigo-200';
-          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> ⚖️ Takzir</span>`;
-        } else if (s.isBelum) {
-          cardBg = 'bg-rose-50/40 border-rose-200';
-          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> ${s.val === 'A' ? 'Alpha' : 'Belum Tap'}</span>`;
-        } else if (s.isHadir) {
-          cardBg = 'bg-white border-emerald-200';
-          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${s.scanTime ? 'Tap ' + s.scanTime : 'Hadir'}</span>`;
-        } else if (s.isIzin) {
-          cardBg = 'bg-amber-50/40 border-amber-200';
-          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Izin Pos</span>`;
+        if (ret.code === 'sedang_diluar') {
+          borderCls = 'border-amber-300 bg-amber-50/25';
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">🚌 Sedang Di Luar</span>`;
+        } else if (ret.code === 'belum_kembali_telat') {
+          borderCls = 'border-rose-300 bg-rose-50/40';
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 animate-pulse">🚨 Melewati Batas (+${ret.daysLate} hr)</span>`;
+        } else if (ret.code === 'kembali_terlambat') {
+          borderCls = 'border-orange-300 bg-orange-50/30';
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-orange-200">⚠️ Kembali Telat (+${ret.daysLate} hr)</span>`;
+        } else if (ret.code === 'kembali_tepat' || ret.code === 'kembali_manual') {
+          borderCls = 'border-emerald-200 bg-white';
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">✅ ${escapeHtml(ret.label)}</span>`;
         }
+
+        const scanNote = ret.scanInfo
+          ? `<div class="text-[10px] font-mono text-emerald-800 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-lg">Bukti Kembali: <b>${escapeHtml(ret.scanInfo.dateISO)}</b>${ret.scanInfo.time ? ' &bull; ' + escapeHtml(ret.scanInfo.time) : ''} (${escapeHtml(ret.scanInfo.source)})</div>`
+          : '';
+
+        const existingTakzir = takzirIzinMap && takzirIzinMap[item.id];
+        const takzirBtnHtml = ret.isLate
+          ? (existingTakzir
+              ? (existingTakzir.selesai
+                  ? `<span class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center justify-center">✓ Takzir Selesai</span>`
+                  : `<button type="button" onclick="switchTab('takzir')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[11px] font-bold transition">⚖️ Cek Takzir</button>`)
+              : `<button type="button" onclick="beriTakzirTelatIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-[11px] font-bold transition shadow-2xs">⚖️ Beri Takzir</button>`)
+          : '';
+
+        const confirmReturnHtml = (item.keluarPondok && !item.manualReturnedAt && (ret.code === 'sedang_diluar' || ret.code === 'belum_kembali_telat'))
+          ? `<button type="button" onclick="konfirmasiKembaliIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition shadow-2xs">✓ Kembali</button>`
+          : '';
+
+        const dateLabel = item.tglMulai === item.tglSelesai ? item.tglMulai : `${item.tglMulai} s.d. ${item.tglSelesai} (${item.totalDays || 1} hr)`;
+        const noSuratHtml = item.noIzin ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">No. ${escapeHtml(item.noIzin)}</span>` : '';
 
         html += `
-          <div class="p-3 rounded-2xl border ${cardBg} shadow-2xs space-y-2.5 transition">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">${s.pin}</span>
-                  <h4 class="text-xs font-bold text-slate-900 truncate">${escapeHtml(s.nama)}</h4>
+          <div class="p-3.5 rounded-2xl border ${borderCls} shadow-2xs space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${noSuratHtml}
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">${escapeHtml(item.kategori || 'Izin')}</span>
                 </div>
-                <div class="text-[10px] text-slate-400 mt-0.5 font-medium flex items-center gap-2">
-                  <span>Kamar: <b>${escapeHtml(s.kamar)}</b></span>
-                  <span>&bull;</span>
-                  <span>Sesi: <b>${radarSession === 'subuh' ? 'Subuh' : 'Malam'}</b></span>
+                ${statusBadge}
+              </div>
+
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(item.nama || item.pin)}</h4>
+                <div class="text-[11px] font-mono text-slate-500 mt-0.5">
+                  PIN: <b>${escapeHtml(item.pin)}</b> &bull; Kls ${escapeHtml(item.kelas || '-')} &bull; Km. ${escapeHtml(item.kamar || '-')}
                 </div>
               </div>
-              <div class="shrink-0">${badgeStatus}</div>
+
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Tanggal:</span>
+                  <span class="font-mono font-bold text-slate-800">${escapeHtml(dateLabel)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Cakupan:</span>
+                  <span class="font-bold text-slate-800 text-right">${escapeHtml(formatIzinSessionScope(item))}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Pemberi Izin:</span>
+                  <span class="font-semibold text-slate-700 text-right">${escapeHtml(item.pemberiIzin || 'Pos Keamanan Pondok')}</span>
+                </div>
+              </div>
+
+              <div class="text-xs text-slate-700 bg-white border border-slate-200 rounded-xl px-2.5 py-2 leading-relaxed">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Alasan Izin</span>
+                ${escapeHtml(item.alasan || '-')}
+              </div>
+
+              ${scanNote}
             </div>
 
-            <!-- ACTION BUTTONS PENGURUS KEAMANAN -->
-            <div class="grid grid-cols-3 gap-1 pt-0.5 border-t border-slate-100 text-[11px]">
-              <button type="button" onclick="setAsramaStatusFast('${s.pin}', 'H')" class="touch-target py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${s.isHadir ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-emerald-50 text-emerald-800 border border-slate-200'}">
-                <span>✓ Hadir</span>
-              </button>
-              <button type="button" onclick="openQuickModal('${s.pin}', '${escapeJs(s.nama)}', 'I')" class="touch-target py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${s.isIzin ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-amber-50 text-amber-800 border border-slate-200'}">
-                <span>📋 Izin</span>
-              </button>
-              <button type="button" onclick="openQuickModal('${s.pin}', '${escapeJs(s.nama)}', 'T')" class="touch-target py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${s.isTakzir ? 'bg-indigo-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-indigo-50 text-indigo-800 border border-slate-200'}">
-                <span>⚠️ Takzir</span>
-              </button>
+            <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+              ${confirmReturnHtml}
+              ${takzirBtnHtml}
+              <button type="button" onclick="openModalIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">✏️ Edit</button>
+              <button type="button" onclick="copySingleIzinWa('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">📋 WA</button>
+              <button type="button" onclick="batalkanSuratIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition ml-auto">🗑️ Batal</button>
             </div>
           </div>
         `;
@@ -1287,39 +1871,92 @@
       container.innerHTML = html;
     }
 
-    // Aksi Cepat Set Status Asrama Langsung
-    function setAsramaStatusFast(pin, status) {
-      if (!db) {
-        showToast('Koneksi database belum siap', '⚠️');
-        return;
+    function copyTextWithFallback(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg, '📋'))
+          .catch(() => fallbackCopyTextarea(text, successMsg));
+      } else {
+        fallbackCopyTextarea(text, successMsg);
       }
-      if (PPNUStorageAdapter.isDateFrozen(radarDateISO)) {
-        alert(`Tanggal ${radarDateISO} terkunci mutlak (<= ${PPNUStorageAdapter.FROZEN_UNTIL_DATE})`);
-        return;
-      }
-
-      const root = PPNUConfig.ROOT_PATH;
-      const key = `${pin}__${radarDateISO}__${radarSession}__asrama`;
-      const updates = {};
-      updates[`${root}/asramaMatrix/${pin}/${radarDateISO}/${radarSession}`] = status;
-      updates[`${root}/manualCellOverrides/${key}`] = status;
-      if (status === 'H') {
-        const wib = PPNURules.getWIBTime();
-        updates[`${root}/asramaMatrix/${pin}/${radarDateISO}/${radarSession}_time`] = wib.timeStr;
-        updates[`${root}/takzirDetailsMap/${key}`] = null;
-      }
-
-      db.ref().update(updates)
-        .then(() => {
-          showToast(`Berhasil menandai ${pin} Hadir`, '✅');
-        })
-        .catch(err => {
-          console.error('Gagal update asrama:', err);
-          showToast('Gagal menyimpan data', '❌');
-        });
     }
 
-    // ================= TAB 2: MEJA SANTRI NAKAL =================
+    function fallbackCopyTextarea(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '📋');
+      } catch (e) {
+        showToast('Gagal menyalin ke clipboard', '❌');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copySingleIzinWa(izinId) {
+      const item = suratIzinMap && suratIzinMap[izinId];
+      if (!item) return;
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      const ret = PPNUStorageAdapter.evaluateIzinReturnStatus({
+        izin: item,
+        todayISO,
+        asramaMatrix: asramaMatrixData,
+        mdnuMatrix: mdnuMatrixData,
+      });
+      const dateStr = item.tglMulai === item.tglSelesai ? item.tglMulai : `${item.tglMulai} s.d. ${item.tglSelesai}`;
+      const lines = [
+        `*SURAT IZIN SANTRI PPNU*`,
+        item.noIzin ? `No. Surat: ${item.noIzin}` : null,
+        `Nama: *${item.nama || item.pin}* (${item.pin})`,
+        `Kelas / Kamar: ${item.kelas || '-'} / ${item.kamar || '-'}`,
+        `Kategori: ${item.kategori || '-'}`,
+        `Tanggal: ${dateStr}`,
+        `Cakupan: ${formatIzinSessionScope(item)}`,
+        `Status Kembali: ${ret.label}${ret.daysLate ? ` (+${ret.daysLate} hari)` : ''}`,
+        `Alasan: ${item.alasan || '-'}`,
+        `Pemberi Izin: ${item.pemberiIzin || 'Pos Keamanan Pondok'}`,
+      ].filter(Boolean);
+      copyTextWithFallback(lines.join('\n'), `Surat izin ${item.nama || item.pin} disalin!`);
+    }
+
+    function copyIzinHariIniWa() {
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      const items = Object.values(suratIzinMap || {}).filter(item => {
+        if (!item || !item.pin) return false;
+        const ret = PPNUStorageAdapter.evaluateIzinReturnStatus({
+          izin: item,
+          todayISO,
+          asramaMatrix: asramaMatrixData,
+          mdnuMatrix: mdnuMatrixData,
+        });
+        const activeToday = Boolean(item.tglMulai && item.tglSelesai && item.tglMulai <= todayISO && todayISO <= item.tglSelesai);
+        return activeToday || ret.code === 'sedang_diluar' || ret.code === 'belum_kembali_telat';
+      });
+
+      if (items.length === 0) {
+        showToast('Tidak ada surat izin aktif atau terlambat hari ini.', 'ℹ️');
+        return;
+      }
+
+      const lines = [`*REKAP IZIN KEAMANAN (${todayISO})*`, `Total: ${items.length} santri`, ''];
+      items.forEach((item, idx) => {
+        const ret = PPNUStorageAdapter.evaluateIzinReturnStatus({
+          izin: item,
+          todayISO,
+          asramaMatrix: asramaMatrixData,
+          mdnuMatrix: mdnuMatrixData,
+        });
+        const lateTxt = ret.code === 'belum_kembali_telat' ? ` [MELEWATI BATAS +${ret.daysLate} hr]` : (item.keluarPondok ? ` [${ret.label}]` : '');
+        lines.push(`${idx + 1}. ${item.nama} (${item.kelas}/${item.kamar}) — ${item.kategori}${lateTxt}: ${item.alasan}`);
+      });
+      copyTextWithFallback(lines.join('\n'), 'Rekap izin hari ini disalin ke clipboard!');
+    }
+
+    // ================= TAB 3: MEJA SANTRI NAKAL =================
     function updateNakalBadge() {
       const keys = Object.keys(penangguhanData || {});
       const hasItems = keys.length > 0;
@@ -1509,8 +2146,14 @@
       return listTakzir;
     }
 
+    function getActiveTakzirIzinList() {
+      return Object.values(takzirIzinMap || {})
+        .filter(t => t && t.id && !t.selesai)
+        .sort((a, b) => String(b.dicatatPada || '').localeCompare(String(a.dicatatPada || '')));
+    }
+
     function updateTakzirBadgeCount() {
-      const total = getActiveTakzirList().length;
+      const total = getActiveTakzirList().length + getActiveTakzirIzinList().length;
       const badgeCount = document.getElementById('badgeTakzirCount');
       if (badgeCount) badgeCount.innerText = total;
       const mobBadgeCount = document.getElementById('mobBadgeTakzirCount');
@@ -1526,14 +2169,17 @@
       if (!container) return;
 
       const listTakzir = getActiveTakzirList();
-      if (badgeCount) badgeCount.innerText = listTakzir.length;
+      const listTakzirIzin = getActiveTakzirIzinList();
+      const totalAll = listTakzir.length + listTakzirIzin.length;
+
+      if (badgeCount) badgeCount.innerText = totalAll;
       const mobBadgeCount = document.getElementById('mobBadgeTakzirCount');
       if (mobBadgeCount) {
-        mobBadgeCount.innerText = listTakzir.length;
-        mobBadgeCount.classList.toggle('hidden', listTakzir.length <= 0);
+        mobBadgeCount.innerText = totalAll;
+        mobBadgeCount.classList.toggle('hidden', totalAll <= 0);
       }
 
-      if (listTakzir.length === 0) {
+      if (totalAll === 0) {
         container.innerHTML = `
           <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
             <div class="text-3xl">🎉</div>
@@ -1545,6 +2191,37 @@
       }
 
       let html = '';
+
+      listTakzirIzin.forEach(item => {
+        const sId = escapeJs(String(item.id || ''));
+        const noStr = item.noIzin ? ` &bull; Surat #${escapeHtml(item.noIzin)}` : '';
+        html += `
+          <div class="p-3.5 rounded-2xl bg-white border border-rose-200 shadow-2xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <span class="text-[9px] font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full">
+                  ⚖️ Takzir Kembali Terlambat (+${item.daysLate || 1} hr)
+                </span>
+                <h4 class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(item.nama || item.pin)}</h4>
+                <div class="text-[10px] text-slate-500 mt-0.5 font-mono">
+                  PIN: <b>${escapeHtml(item.pin)}</b> &bull; Kls ${escapeHtml(item.kelas || '-')} &bull; Batas: <b>${escapeHtml(item.tglSelesai || '-')}</b>${noStr}
+                </div>
+                <div class="text-[10.5px] text-rose-900 bg-rose-50/70 border border-rose-100 rounded-lg px-2 py-1 mt-1.5">
+                  <b>Hukuman / Catatan:</b> ${escapeHtml(item.hukuman || '-')}
+                </div>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] flex items-center justify-between gap-2">
+              <span class="text-slate-500">Takzir Selesai?</span>
+              <button type="button" onclick="selesaikanTakzirIzin('${sId}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-2xs flex items-center gap-1">
+                <span>✓ Selesaikan Takzir</span>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
       listTakzir.forEach(item => {
         const ketHtml = item.hukuman
           ? `<div class="text-[10.5px] text-indigo-800 bg-indigo-50/70 border border-indigo-100 rounded-lg px-2 py-1 mt-1.5"><b>Catatan:</b> ${escapeHtml(item.hukuman)}</div>`
@@ -1602,270 +2279,6 @@
         .catch(err => {
           console.error('Gagal bebaskan takzir:', err);
           showToast('Gagal memproses pembebasan takzir', '❌');
-        });
-    }
-
-    // ================= TAB 4: SIDANG KLARIFIKASI ALPA =================
-    function renderSidangView() {
-      populateSidangSantriDropdown();
-      handleSelectSidangSantri();
-    }
-
-    function populateSidangSantriDropdown() {
-      const sel = document.getElementById('selectSidangSantri');
-      if (!sel || !rawSantriList.length) return;
-
-      const currentVal = sel.value;
-      let html = '<option value="">-- Pilih Santri yang Menghadap --</option>';
-
-      // Saring santri Boyong dan urutkan berdasarkan nama
-      const activeList = rawSantriList.filter(s => {
-        const pin = String(s.pin || '').toUpperCase().trim();
-        if (!pin || pin === '-') return false;
-        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
-        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
-        return asrSt !== 'boyong' && mdnSt !== 'boyong' && s.status !== 'boyong';
-      });
-      const sorted = [...activeList].sort((a, b) => (a.nama || a.pin).localeCompare(b.nama || b.pin));
-      sorted.forEach(s => {
-        const pin = String(s.pin || '').toUpperCase().trim();
-        html += `<option value="${pin}">${pin} - ${escapeHtml(s.nama)}</option>`;
-      });
-
-      sel.innerHTML = html;
-      if (currentVal) sel.value = currentVal;
-    }
-
-    function buildActiveEvalDatesSince(startISO) {
-      const todayISO = PPNURules.getWIBTime().dateISO;
-      if (!startISO || startISO > todayISO) return [];
-      const [sy, sm, sd] = startISO.split('-').map(Number);
-      const [ey, em, ed] = todayISO.split('-').map(Number);
-      const cur = new Date(sy, sm - 1, sd);
-      const end = new Date(ey, em - 1, ed);
-      const out = [];
-      while (cur <= end) {
-        const yyyy = cur.getFullYear();
-        const mm = String(cur.getMonth() + 1).padStart(2, '0');
-        const dd = String(cur.getDate()).padStart(2, '0');
-        out.push({ dateISO: `${yyyy}-${mm}-${dd}`, dayOfWeek: cur.getDay() });
-        cur.setDate(cur.getDate() + 1);
-      }
-      return out;
-    }
-
-    function handleSelectSidangSantri() {
-      const sel = document.getElementById('selectSidangSantri');
-      const pin = sel.value;
-      const resContainer = document.getElementById('sidangAlpaResultContainer');
-      const listContainer = document.getElementById('sidangAlpaList');
-      const countEl = document.getElementById('sidangAlpaTotalCount');
-
-      if (!pin) {
-        resContainer.classList.add('hidden');
-        return;
-      }
-
-      resContainer.classList.remove('hidden');
-
-      // Kumpulkan seluruh Alpa aktif pada periode pasca-freeze (> FROZEN_UNTIL_DATE) via PPNURules
-      const alpaItems = [];
-      const frozenDate = (PPNUStorageAdapter.getFrozenUntilDate && PPNUStorageAdapter.getFrozenUntilDate()) || PPNUStorageAdapter.FROZEN_UNTIL_DATE || '2026-10-31';
-      const [fy, fm, fd] = frozenDate.split('-').map(Number);
-      const nextDay = new Date(fy, fm - 1, fd + 1);
-      const startISO = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
-      const rangeEl = document.getElementById('sidangAlpaRangeLabel');
-      if (rangeEl) rangeEl.innerText = `Periode Klarifikasi: ${startISO} s.d. Hari Ini`;
-      const evalDates = buildActiveEvalDatesSince(startISO);
-
-      const asrStatus = String((statusAsramaMap && statusAsramaMap[pin]) || 'mukim').toLowerCase().trim();
-      const isLajuFull = (asrStatus === 'laju' || asrStatus === 'kantin') && !(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
-
-      evalDates.forEach(d => {
-        const mdnCell = PPNURules.getMDNUCell({
-          pin,
-          dateISO: d.dateISO,
-          dayOfWeek: d.dayOfWeek,
-          mdnuMatrix: mdnuMatrixData,
-          asramaMatrix: asramaMatrixData,
-          manualCellOverrides,
-          permissionDetailsMap: permissionsMap,
-          settingMalamSabtuPerTanggal,
-          holidaysData,
-          tanggalMulaiSantri,
-          statusSantriMDNU: statusMDNUMap,
-          cutiSantri: cutiSantriMap,
-          dispensasiSantri: dispensasiSantriMap,
-        });
-        ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
-          if (mdnCell[sesi] === 'A') {
-            alpaItems.push({ tanggal: d.dateISO, sesi, kategori: 'mdnu' });
-          }
-        });
-
-        if (!isLajuFull) {
-          const asrCell = PPNURules.getAsramaCell({
-            pin,
-            dateISO: d.dateISO,
-            dayOfWeek: d.dayOfWeek,
-            asramaMatrix: asramaMatrixData,
-            mdnuMatrix: mdnuMatrixData,
-            manualCellOverrides,
-            permissionDetailsMap: permissionsMap,
-            specialLiburAsrama,
-            settingMalamSabtuPerTanggal,
-            holidaysData,
-            statusSantriAsrama: statusAsramaMap,
-            tglMulaiLajuSantri,
-            tanggalMulaiSantri,
-            cutiSantri: cutiSantriMap,
-            dispensasiSantri: dispensasiSantriMap,
-          });
-          ['subuh', 'malam'].forEach(sesi => {
-            if (asrCell[sesi] === 'A') {
-              alpaItems.push({ tanggal: d.dateISO, sesi, kategori: 'asrama' });
-            }
-          });
-        }
-      });
-
-      // Urutkan tanggal terbaru ke terlama
-      alpaItems.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-      countEl.innerText = `${alpaItems.length} Sesi Alpa`;
-
-      if (alpaItems.length === 0) {
-        listContainer.innerHTML = `
-          <div class="col-span-full p-6 text-center bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-800 font-bold space-y-1">
-            <div>🎉 Santri ini tidak memiliki catatan Alpa aktif!</div>
-            <div class="text-[10px] text-emerald-600 font-normal">Tidak ada data alpa yang perlu disidangkan.</div>
-          </div>
-        `;
-        return;
-      }
-
-      let html = '';
-      alpaItems.forEach(item => {
-        html += `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-            <div>
-              <div class="font-extrabold text-slate-800 font-mono">${item.tanggal}</div>
-              <div class="text-[10px] text-slate-500">
-                ${item.kategori.toUpperCase()} &bull; Sesi: <b class="text-rose-700">${item.sesi.toUpperCase()}</b>
-              </div>
-            </div>
-            <button type="button" onclick="rekonsiliasiAlpaKeIzin('${pin}', '${item.tanggal}', '${item.sesi}', '${item.kategori}')" class="touch-target px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition shadow-2xs flex items-center gap-1">
-              <span>📋 Ubah ke Izin (I)</span>
-            </button>
-          </div>
-        `;
-      });
-
-      listContainer.innerHTML = html;
-    }
-
-    function rekonsiliasiAlpaKeIzin(pin, dateISO, sessionKey, category) {
-      if (PPNUStorageAdapter.isDateFrozen(dateISO)) {
-        alert('Ditolak: Tanggal ini berada dalam zona historis terkunci.');
-        return;
-      }
-
-      const alasan = prompt(`Klarifikasi Sidang: Masukkan alasan izin sah untuk tanggal ${dateISO} sesi ${sessionKey}:\n(Contoh: Sakit - Surat Dokter No. 104)`, 'Sakit (Surat Dokter / Izin Keamanan)');
-      if (!alasan) return;
-
-      if (!db) return;
-      const root = PPNUConfig.ROOT_PATH;
-      const rootMat = (category === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
-
-      const updates = {};
-      updates[`${root}/${rootMat}/${pin}/${dateISO}/${sessionKey}`] = 'I';
-      updates[`${root}/manualCellOverrides/${pin}__${dateISO}__${sessionKey}__${category}`] = 'I';
-      updates[`${root}/permissionDetailsMap/${pin}__${dateISO}__${sessionKey}__${category}`] = {
-        alasan,
-        pemberiIzin: 'Sidang Keamanan Tanggal 1',
-        waktuSidang: new Date().toISOString()
-      };
-
-      db.ref().update(updates)
-        .then(() => {
-          showToast(`Berhasil mengubah Alpa menjadi Izin resmi!`, '📋');
-          handleSelectSidangSantri(); // Refresh list
-        })
-        .catch(err => {
-          console.error('Gagal update sidang:', err);
-          showToast('Gagal memproses rekonsiliasi', '❌');
-        });
-    }
-
-    // ================= MODAL AKSI CEPAT IZIN / TAKZIR =================
-    function openQuickModal(pin, nama, targetStatus) {
-      qmTarget = { pin, nama, date: radarDateISO, sesi: radarSession, targetStatus };
-      document.getElementById('qmPin').innerText = pin;
-      document.getElementById('qmNama').innerText = nama;
-      document.getElementById('qmDetail').innerText = `${radarSession.toUpperCase()} • ${radarDateISO}`;
-
-      const label = document.getElementById('qmLabelAlasan');
-      const inAlasan = document.getElementById('qmInputAlasan');
-      const btnConfirm = document.getElementById('qmBtnConfirm');
-
-      if (targetStatus === 'I') {
-        label.innerText = 'Alasan Izin Keamanan:';
-        inAlasan.placeholder = 'Misal: Sakit di kamar / Izin Pulang...';
-        btnConfirm.className = 'touch-target flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition shadow-xs';
-        btnConfirm.innerText = 'Simpan Izin (I)';
-      } else {
-        label.innerText = 'Keterangan Pelanggaran / Takzir:';
-        inAlasan.placeholder = 'Misal: Ketiduran di kamar / Tidak mau bangun...';
-        btnConfirm.className = 'touch-target flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold text-xs transition shadow-xs';
-        btnConfirm.innerText = 'Catat Takzir (T)';
-      }
-
-      document.getElementById('quickActionModal').classList.remove('hidden');
-    }
-
-    function closeQuickModal(e) {
-      document.getElementById('quickActionModal').classList.add('hidden');
-      qmTarget = null;
-    }
-
-    function confirmQuickAction() {
-      if (!qmTarget || !db) return;
-      if (PPNUStorageAdapter.isDateFrozen(qmTarget.date)) {
-        alert('Ditolak: Tanggal historis terkunci.');
-        return;
-      }
-
-      const alasan = (document.getElementById('qmInputAlasan').value || '').trim() || (qmTarget.targetStatus === 'I' ? 'Izin Keamanan' : 'Pelanggaran Asrama');
-      const pemberi = (document.getElementById('qmInputPemberi').value || '').trim() || 'Pos Keamanan';
-
-      const root = PPNUConfig.ROOT_PATH;
-      const detailKey = `${qmTarget.pin}__${qmTarget.date}__${qmTarget.sesi}__asrama`;
-      const updates = {};
-      updates[`${root}/asramaMatrix/${qmTarget.pin}/${qmTarget.date}/${qmTarget.sesi}`] = qmTarget.targetStatus;
-      updates[`${root}/manualCellOverrides/${detailKey}`] = qmTarget.targetStatus;
-      if (qmTarget.targetStatus === 'T') {
-        updates[`${root}/takzirDetailsMap/${detailKey}`] = {
-          hukuman: alasan,
-          dicatatOleh: pemberi,
-          waktuDicatat: new Date().toISOString()
-        };
-        updates[`${root}/permissionDetailsMap/${detailKey}`] = null;
-      } else {
-        updates[`${root}/permissionDetailsMap/${detailKey}`] = {
-          alasan,
-          pemberiIzin: pemberi,
-          waktuDicatat: new Date().toISOString()
-        };
-        updates[`${root}/takzirDetailsMap/${detailKey}`] = null;
-      }
-
-      db.ref().update(updates)
-        .then(() => {
-          showToast(`Status ${qmTarget.pin} berhasil diperbarui ke ${qmTarget.targetStatus}`, '✅');
-          closeQuickModal();
-        })
-        .catch(err => {
-          console.error('Gagal simpan status:', err);
-          showToast('Gagal menyimpan data', '❌');
         });
     }
 
@@ -2358,8 +2771,8 @@
               <button type="button" onclick="openModalTindakLanjut('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
                 <span>✏️ Tindak Lanjut</span>
               </button>
-              <button type="button" onclick="bukaSidangDariKontrol('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
-                <span>📝 Sidang Alpa</span>
+              <button type="button" onclick="bukaIzinDariKontrol('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+                <span>📄 Input Izin</span>
               </button>
             </div>
           </div>
@@ -2441,17 +2854,9 @@
         });
     }
 
-    function bukaSidangDariKontrol(pin) {
-      switchTab('sidang');
-      const sel = document.getElementById('selectSidangSantri');
-      if (sel) {
-        sel.value = pin;
-        handleSelectSidangSantri();
-      }
-      const box = document.getElementById('sidangAlpaResultContainer');
-      if (box && box.scrollIntoView) {
-        setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-      }
+    function bukaIzinDariKontrol(pin) {
+      switchTab('izin');
+      openModalIzin(null, pin);
     }
 
     function copyKontrolWaReport() {

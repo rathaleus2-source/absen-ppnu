@@ -283,6 +283,178 @@ const PPNUStorageAdapter = {
   },
 
   /**
+   * Membangun daftar key permissionDetailsMap ({PIN}__{YYYY-MM-DD}__{sesi}__{kategori})
+   * dengan menghormati gembok freeze & pembebasan asrama santri Laju/Kantin.
+   */
+  buildIzinSessionKeys({ pin, startDateISO, endDateISO, modeSesi = 'all', sessions = [], isExemptAsrama = false, frozenUntilDate = null } = {}) {
+    const cleanPin = this.sanitizePin(pin);
+    if (!cleanPin || !/^\d{4}-\d{2}-\d{2}$/.test(String(startDateISO || ''))) {
+      return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
+    }
+    const endISO = /^\d{4}-\d{2}-\d{2}$/.test(String(endDateISO || '')) ? endDateISO : startDateISO;
+    if (endISO < startDateISO) {
+      return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
+    }
+
+    const freeze = frozenUntilDate || this.getFrozenUntilDate();
+    const [sy, sm, sd] = startDateISO.split('-').map(Number);
+    const [ey, em, ed] = endISO.split('-').map(Number);
+    let cur = Date.UTC(sy, sm - 1, sd);
+    const stop = Date.UTC(ey, em - 1, ed);
+
+    const sessionMap = {
+      asrama_subuh: { cat: 'asrama', sess: 'subuh' },
+      asrama_malam: { cat: 'asrama', sess: 'malam' },
+      mdnu_sore: { cat: 'mdnu', sess: 'sore' },
+      mdnu_pel1: { cat: 'mdnu', sess: 'pel1' },
+      mdnu_pel2: { cat: 'mdnu', sess: 'pel2' },
+      mdnu_pel3: { cat: 'mdnu', sess: 'pel3' },
+    };
+
+    const targetPairs = [];
+    if (modeSesi === 'custom') {
+      (Array.isArray(sessions) ? sessions : []).forEach(s => {
+        const mapped = sessionMap[s];
+        if (!mapped) return;
+        if (isExemptAsrama && mapped.cat === 'asrama') return;
+        targetPairs.push(mapped);
+      });
+    } else {
+      if (!isExemptAsrama) {
+        targetPairs.push(sessionMap.asrama_subuh, sessionMap.asrama_malam);
+      }
+      targetPairs.push(sessionMap.mdnu_sore, sessionMap.mdnu_pel1, sessionMap.mdnu_pel2, sessionMap.mdnu_pel3);
+    }
+
+    const keys = [];
+    const skippedFrozenDates = [];
+    let totalDays = 0;
+    let activeDays = 0;
+
+    while (cur <= stop && totalDays < 60) {
+      const dateISO = new Date(cur).toISOString().slice(0, 10);
+      totalDays++;
+      if (freeze && dateISO <= freeze) {
+        skippedFrozenDates.push(dateISO);
+      } else {
+        activeDays++;
+        targetPairs.forEach(({ cat, sess }) => {
+          keys.push(`${cleanPin}__${dateISO}__${sess}__${cat}`);
+        });
+      }
+      cur += 86400000;
+    }
+
+    return { keys, totalDays, activeDays, skippedFrozenDates };
+  },
+
+  /**
+   * Evaluasi otomatis status kepulangan santri berdasar data fingerprint (*_time) & Hadir ('H')
+   * mulai tanggal akhir izin (tglSelesai) s.d. hari ini (todayISO).
+   */
+  evaluateIzinReturnStatus({ izin, todayISO, asramaMatrix = {}, mdnuMatrix = {} } = {}) {
+    function diffDaysISO(fromISO, toISO) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fromISO || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(toISO || ''))) return 0;
+      const [y1, m1, d1] = fromISO.split('-').map(Number);
+      const [y2, m2, d2] = toISO.split('-').map(Number);
+      return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+    }
+
+    if (!izin || !izin.keluarPondok) {
+      return { code: 'di_pondok', label: 'Izin Di Pondok', isLate: false, daysLate: 0, scanInfo: null };
+    }
+
+    const endDate = izin.tglSelesai || izin.tglMulai || todayISO;
+
+    if (izin.manualReturnedAt) {
+      const retDate = String(izin.manualReturnedAt).slice(0, 10);
+      const isLate = Boolean(endDate && retDate > endDate);
+      const daysLate = isLate ? Math.max(1, diffDaysISO(endDate, retDate)) : 0;
+      return {
+        code: isLate ? 'kembali_terlambat' : 'kembali_manual',
+        label: isLate ? 'Kembali Terlambat (Konfirmasi Pos)' : 'Sudah Kembali (Konfirmasi Pos)',
+        isLate,
+        daysLate,
+        scanInfo: { dateISO: retDate, time: izin.manualReturnedTime || '', source: 'Konfirmasi Pos' },
+      };
+    }
+
+    const cleanPin = this.sanitizePin(izin.pin);
+    const asrDates = (asramaMatrix && asramaMatrix[cleanPin]) || {};
+    const mdnDates = (mdnuMatrix && mdnuMatrix[cleanPin]) || {};
+    const allDates = Array.from(new Set([...Object.keys(asrDates), ...Object.keys(mdnDates)])).sort();
+
+    const sessLabelMap = {
+      subuh: 'Hadir Subuh',
+      malam: 'Hadir Malam',
+      sore: 'Hadir Sore',
+      pel1: 'Hadir Pel 1',
+      pel2: 'Hadir Pel 2',
+      pel3: 'Hadir Pel 3',
+    };
+
+    let firstHit = null;
+    for (let i = 0; i < allDates.length; i++) {
+      const dISO = allDates[i];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dISO)) continue;
+      if (dISO < endDate || (todayISO && dISO > todayISO)) continue;
+
+      const dayHits = [];
+      const aRec = asrDates[dISO] || {};
+      ['subuh', 'malam'].forEach(sess => {
+        const t = String(aRec[`${sess}_time`] || '').trim();
+        if (t || aRec[sess] === 'H') {
+          dayHits.push({ dateISO: dISO, time: t, source: t ? `Finger (${sess})` : sessLabelMap[sess] });
+        }
+      });
+
+      const mRec = mdnDates[dISO] || {};
+      ['sore', 'pel1', 'pel2', 'pel3'].forEach(sess => {
+        const t = String(mRec[`${sess}_time`] || '').trim();
+        if (t || mRec[sess] === 'H') {
+          dayHits.push({ dateISO: dISO, time: t, source: t ? `Finger (${sess})` : sessLabelMap[sess] });
+        }
+      });
+
+      if (dayHits.length > 0) {
+        dayHits.sort((x, y) => {
+          if (x.time && !y.time) return -1;
+          if (!x.time && y.time) return 1;
+          if (x.time && y.time) return x.time.localeCompare(y.time);
+          return 0;
+        });
+        firstHit = dayHits[0];
+        break;
+      }
+    }
+
+    if (firstHit) {
+      if (firstHit.dateISO <= endDate) {
+        return { code: 'kembali_tepat', label: 'Sudah Kembali', isLate: false, daysLate: 0, scanInfo: firstHit };
+      }
+      return {
+        code: 'kembali_terlambat',
+        label: 'Kembali Terlambat',
+        isLate: true,
+        daysLate: Math.max(1, diffDaysISO(endDate, firstHit.dateISO)),
+        scanInfo: firstHit,
+      };
+    }
+
+    if (!todayISO || todayISO <= endDate) {
+      return { code: 'sedang_diluar', label: 'Sedang Di Luar', isLate: false, daysLate: 0, scanInfo: null };
+    }
+
+    return {
+      code: 'belum_kembali_telat',
+      label: 'Melewati Batas',
+      isLate: true,
+      daysLate: Math.max(1, diffDaysISO(endDate, todayISO)),
+      scanInfo: null,
+    };
+  },
+
+  /**
    * Kalkulator Cerdas Kedisiplinan Santri: Ambang Batas Ketat < 15% Alpha & Pemulihan
    * Menghitung apakah santri dalam batas aman (< 15%), atau butuh berapa jam hadir lagi berturut-turut
    * 

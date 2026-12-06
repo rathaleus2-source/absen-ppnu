@@ -890,7 +890,7 @@
               </div>
               <div>
                 <h2 class="text-sm font-extrabold text-slate-900">Gembok Klarifikasi Semester (Arsip Historis)</h2>
-                <p class="text-[11px] text-slate-500">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Sidang Alpa Pengurus.</p>
+                <p class="text-[11px] text-slate-500">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Surat Izin Pengurus.</p>
               </div>
             </div>
             <span id="badgeFrozenStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
@@ -899,7 +899,7 @@
           </div>
 
           <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-[11px] text-slate-700 leading-relaxed">
-            Mengubah batas ini hanya membuka edit sel Admin &amp; Sidang Alpa Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-10-31</span>.
+            Mengubah batas ini hanya membuka edit sel Admin &amp; Surat Izin Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-10-31</span>.
           </div>
 
           <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
@@ -1152,11 +1152,11 @@
   </div>
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.1.8"></script>
-  <script src="js/session-rules.js?v=2.1.8"></script>
+  <script src="js/config.js?v=2.2.0"></script>
+  <script src="js/session-rules.js?v=2.2.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.8"></script>
-  <script src="js/storage-adapter.js?v=2.1.8"></script>
+  <script src="js/santri-store.js?v=2.2.0"></script>
+  <script src="js/storage-adapter.js?v=2.2.0"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -3825,7 +3825,7 @@
       }
       const isOpening = targetDate <= '2026-07-13';
       const msg = isOpening
-        ? 'Buka gembok klarifikasi semester mulai awal semester (14 Jul 2026) untuk Admin & Sidang Alpa Pengurus?'
+        ? 'Buka gembok klarifikasi semester mulai awal semester (14 Jul 2026) untuk Admin & Surat Izin Pengurus?'
         : `Atur gembok arsip terkunci sampai dengan tanggal ${targetDate}?`;
       if (!confirm(msg)) return;
 
