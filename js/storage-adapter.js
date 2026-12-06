@@ -64,6 +64,18 @@ const PPNUStorageAdapter = {
       const timeVal = rec.time ? String(rec.time).trim() : '';
       const byUstadz = Boolean(rec.byUstadz);
 
+      // Lewati sel netral yang tidak disentuh ustadz agar tidak mengotori database
+      if (status === '-' && !byUstadz) {
+        return;
+      }
+
+      // Jika ustadz mengembalikan sel ke netral ('-'), hapus status & override agar kembali ke evaluasi otomatis
+      if (status === '-' && byUstadz) {
+        updates[`/absensi_ppnu/${rootMatrix}/${pin}/${dateISO}/${sessionKey}`] = null;
+        updates[`/absensi_ppnu/manualCellOverrides/${pin}__${dateISO}__${sessionKey}__${category}`] = null;
+        return;
+      }
+
       // 1. Path spesifik sel matriks santri
       updates[`/absensi_ppnu/${rootMatrix}/${pin}/${dateISO}/${sessionKey}`] = status;
 

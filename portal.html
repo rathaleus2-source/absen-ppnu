@@ -168,25 +168,26 @@
       </div>
     </a>
 
-    <!-- ================= STATUS SERVER ADMS & MESIN FINGERPRINT ================= -->
-    <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs space-y-2 mt-4">
+    <!-- ================= STATUS SINKRONISASI DATABASE CLOUD ================= -->
+    <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs space-y-2.5 mt-4">
       <div class="flex items-center justify-between text-xs font-bold text-slate-700">
         <span class="flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
-          Infrastruktur VPS ADMS (Port 5005)
+          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+          Sinkronisasi Database Cloud
         </span>
-        <span class="text-[10px] font-mono font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 24/7 Aktif
+        <span id="cloudConnBadge" class="text-[10px] font-mono font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 flex items-center gap-1">
+          <span id="cloudConnDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="cloudConnText">Menghubungkan...</span>
         </span>
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] font-medium text-slate-600">
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-          <span>Mesin Asrama</span>
-          <span class="font-mono text-emerald-600 font-bold">🟢 Standby</span>
+      <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px] font-medium text-slate-600">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Pembaruan Terakhir</div>
+          <div id="cloudLastSyncText" class="font-mono text-slate-800 font-bold truncate">Memuat...</div>
         </div>
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-          <span>Mesin MDNU</span>
-          <span class="font-mono text-emerald-600 font-bold">🟢 Standby</span>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Jadwal Hari Ini</div>
+          <div id="todayScheduleStatus" class="text-slate-800 font-bold truncate">Memeriksa...</div>
         </div>
       </div>
     </section>
@@ -201,25 +202,123 @@
   </main>
 
   <!-- ================= MODUL JS WAKTU WIB ================= -->
-  <script src="js/session-rules.js?v=2.1.3"></script>
+  <script src="js/config.js?v=2.1.4"></script>
+  <script src="js/session-rules.js?v=2.1.4"></script>
   <script>
+    let holidaysData = {};
+    let isCloudConnected = false;
+
+    function formatLastSyncWIB(isoStr) {
+      if (!isoStr) return 'Belum tercatat';
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return String(isoStr);
+      const wib = PPNURules.getWIBTime(dt);
+      return `${wib.displayDate.slice(0, 5)} ${wib.timeStr} WIB`;
+    }
+
+    function updateTodayScheduleCard(wib) {
+      const el = document.getElementById('todayScheduleStatus');
+      if (!el) return;
+      const holiday = holidaysData && holidaysData[wib.dateISO];
+      if (holiday) {
+        const desc = (PPNURules.getHolidayDescription && PPNURules.getHolidayDescription(holidaysData, wib.dateISO)) || 'Libur Khusus';
+        el.textContent = `🏖️ ${desc}`;
+        el.title = desc;
+        el.className = 'text-amber-800 font-bold truncate';
+      } else {
+        const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const dayLabel = dayNames[wib.dayIndex] || '';
+        el.textContent = `🟢 Aktif (${dayLabel})`;
+        el.title = `Jadwal normal hari ${dayLabel}`;
+        el.className = 'text-emerald-700 font-bold truncate';
+      }
+    }
+
+    function initPortalFirebase() {
+      try {
+        if (!firebase.apps.length && window.PPNUConfig && window.PPNUConfig.firebaseConfig) {
+          firebase.initializeApp(PPNUConfig.firebaseConfig);
+        }
+        if (!firebase.apps.length) return;
+
+        const db = firebase.database();
+        const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+
+        db.ref('.info/serverTimeOffset').on('value', snap => {
+          PPNURules.setServerOffsetMs(snap.val() || 0);
+          updateClock();
+        });
+
+        db.ref('.info/connected').on('value', snap => {
+          isCloudConnected = Boolean(snap.val());
+          const badge = document.getElementById('cloudConnBadge');
+          const dot = document.getElementById('cloudConnDot');
+          const txt = document.getElementById('cloudConnText');
+          if (!badge || !dot || !txt) return;
+          if (isCloudConnected) {
+            badge.className = 'text-[10px] font-mono font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1';
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+            txt.textContent = 'Terhubung Cloud';
+          } else {
+            badge.className = 'text-[10px] font-mono font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 flex items-center gap-1';
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+            txt.textContent = 'Offline';
+          }
+        });
+
+        db.ref(`${root}/meta/lastUpdated`).on('value', snap => {
+          const el = document.getElementById('cloudLastSyncText');
+          if (el) el.textContent = formatLastSyncWIB(snap.val());
+        });
+
+        db.ref(`${root}/holidays`).on('value', snap => {
+          holidaysData = snap.val() || {};
+          updateClock();
+        });
+      } catch (err) {
+        console.warn('Portal Firebase init warning:', err);
+      }
+    }
+
     function updateClock() {
       const wib = PPNURules.getWIBTime();
       document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
+      updateTodayScheduleCard(wib);
 
-      // Sesi indicator
       const time = wib.timeStr;
+      const dayIdx = wib.dayIndex; // 0: Minggu, 4: Kamis, 5: Jumat, 6: Sabtu
+      const holiday = holidaysData && holidaysData[wib.dateISO];
       let sessionName = 'Di Luar Jam Sesi';
-      if (time >= '05:00' && time < '06:30') sessionName = '🟢 Asrama Subuh (Aktif)';
-      else if (time >= '15:00' && time < '18:00') sessionName = '🟢 MDNU Sore (Aktif)';
-      else if (time >= '18:30' && time < '19:40') sessionName = '🟢 MDNU Pel 1 (Aktif)';
-      else if (time >= '19:40' && time < '21:00') sessionName = '🟢 MDNU Pel 2 (Aktif)';
-      else if (time >= '21:00' && time <= '22:30') sessionName = '🟢 MDNU Pel 3 (Aktif)';
-      else if (time > '22:30' || time < '05:00') sessionName = '🌙 Istirahat Malam';
+
+      if (holiday && (!holiday.sessions || Object.keys(holiday.sessions).length === 0)) {
+        const desc = (PPNURules.getHolidayDescription && PPNURules.getHolidayDescription(holidaysData, wib.dateISO)) || 'Libur Khusus';
+        sessionName = `🏖️ Libur: ${desc}`;
+      } else if (time >= '05:00' && time < '06:30') {
+        sessionName = (dayIdx === 0 || dayIdx === 5)
+          ? '🏖️ Libur Subuh (Jumat/Minggu)'
+          : '🟢 Asrama Subuh (Aktif)';
+      } else if (time >= '15:00' && time < '18:00') {
+        if (dayIdx === 6 || dayIdx === 0) sessionName = '🟢 MDNU Sore (Kelas 1UA)';
+        else if (dayIdx === 4) sessionName = '🟢 MDNU Sore (Kelas 2WA)';
+        else sessionName = 'Di Luar Jam Sesi';
+      } else if (time >= '18:30' && time <= '23:00' && dayIdx === 4) {
+        sessionName = '🟢 Asrama Malam (Malam Jumat)';
+      } else if (time >= '18:30' && time <= '22:30' && dayIdx === 5) {
+        sessionName = '🟢 MDNU & Asrama Malam Sabtu';
+      } else if (time >= '18:30' && time < '19:40') {
+        sessionName = '🟢 MDNU Pel 1 (Aktif)';
+      } else if (time >= '19:40' && time < '21:00') {
+        sessionName = '🟢 MDNU Pel 2 (Aktif)';
+      } else if (time >= '21:00' && time <= '22:30') {
+        sessionName = '🟢 MDNU Pel 3 (Aktif)';
+      } else if (time > '22:30' || time < '05:00') {
+        sessionName = '🌙 Istirahat Malam';
+      }
 
       document.getElementById('liveSessionBadge').innerText = sessionName;
     }
 
+    initPortalFirebase();
     updateClock();
     setInterval(updateClock, 1000);
   </script>

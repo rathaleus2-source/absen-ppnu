@@ -49,7 +49,7 @@
   <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
     <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between">
       <div class="flex items-center gap-2">
-        <a href="index.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition" title="Kembali ke Beranda Utama">
+        <a href="portal.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition" title="Kembali ke Gerbang Portal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </a>
         <div class="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center font-bold text-sm tracking-wider text-emerald-100 shadow-xs border border-emerald-600">
@@ -88,6 +88,17 @@
 
   <!-- ================= MAIN CONTAINER ================= -->
   <main id="mainUstadzContent" class="max-w-md mx-auto px-3.5 pt-3 space-y-3 hidden">
+
+    <!-- PEMILIH TANGGAL & SESI PELAJARAN -->
+    <section class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <label for="inputTanggalUstadz" class="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0">Tanggal & Sesi</label>
+        <input type="date" id="inputTanggalUstadz" min="2026-11-01" onchange="ubahTanggalUstadz()" title="Pilih Tanggal Presensi" aria-label="Pilih Tanggal Presensi" class="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
+      </div>
+      <div class="grid grid-cols-4 gap-1.5" id="sessionSelector">
+        <!-- Dirender oleh JS: sore, pel1, pel2, pel3 -->
+      </div>
+    </section>
 
     <!-- PILIHAN KELAS (HORIZONTAL PILLS LEBAR JEMPOL) -->
     <section>
@@ -167,8 +178,8 @@
       </form>
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-        <a href="index.html" class="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
-          ← Kembali ke Halaman Utama
+        <a href="portal.html" class="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
+          ← Kembali ke Gerbang Portal
         </a>
         <span class="text-[10px] text-slate-400 font-mono">PPNU v2.0</span>
       </div>
@@ -183,10 +194,10 @@
   </div>
 
   <!-- ================= MODUL LOGIKA BISNIS ================= -->
-  <script src="js/config.js?v=2.1.3"></script>
-  <script src="js/session-rules.js?v=2.1.3"></script>
-  <script src="js/storage-adapter.js?v=2.1.3"></script>
-  <script src="js/santri-store.js?v=2.1.2"></script>
+  <script src="js/config.js?v=2.1.4"></script>
+  <script src="js/session-rules.js?v=2.1.4"></script>
+  <script src="js/storage-adapter.js?v=2.1.4"></script>
+  <script src="js/santri-store.js?v=2.1.4"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= APLIKASI UTAMA USTADZ ================= -->
@@ -196,6 +207,11 @@
     let currentClass = '1UA';
     let currentSessionKey = 'pel1';
     let currentDateISO = '';
+    let liveDetectedSessionKey = '';
+    let userManualSession = false;
+    let userManualDate = false;
+    let hasUnsavedChanges = false;
+    let lastNotifiedNewSession = '';
     let isSessionLocked = false;
     let rawSantriList = [];
     let activeClassStudents = []; // Santri di kelas yang dipilih
@@ -206,9 +222,21 @@
     let cutiSantriMap = {};
     let dispensasiSantriMap = {};
     let permissionsMap = {};
+    let hasPrimaryUstadzPassword = false;
+
+    const SESSION_META = {
+      sore: { short: 'Sore', label: 'Sore (15:00 - 18:00 WIB)' },
+      pel1: { short: 'Pel 1', label: 'Pelajaran 1 (18:30 - 19:40 WIB)' },
+      pel2: { short: 'Pel 2', label: 'Pelajaran 2 (19:40 - 21:00 WIB)' },
+      pel3: { short: 'Pel 3', label: 'Pelajaran 3 (21:00 - 22:30 WIB)' },
+    };
 
     // Inisialisasi Firebase & Data
     window.addEventListener('DOMContentLoaded', () => {
+      const initWib = PPNURules.getWIBTime();
+      currentDateISO = initWib.dateISO;
+      const elTgl = document.getElementById('inputTanggalUstadz');
+      if (elTgl) elTgl.value = currentDateISO;
       initFirebase();
       checkAsatidzAuth();
       startLiveClock();
@@ -228,7 +256,8 @@
         });
 
         db.ref(`${root}/ustadzPassword`).on('value', snap => {
-          if (snap.exists()) {
+          if (snap.exists() && snap.val()) {
+            hasPrimaryUstadzPassword = true;
             cloudUstadzPassword = String(snap.val()).trim();
             try { localStorage.setItem('ppnu_ustadz_password', cloudUstadzPassword); } catch (e) {}
           }
@@ -319,10 +348,18 @@
         try {
           const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
           const snap = await db.ref(`${root}/ustadzPassword`).once('value');
-          if (snap.exists()) {
+          if (snap.exists() && snap.val()) {
+            hasPrimaryUstadzPassword = true;
             validPin = String(snap.val()).trim();
             cloudUstadzPassword = validPin;
             try { localStorage.setItem('ppnu_ustadz_password', validPin); } catch (e) {}
+          } else {
+            const secSnap = await db.ref(`${root}/security/ustadzPassword`).once('value');
+            if (secSnap.exists() && secSnap.val()) {
+              validPin = String(secSnap.val()).trim();
+              cloudUstadzPassword = validPin;
+              try { localStorage.setItem('ppnu_ustadz_password', validPin); } catch (e) {}
+            }
           }
         } catch (err) {}
       }
@@ -374,64 +411,137 @@
     function startLiveClock() {
       function update() {
         const wib = PPNURules.getWIBTime();
-        currentDateISO = wib.dateISO;
+        if (!userManualDate && !hasUnsavedChanges && wib.dateISO !== currentDateISO) {
+          currentDateISO = wib.dateISO;
+          const elTgl = document.getElementById('inputTanggalUstadz');
+          if (elTgl) elTgl.value = currentDateISO;
+          localAttendanceState = {};
+          renderClassPills();
+          renderClassStudents();
+        }
         document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
-        
-        // Deteksi Sesi MDNU Otomatis
+
+        // Deteksi Sesi MDNU Otomatis tanpa menimpa editan aktif ustadz
         evaluateActiveSession(wib);
       }
       update();
       setInterval(update, 1000);
     }
 
-    function evaluateActiveSession(wib) {
-      // Evaluasi jam pelajaran MDNU
-      const time = wib.timeStr;
-      let sessionName = 'Pelajaran 1';
-      let sessionKey = 'pel1';
-      let locked = false;
+    function renderSessionPills() {
+      const container = document.getElementById('sessionSelector');
+      if (!container) return;
+      const keys = ['sore', 'pel1', 'pel2', 'pel3'];
+      container.innerHTML = keys.map(k => {
+        const isActive = (k === currentSessionKey);
+        const isLive = (k === liveDetectedSessionKey);
+        const activeCls = isActive
+          ? 'bg-emerald-700 text-white font-extrabold shadow-xs border border-emerald-700'
+          : 'bg-slate-50 text-slate-700 font-bold border border-slate-200 hover:bg-slate-100';
+        const liveDot = isLive
+          ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-200' : 'bg-emerald-500'} animate-pulse shrink-0"></span>`
+          : '';
+        return `
+          <button type="button" onclick="pilihSesiManual('${k}')" class="touch-target py-2 px-2 rounded-xl text-xs transition active:scale-95 flex items-center justify-center gap-1 ${activeCls}">
+            ${liveDot}
+            <span>${SESSION_META[k].short}</span>
+          </button>
+        `;
+      }).join('');
+    }
 
-      if (time >= '15:00' && time < '18:00') {
-        sessionKey = 'sore';
-        sessionName = 'Sore (15:00 - 18:00 WIB)';
-      } else if (time >= '18:30' && time < '19:40') {
-        sessionKey = 'pel1';
-        sessionName = 'Pelajaran 1 (18:30 - 19:40 WIB)';
-      } else if (time >= '19:40' && time < '21:00') {
-        sessionKey = 'pel2';
-        sessionName = 'Pelajaran 2 (19:40 - 21:00 WIB)';
-      } else if (time >= '21:00' && time <= '22:30') {
-        sessionKey = 'pel3';
-        sessionName = 'Pelajaran 3 (21:00 - 22:30 WIB)';
-      } else {
-        // Di luar jam pelajaran MDNU
-        sessionKey = 'pel1';
-        sessionName = 'Di Luar Jam Pelajaran';
-        locked = true;
+    function pilihSesiManual(sessKey) {
+      if (sessKey === currentSessionKey) return;
+      if (hasUnsavedChanges && !confirm('Ada perubahan presensi yang belum disimpan. Yakin pindah sesi?')) {
+        return;
+      }
+      userManualSession = true;
+      currentSessionKey = sessKey;
+      hasUnsavedChanges = false;
+      localAttendanceState = {};
+      updateSaveButtonUI();
+      evaluateActiveSession(PPNURules.getWIBTime());
+      renderClassStudents();
+      tampilkanToast(`Pindah ke sesi ${SESSION_META[sessKey].short}`);
+    }
+
+    function ubahTanggalUstadz() {
+      const el = document.getElementById('inputTanggalUstadz');
+      if (!el || !el.value) return;
+      const newDate = el.value;
+      if (newDate === currentDateISO) return;
+      if (hasUnsavedChanges && !confirm('Ada perubahan presensi yang belum disimpan. Yakin pindah tanggal?')) {
+        el.value = currentDateISO;
+        return;
+      }
+      if (PPNUStorageAdapter.isDateFrozen(newDate)) {
+        tampilkanToast(`⚠️ Tanggal ${newDate} terkunci historis.`);
+        el.value = currentDateISO;
+        return;
+      }
+      const wibToday = PPNURules.getWIBTime().dateISO;
+      userManualDate = (newDate !== wibToday);
+      currentDateISO = newDate;
+      hasUnsavedChanges = false;
+      localAttendanceState = {};
+      updateSaveButtonUI();
+      evaluateActiveSession(PPNURules.getWIBTime());
+      renderClassPills();
+      renderClassStudents();
+      tampilkanToast(`Menampilkan tanggal ${newDate}`);
+    }
+
+    function evaluateActiveSession(wib) {
+      const time = wib.timeStr;
+      let liveKey = '';
+      if (time >= '15:00' && time < '18:00') liveKey = 'sore';
+      else if (time >= '18:30' && time < '19:40') liveKey = 'pel1';
+      else if (time >= '19:40' && time < '21:00') liveKey = 'pel2';
+      else if (time >= '21:00' && time <= '22:30') liveKey = 'pel3';
+
+      liveDetectedSessionKey = liveKey;
+
+      if (!userManualSession && !hasUnsavedChanges && liveKey && liveKey !== currentSessionKey) {
+        currentSessionKey = liveKey;
+        localAttendanceState = {};
+        renderClassStudents();
+      } else if (hasUnsavedChanges && liveKey && liveKey !== currentSessionKey && lastNotifiedNewSession !== liveKey) {
+        lastNotifiedNewSession = liveKey;
+        tampilkanToast(`⏰ Sesi ${SESSION_META[liveKey].short} dimulai — simpan sesi ini dulu sebelum pindah.`);
       }
 
-      currentSessionKey = sessionKey;
-      isSessionLocked = locked;
+      const isFrozen = PPNUStorageAdapter.isDateFrozen(currentDateISO);
+      const isLiveNow = (currentDateISO === wib.dateISO && currentSessionKey === liveKey && Boolean(liveKey));
+      isSessionLocked = isFrozen;
 
-      // Update Tampilan Banner Sesi
-      document.getElementById('sessionBadgeTop').innerText = sessionName;
-      document.getElementById('sessionStatusText').innerText = `Sesi: ${sessionName}`;
+      const meta = SESSION_META[currentSessionKey] || SESSION_META.pel1;
+      document.getElementById('sessionBadgeTop').innerText = isLiveNow ? meta.label : `${meta.short} • ${currentDateISO}`;
+      document.getElementById('sessionStatusText').innerText = isLiveNow
+        ? `Sesi: ${meta.label}`
+        : `Input: ${meta.label} (${currentDateISO})`;
 
       const pulse = document.getElementById('sessionPulse');
       const badge = document.getElementById('lockBadge');
       const banner = document.getElementById('sessionBanner');
 
-      if (locked) {
+      if (isFrozen) {
         pulse.className = 'w-2 h-2 rounded-full bg-rose-500';
         badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
         badge.innerText = '🔒 Terkunci';
         banner.className = 'bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs';
-      } else {
+      } else if (isLiveNow) {
         pulse.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
         badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-        badge.innerText = '🟢 Buka Kelas';
+        badge.innerText = '🟢 Sesi Berjalan';
         banner.className = 'bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-4 py-2 text-xs';
+      } else {
+        pulse.className = 'w-2 h-2 rounded-full bg-amber-500';
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+        badge.innerText = '📝 Input Manual / Susulan';
+        banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs';
       }
+
+      renderSessionPills();
     }
 
     // Tarik Seluruh Master Data dari Firebase (dengan Offline-First Local Cache)
@@ -523,18 +633,22 @@
         });
       });
 
-      // 3. Sinkronkan Kata Sandi Asatidz dari Cloud (jika diatur di Admin)
+      // 3. Sinkronkan Kata Sandi Asatidz dari Cloud (hanya fallback ke security/ jika path utama kosong)
       db.ref(`${root}/security/ustadzPassword`).on('value', snap => {
-        const val = snap.val();
-        if (val) cloudUstadzPassword = String(val).trim();
+        if (!hasPrimaryUstadzPassword && snap.exists() && snap.val()) {
+          cloudUstadzPassword = String(snap.val()).trim();
+          try { localStorage.setItem('ppnu_ustadz_password', cloudUstadzPassword); } catch (e) {}
+        }
       });
     }
 
-    // Sinkronisasi Realtime Matriks Kehadiran Hari Ini
+    // Sinkronisasi Realtime Matriks Kehadiran
     function listenToTodayAttendance() {
       const root = PPNUConfig.ROOT_PATH;
-      const wib = PPNURules.getWIBTime();
-      currentDateISO = wib.dateISO;
+      if (!currentDateISO) {
+        const wib = PPNURules.getWIBTime();
+        currentDateISO = wib.dateISO;
+      }
 
       // Dengarkan mdnuMatrix
       db.ref(`${root}/mdnuMatrix`).on('value', snap => {
@@ -558,11 +672,17 @@
 
       classes.forEach(cls => {
         const isActive = (cls === currentClass);
-        // Hitung santri aktif per kelas
-        const count = rawSantriList.filter(s => {
-          if (!s || !s.pin) return false;
-          return PPNUSantriStore.extractClassFromPin(s.pin) === cls;
-        }).length;
+        // Hitung santri aktif per kelas sesuai aturan pondok (Boyong/Cuti/Dispensasi tersaring)
+        const count = PPNUSantriStore.filterSantriByClass(
+          rawSantriList,
+          cls,
+          'mdnu',
+          statusAsramaMap,
+          statusMDNUMap,
+          currentDateISO,
+          cutiSantriMap,
+          dispensasiSantriMap
+        ).length;
 
         const activeClass = isActive 
           ? 'bg-slate-900 text-white font-extrabold shadow-sm ring-1 ring-slate-800' 
@@ -579,9 +699,21 @@
       container.innerHTML = html;
     }
 
+    function updateSaveButtonUI() {
+      const btnText = document.getElementById('btnSimpanText');
+      if (!btnText) return;
+      btnText.innerText = hasUnsavedChanges ? 'Simpan Presensi Kelas *' : 'Simpan Presensi Kelas';
+    }
+
     function gantiKelas(newClass) {
+      if (newClass === currentClass) return;
+      if (hasUnsavedChanges && !confirm('Ada perubahan presensi yang belum disimpan di kelas ini. Yakin pindah kelas?')) {
+        return;
+      }
       currentClass = newClass;
+      hasUnsavedChanges = false;
       localAttendanceState = {};
+      updateSaveButtonUI();
       renderClassPills();
       renderClassStudents();
       tampilkanToast(`Beralih ke Kelas ${newClass}`);
@@ -711,6 +843,8 @@
       if (localAttendanceState[pin]) {
         localAttendanceState[pin].status = newStatus;
         localAttendanceState[pin].byUstadz = true;
+        hasUnsavedChanges = true;
+        updateSaveButtonUI();
         
         // Haptic feedback jika didukung HP
         if (navigator.vibrate) navigator.vibrate(25);
@@ -720,14 +854,25 @@
       }
     }
 
-    // Fitur Praktis: Set Semua Hadir
+    // Fitur Praktis: Set Semua Hadir (Hanya isi yang kosong '-', tidak menimpa Izin/Alpha/Takzir)
     function setSemuaHadir() {
+      let changedCount = 0;
       Object.keys(localAttendanceState).forEach(pin => {
-        localAttendanceState[pin].status = 'H';
-        localAttendanceState[pin].byUstadz = true;
+        const st = localAttendanceState[pin].status;
+        if (!st || st === '-') {
+          localAttendanceState[pin].status = 'H';
+          localAttendanceState[pin].byUstadz = true;
+          changedCount++;
+        }
       });
-      renderClassStudents();
-      tampilkanToast('✅ Seluruh santri kelas ditandai Hadir');
+      if (changedCount > 0) {
+        hasUnsavedChanges = true;
+        updateSaveButtonUI();
+        renderClassStudents();
+        tampilkanToast(`✅ ${changedCount} santri kosong ditandai Hadir (Izin/Alpha/Takzir tetap aman)`);
+      } else {
+        tampilkanToast('ℹ️ Semua santri di kelas ini sudah memiliki status.');
+      }
     }
 
     // Update Counter Statistik
@@ -775,6 +920,11 @@
 
         // Eksekusi Atomic Update ke Firebase
         await db.ref().update(payload.updates);
+
+        hasUnsavedChanges = false;
+        Object.keys(localAttendanceState).forEach(pin => {
+          localAttendanceState[pin].byUstadz = false;
+        });
 
         if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
 

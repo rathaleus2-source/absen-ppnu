@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPNU Absensi v2.0 - Pondok Pesantren Nurul Ummah Putra</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Firebase Compat SDK v9 -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    .touch-target {
+      min-height: 44px;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-16 overflow-x-hidden selection:bg-emerald-500 selection:text-white">
+
+  <!-- ================= TOP HERO SECTION ================= -->
+  <header class="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-900 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-md mx-auto px-4 pt-6 pb-5 space-y-4">
+      
+      <!-- IDENTITAS PESANTREN -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-700 border border-emerald-500/30 flex items-center justify-center font-extrabold text-xl text-emerald-100 shadow-md shrink-0">
+          NU
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider mb-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Sistem Presensi Terpadu v2.0
+          </div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">PP. Nurul Ummah Putra</h1>
+          <p class="text-xs text-slate-400 font-medium">Kotagede, Yogyakarta</p>
+        </div>
+      </div>
+
+      <!-- STATUS WAKTU & SESI LIVE -->
+      <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3 flex items-center justify-between shadow-xs">
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Waktu Indonesia Barat</div>
+          <div id="liveClockWIB" class="text-sm font-mono font-extrabold text-emerald-400">--:--:-- WIB</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sesi Saat Ini</div>
+          <div id="liveSessionBadge" class="text-xs font-semibold text-slate-200">Memuat sesi...</div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= 4 GERBANG UTAMA (ROLE PORTALS) ================= -->
+  <main class="max-w-md mx-auto px-3.5 pt-4 space-y-3.5">
+
+    <div class="px-1 flex items-center justify-between text-xs font-extrabold text-slate-500 uppercase tracking-wider">
+      <span>PILIH GERBANG PORTAL</span>
+      <span class="text-[10px] text-emerald-700 font-mono font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">4 Peran</span>
+    </div>
+
+    <!-- 1. MADING SANTRI -->
+    <a href="santri.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-emerald-300 transition-all duration-200 active:scale-[0.99] group">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-200">
+          🎓
+        </div>
+        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+          Bebas Akses (Tanpa Login)
+        </span>
+      </div>
+      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
+        Mading & Rekap Santri
+      </h3>
+      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+        Papan pengumuman presensi kelas harian, riwayat scan mandiri, dan kalkulator matematika batas aman alpa 15%.
+      </p>
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+        <span>Buka Papan Mading</span>
+        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </div>
+    </a>
+
+    <!-- 2. PRESENSI USTADZ -->
+    <a href="ustadz.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-teal-300 transition-all duration-200 active:scale-[0.99] group">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-200">
+          📖
+        </div>
+        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 shrink-0">
+          🔒 Dilindungi Sandi
+        </span>
+      </div>
+      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-teal-700 transition">
+        Presensi Pelajaran (Ustadz)
+      </h3>
+      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+        Input dan verifikasi kehadiran santri saat jam ngaji di kelas. Desain tombol kartu ramah jempol (Hadir, Izin, Alpha, Takzir).
+      </p>
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
+        <span>Masuk Presensi Kelas</span>
+        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </div>
+    </a>
+
+    <!-- 3. PENGURUS KEAMANAN -->
+    <a href="pengurus.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-amber-300 transition-all duration-200 active:scale-[0.99] group">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-200">
+          🛡️
+        </div>
+        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+          Divisi Keamanan
+        </span>
+      </div>
+      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-amber-700 transition">
+        Pos Keamanan & Takzir
+      </h3>
+      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+        Radar kamar Subuh/Malam, buku catatan takzir, deteksi otomatis santri tap kabur, dan sidang alpa tanggal 1.
+      </p>
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
+        <span>Meja Pos Keamanan</span>
+        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </div>
+    </a>
+
+    <!-- 4. SUPERADMIN & REKAP MASTER -->
+    <a href="admin.html" class="block bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-400 transition-all duration-200 active:scale-[0.99] group">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-slate-800 group-hover:text-white transition-colors duration-200">
+          📊
+        </div>
+        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+          Superadmin
+        </span>
+      </div>
+      <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-slate-900 transition">
+        Spreadsheet Master & Pengaturan
+      </h3>
+      <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+        Tabel master seluruh santri multi-sesi, pengaturan libur pesantren, dan kelola status (Mukim, Laju, Kantin, Boyong).
+      </p>
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700">
+        <span>Buka Spreadsheet Induk</span>
+        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </div>
+    </a>
+
+    <!-- ================= STATUS SINKRONISASI DATABASE CLOUD ================= -->
+    <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs space-y-2.5 mt-4">
+      <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+        <span class="flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+          Sinkronisasi Database Cloud
+        </span>
+        <span id="cloudConnBadge" class="text-[10px] font-mono font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 flex items-center gap-1">
+          <span id="cloudConnDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="cloudConnText">Menghubungkan...</span>
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px] font-medium text-slate-600">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Pembaruan Terakhir</div>
+          <div id="cloudLastSyncText" class="font-mono text-slate-800 font-bold truncate">Memuat...</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Jadwal Hari Ini</div>
+          <div id="todayScheduleStatus" class="text-slate-800 font-bold truncate">Memeriksa...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER KREDIT -->
+    <footer class="text-center pt-3 pb-4 text-[11px] text-slate-400 space-y-1">
+      <p>PPNU Absensi System v2.0 &bull; Dual-Storage Firebase Cloud</p>
+      <p>Pondok Pesantren Nurul Ummah Putra Yogyakarta</p>
+      <p class="pt-1"><a href="legacy/index.html" class="text-slate-500 hover:text-slate-700 underline text-[10px]" title="Buka Arsip Sistem Presensi Versi 1.0">Buka Arsip Presensi Versi 1.0 (Legacy)</a></p>
+    </footer>
+
+  </main>
+
+  <!-- ================= MODUL JS WAKTU WIB ================= -->
+  <script src="js/config.js?v=2.1.4"></script>
+  <script src="js/session-rules.js?v=2.1.4"></script>
+  <script>
+    let holidaysData = {};
+    let isCloudConnected = false;
+
+    function formatLastSyncWIB(isoStr) {
+      if (!isoStr) return 'Belum tercatat';
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return String(isoStr);
+      const wib = PPNURules.getWIBTime(dt);
+      return `${wib.displayDate.slice(0, 5)} ${wib.timeStr} WIB`;
+    }
+
+    function updateTodayScheduleCard(wib) {
+      const el = document.getElementById('todayScheduleStatus');
+      if (!el) return;
+      const holiday = holidaysData && holidaysData[wib.dateISO];
+      if (holiday) {
+        const desc = (PPNURules.getHolidayDescription && PPNURules.getHolidayDescription(holidaysData, wib.dateISO)) || 'Libur Khusus';
+        el.textContent = `🏖️ ${desc}`;
+        el.title = desc;
+        el.className = 'text-amber-800 font-bold truncate';
+      } else {
+        const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const dayLabel = dayNames[wib.dayIndex] || '';
+        el.textContent = `🟢 Aktif (${dayLabel})`;
+        el.title = `Jadwal normal hari ${dayLabel}`;
+        el.className = 'text-emerald-700 font-bold truncate';
+      }
+    }
+
+    function initPortalFirebase() {
+      try {
+        if (!firebase.apps.length && window.PPNUConfig && window.PPNUConfig.firebaseConfig) {
+          firebase.initializeApp(PPNUConfig.firebaseConfig);
+        }
+        if (!firebase.apps.length) return;
+
+        const db = firebase.database();
+        const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+
+        db.ref('.info/serverTimeOffset').on('value', snap => {
+          PPNURules.setServerOffsetMs(snap.val() || 0);
+          updateClock();
+        });
+
+        db.ref('.info/connected').on('value', snap => {
+          isCloudConnected = Boolean(snap.val());
+          const badge = document.getElementById('cloudConnBadge');
+          const dot = document.getElementById('cloudConnDot');
+          const txt = document.getElementById('cloudConnText');
+          if (!badge || !dot || !txt) return;
+          if (isCloudConnected) {
+            badge.className = 'text-[10px] font-mono font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1';
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+            txt.textContent = 'Terhubung Cloud';
+          } else {
+            badge.className = 'text-[10px] font-mono font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 flex items-center gap-1';
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+            txt.textContent = 'Offline';
+          }
+        });
+
+        db.ref(`${root}/meta/lastUpdated`).on('value', snap => {
+          const el = document.getElementById('cloudLastSyncText');
+          if (el) el.textContent = formatLastSyncWIB(snap.val());
+        });
+
+        db.ref(`${root}/holidays`).on('value', snap => {
+          holidaysData = snap.val() || {};
+          updateClock();
+        });
+      } catch (err) {
+        console.warn('Portal Firebase init warning:', err);
+      }
+    }
+
+    function updateClock() {
+      const wib = PPNURules.getWIBTime();
+      document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
+      updateTodayScheduleCard(wib);
+
+      const time = wib.timeStr;
+      const dayIdx = wib.dayIndex; // 0: Minggu, 4: Kamis, 5: Jumat, 6: Sabtu
+      const holiday = holidaysData && holidaysData[wib.dateISO];
+      let sessionName = 'Di Luar Jam Sesi';
+
+      if (holiday && (!holiday.sessions || Object.keys(holiday.sessions).length === 0)) {
+        const desc = (PPNURules.getHolidayDescription && PPNURules.getHolidayDescription(holidaysData, wib.dateISO)) || 'Libur Khusus';
+        sessionName = `🏖️ Libur: ${desc}`;
+      } else if (time >= '05:00' && time < '06:30') {
+        sessionName = (dayIdx === 0 || dayIdx === 5)
+          ? '🏖️ Libur Subuh (Jumat/Minggu)'
+          : '🟢 Asrama Subuh (Aktif)';
+      } else if (time >= '15:00' && time < '18:00') {
+        if (dayIdx === 6 || dayIdx === 0) sessionName = '🟢 MDNU Sore (Kelas 1UA)';
+        else if (dayIdx === 4) sessionName = '🟢 MDNU Sore (Kelas 2WA)';
+        else sessionName = 'Di Luar Jam Sesi';
+      } else if (time >= '18:30' && time <= '23:00' && dayIdx === 4) {
+        sessionName = '🟢 Asrama Malam (Malam Jumat)';
+      } else if (time >= '18:30' && time <= '22:30' && dayIdx === 5) {
+        sessionName = '🟢 MDNU & Asrama Malam Sabtu';
+      } else if (time >= '18:30' && time < '19:40') {
+        sessionName = '🟢 MDNU Pel 1 (Aktif)';
+      } else if (time >= '19:40' && time < '21:00') {
+        sessionName = '🟢 MDNU Pel 2 (Aktif)';
+      } else if (time >= '21:00' && time <= '22:30') {
+        sessionName = '🟢 MDNU Pel 3 (Aktif)';
+      } else if (time > '22:30' || time < '05:00') {
+        sessionName = '🌙 Istirahat Malam';
+      }
+
+      document.getElementById('liveSessionBadge').innerText = sessionName;
+    }
+
+    initPortalFirebase();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>

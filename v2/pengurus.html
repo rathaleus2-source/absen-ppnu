@@ -55,7 +55,7 @@
   <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
     <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <a href="index.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition" title="Kembali ke Gerbang Utama">
+        <a href="portal.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition" title="Kembali ke Gerbang Portal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </a>
         <div>
@@ -319,28 +319,36 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.3"></script>
-  <script src="js/session-rules.js?v=2.1.3"></script>
-  <script src="js/storage-adapter.js?v=2.1.3"></script>
-  <script src="js/santri-store.js?v=2.1.2"></script>
+  <script src="js/config.js?v=2.1.4"></script>
+  <script src="js/session-rules.js?v=2.1.4"></script>
+  <script src="js/storage-adapter.js?v=2.1.4"></script>
+  <script src="js/santri-store.js?v=2.1.4"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
   <script>
     let db = null;
     let isPengurusLoggedIn = false;
-    let cloudPassword = null;
+    let cloudPengurusPassword = null;
+    let cloudAdminFallbackPassword = null;
+    let pengurusPasswordChecked = false;
 
     // State Data
     let rawSantriList = [];
     let statusAsramaMap = {};
     let statusMDNUMap = {};
+    let tglMulaiLajuSantri = {};
+    let tanggalMulaiSantri = {};
     let cutiSantriMap = {};
     let dispensasiSantriMap = {};
+    let holidaysData = {};
+    let specialLiburAsrama = {};
+    let settingMalamSabtuPerTanggal = {};
     let asramaMatrixData = {};
     let mdnuMatrixData = {};
     let penangguhanData = {};
     let permissionsMap = {};
+    let takzirDetailsMap = {};
     let manualCellOverrides = {};
 
     // State Radar Kamar
@@ -396,7 +404,11 @@
     }
 
     function getValidPassword() {
-      return cloudPassword || localStorage.getItem('ppnu_admin_password') || '';
+      if (cloudPengurusPassword) return cloudPengurusPassword;
+      if (pengurusPasswordChecked && !cloudPengurusPassword) {
+        return cloudAdminFallbackPassword || localStorage.getItem('ppnu_admin_password') || '';
+      }
+      return localStorage.getItem('ppnu_pengurus_password') || cloudAdminFallbackPassword || localStorage.getItem('ppnu_admin_password') || '';
     }
 
     async function getExpectedPengurusSessionToken(validHash) {
@@ -434,6 +446,7 @@
       document.getElementById('authGateSection').classList.add('hidden');
       document.getElementById('mainWorkspaceSection').classList.remove('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
+      updateTakzirBadgeCount();
       renderCurrentTab();
     }
 
@@ -447,11 +460,19 @@
       if (!valid && db) {
         try {
           const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-          const snap = await db.ref(`${root}/adminPassword`).once('value');
-          if (snap.exists()) {
-            valid = String(snap.val()).trim();
-            cloudPassword = valid;
-            try { localStorage.setItem('ppnu_admin_password', valid); } catch (e) {}
+          const snapPengurus = await db.ref(`${root}/pengurusPassword`).once('value');
+          pengurusPasswordChecked = true;
+          if (snapPengurus.exists() && snapPengurus.val()) {
+            valid = String(snapPengurus.val()).trim();
+            cloudPengurusPassword = valid;
+            try { localStorage.setItem('ppnu_pengurus_password', valid); } catch (e) {}
+          } else {
+            const snap = await db.ref(`${root}/adminPassword`).once('value');
+            if (snap.exists() && snap.val()) {
+              valid = String(snap.val()).trim();
+              cloudAdminFallbackPassword = valid;
+              try { localStorage.setItem('ppnu_admin_password', valid); } catch (e) {}
+            }
           }
         } catch (err) {}
       }
@@ -491,10 +512,18 @@
         const cachedSantri = localStorage.getItem('ppnu_cached_santriList');
         const cachedAsrama = localStorage.getItem('ppnu_cached_statusAsrama');
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
+        const cachedTglMulai = localStorage.getItem('ppnu_cached_tanggalMulaiSantri');
+        if (cachedTglMulai) tanggalMulaiSantri = JSON.parse(cachedTglMulai);
         const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
         if (cachedCuti) cutiSantriMap = JSON.parse(cachedCuti);
         const cachedDisp = localStorage.getItem('ppnu_cached_dispensasiSantri');
         if (cachedDisp) dispensasiSantriMap = JSON.parse(cachedDisp);
+        const cachedLiburAsr = localStorage.getItem('ppnu_cached_specialLiburAsrama');
+        if (cachedLiburAsr) specialLiburAsrama = JSON.parse(cachedLiburAsr);
+        const cachedSabtu = localStorage.getItem('ppnu_cached_settingMalamSabtu');
+        if (cachedSabtu) settingMalamSabtuPerTanggal = JSON.parse(cachedSabtu);
+        const cachedTakzir = localStorage.getItem('ppnu_cached_takzirDetailsMap');
+        if (cachedTakzir) takzirDetailsMap = JSON.parse(cachedTakzir);
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
           statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -510,6 +539,16 @@
       }
     }
 
+    let _pengurusRenderTimer = null;
+    function schedulePengurusRender() {
+      if (_pengurusRenderTimer) clearTimeout(_pengurusRenderTimer);
+      _pengurusRenderTimer = setTimeout(() => {
+        _pengurusRenderTimer = null;
+        updateTakzirBadgeCount();
+        renderCurrentTab();
+      }, 60);
+    }
+
     function initFirebase() {
       try {
         if (!firebase.apps.length) {
@@ -523,11 +562,21 @@
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
 
-        // Sandi Pengurus / Admin
+        // Sandi Khusus Pengurus (utamakan pengurusPassword jika tersedia, fallback adminPassword)
+        db.ref(`${root}/pengurusPassword`).on('value', snap => {
+          pengurusPasswordChecked = true;
+          if (snap.exists() && snap.val()) {
+            cloudPengurusPassword = String(snap.val()).trim();
+            try { localStorage.setItem('ppnu_pengurus_password', cloudPengurusPassword); } catch (e) {}
+          } else {
+            cloudPengurusPassword = null;
+          }
+        });
+
         db.ref(`${root}/adminPassword`).on('value', snap => {
-          if (snap.exists()) {
-            cloudPassword = String(snap.val()).trim();
-            try { localStorage.setItem('ppnu_admin_password', cloudPassword); } catch (e) {}
+          if (snap.exists() && snap.val()) {
+            cloudAdminFallbackPassword = String(snap.val()).trim();
+            try { localStorage.setItem('ppnu_admin_password', cloudAdminFallbackPassword); } catch (e) {}
           }
         });
 
@@ -550,7 +599,7 @@
             });
             try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
             populateSidangSantriDropdown();
-            renderCurrentTab();
+            schedulePengurusRender();
           }
         });
 
@@ -560,21 +609,58 @@
             if (val) {
               rawSantriList = Array.isArray(val) ? val : Object.values(val);
               populateSidangSantriDropdown();
-              renderCurrentTab();
+              schedulePengurusRender();
             }
           }
+        });
+
+        // Status Santri & Jadwal Pondok
+        db.ref(`${root}/statusSantriAsrama`).on('value', snap => {
+          statusAsramaMap = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap)); } catch (e) {}
+          populateSidangSantriDropdown();
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/statusSantriMDNU`).on('value', snap => {
+          statusMDNUMap = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap)); } catch (e) {}
+          populateSidangSantriDropdown();
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/holidays`).on('value', snap => {
+          holidaysData = snap.val() || {};
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/tglMulaiLajuSantri`).on('value', snap => {
+          tglMulaiLajuSantri = snap.val() || {};
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/tanggalMulaiSantri`).on('value', snap => {
+          tanggalMulaiSantri = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri)); } catch (e) {}
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/specialLiburAsrama`).on('value', snap => {
+          specialLiburAsrama = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_specialLiburAsrama', JSON.stringify(specialLiburAsrama)); } catch (e) {}
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/settingMalamSabtuPerTanggal`).on('value', snap => {
+          settingMalamSabtuPerTanggal = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_settingMalamSabtu', JSON.stringify(settingMalamSabtuPerTanggal)); } catch (e) {}
+          schedulePengurusRender();
         });
 
         // Asrama Matrix
         db.ref(`${root}/asramaMatrix`).on('value', snap => {
           asramaMatrixData = snap.val() || {};
-          renderCurrentTab();
+          schedulePengurusRender();
         });
 
         // MDNU Matrix
         db.ref(`${root}/mdnuMatrix`).on('value', snap => {
           mdnuMatrixData = snap.val() || {};
-          renderCurrentTab();
+          schedulePengurusRender();
         });
 
         // Meja Santri Nakal (penangguhanSantri)
@@ -584,30 +670,35 @@
           if (activeTab === 'nakal') renderNakalList();
         });
 
-        // Surat Izin
+        // Surat Izin & Catatan Takzir
         db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
           permissionsMap = snap.val() || {};
-          renderCurrentTab();
+          schedulePengurusRender();
+        });
+        db.ref(`${root}/takzirDetailsMap`).on('value', snap => {
+          takzirDetailsMap = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_takzirDetailsMap', JSON.stringify(takzirDetailsMap)); } catch (e) {}
+          schedulePengurusRender();
         });
 
         // Override Manual Admin & Ustadz
         db.ref(`${root}/manualCellOverrides`).on('value', snap => {
           manualCellOverrides = snap.val() || {};
-          renderCurrentTab();
+          schedulePengurusRender();
         });
 
         // Cuti Santri
         db.ref(`${root}/cutiSantri`).on('value', snap => {
           cutiSantriMap = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap)); } catch (e) {}
-          renderCurrentTab();
+          schedulePengurusRender();
         });
 
         // Dispensasi Santri (KKN / Tugas Pondok)
         db.ref(`${root}/dispensasiSantri`).on('value', snap => {
           dispensasiSantriMap = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantriMap)); } catch (e) {}
-          renderCurrentTab();
+          schedulePengurusRender();
         });
 
       } catch (err) {
@@ -621,8 +712,8 @@
       const elDate = document.getElementById('inputRadarDate');
       if (elDate) elDate.value = radarDateISO;
 
-      // Auto pilih sesi berdasarkan jam saat ini
-      const hour = new Date().getHours();
+      // Auto pilih sesi berdasarkan jam WIB saat ini
+      const hour = PPNURules.getWIBDate().getHours();
       if (hour >= 18 || hour <= 2) {
         setRadarSession('malam');
       } else {
@@ -719,61 +810,99 @@
       if (!rawSantriList.length || !container) return;
 
       radarSearch = (document.getElementById('inputRadarSearch')?.value || '').toLowerCase().trim();
+      const parts = (radarDateISO || '').split('-');
+      const dayOfWeek = (parts.length === 3)
+        ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay()
+        : PPNURules.getWIBDate().getDay();
 
-      // Saring hanya santri mukim aktif (Santri laju, cuti, dan boyong tidak masuk kewajiban asrama)
-      const mukimStudents = rawSantriList.filter(s => {
+      // Evaluasi dengan mesin aturan tunggal PPNURules
+      const candidateStudents = rawSantriList.filter(s => {
         const pin = String(s.pin || '').toUpperCase().trim();
-        const asramaStatus = String(statusAsramaMap[pin] || 'mukim').toLowerCase().trim();
-        const isCutiToday = (window.PPNURules && window.PPNURules.isSantriCutiOnDate)
-          ? window.PPNURules.isSantriCutiOnDate(pin, 'asrama', radarDateISO, statusAsramaMap, statusMDNUMap, cutiSantriMap)
-          : false;
-        const isDispToday = (window.PPNURules && window.PPNURules.getDispensasiOnDate)
-          ? Boolean(window.PPNURules.getDispensasiOnDate(pin, radarDateISO, dispensasiSantriMap))
-          : false;
-        return asramaStatus !== 'boyong' && asramaStatus !== 'laju' && asramaStatus !== 'kantin' && !isCutiToday && !isDispToday;
+        if (!pin || pin === '-') return false;
+        const asramaStatus = String(statusAsramaMap[pin] || s.status || 'mukim').toLowerCase().trim();
+        const mdnuStatus = String(statusMDNUMap[pin] || '').toLowerCase().trim();
+        if (asramaStatus === 'boyong' || mdnuStatus === 'boyong' || s.status === 'boyong') return false;
+        const isLaju = (asramaStatus === 'laju' || asramaStatus === 'kantin');
+        if (isLaju && !(tglMulaiLajuSantri && tglMulaiLajuSantri[pin])) return false;
+        return true;
       });
 
-      let countHadir = 0;
-      let countBelum = 0;
-      let countIzin = 0;
-
-      const evaluated = mukimStudents.map(s => {
+      const evaluatedAll = candidateStudents.map(s => {
         const pin = String(s.pin || '').toUpperCase().trim();
-        const matrixDay = (asramaMatrixData[pin] && asramaMatrixData[pin][radarDateISO]) || {};
-        const val = matrixDay[radarSession] || '-';
-        const scanTime = matrixDay[`${radarSession}_time`] || '';
-
-        // Cek izin dari permissionDetailsMap
-        let perm = null;
-        Object.keys(permissionsMap || {}).forEach(k => {
-          if (k.startsWith(`${pin}__${radarDateISO}__${radarSession}`)) {
-            perm = permissionsMap[k];
-          }
+        const cell = PPNURules.getAsramaCell({
+          pin,
+          dateISO: radarDateISO,
+          dayOfWeek,
+          asramaMatrix: asramaMatrixData,
+          mdnuMatrix: mdnuMatrixData,
+          manualCellOverrides,
+          permissionDetailsMap: permissionsMap,
+          specialLiburAsrama,
+          settingMalamSabtuPerTanggal,
+          holidaysData,
+          statusSantriAsrama: statusAsramaMap,
+          tglMulaiLajuSantri,
+          tanggalMulaiSantri,
+          cutiSantri: cutiSantriMap,
+          dispensasiSantri: dispensasiSantriMap,
         });
-
-        const isHadir = (val === 'H');
-        const isIzin = (val === 'I') || Boolean(perm);
-        const isBelum = (!isHadir && !isIzin);
-
-        if (isHadir) countHadir++;
-        else if (isIzin) countIzin++;
-        else countBelum++;
-
+        const val = cell[radarSession] || '-';
+        const scanTime = cell[`${radarSession}_time`] || '';
+        const perm = permissionsMap[`${pin}__${radarDateISO}__${radarSession}__asrama`] || null;
         return {
           pin,
           nama: s.nama || pin,
           kamar: s.kamar || '-',
           val,
           scanTime,
-          isHadir,
-          isIzin,
-          isBelum,
-          perm
+          perm,
+          isExempt: (val === 'LAJU' || val === 'BELUM' || val === 'K' || val === 'KKN'),
+          isLibur: (val === 'LIBUR'),
+          isHadir: (val === 'H'),
+          isIzin: (val === 'I'),
+          isTakzir: (val === 'T'),
+          isBelum: (val === '-' || val === 'A')
         };
+      }).filter(s => !s.isExempt);
+
+      const nonLiburStudents = evaluatedAll.filter(s => !s.isLibur);
+      const isSessionAllLibur = evaluatedAll.length > 0 && nonLiburStudents.length === 0;
+
+      if (isSessionAllLibur) {
+        document.getElementById('statRadarTotal').innerText = evaluatedAll.length;
+        document.getElementById('statRadarHadir').innerText = 0;
+        document.getElementById('statRadarBelum').innerText = 0;
+        document.getElementById('statRadarIzin').innerText = 0;
+        document.getElementById('countRfBelum').innerText = 0;
+        document.getElementById('countRfHadir').innerText = 0;
+        document.getElementById('countRfIzin').innerText = 0;
+
+        const holidayDesc = (PPNURules.getHolidayDescription && PPNURules.getHolidayDescription(holidaysData, radarDateISO)) || '';
+        const liburReason = holidayDesc
+          ? `Hari Libur Khusus: ${escapeHtml(holidayDesc)}`
+          : (radarSession === 'subuh' ? 'Libur rutin Subuh (Jumat / Minggu)' : 'Tidak ada jadwal Asrama Malam pada hari ini');
+        container.innerHTML = `
+          <div class="p-7 text-center bg-amber-50 rounded-2xl border border-amber-200 space-y-1.5">
+            <div class="text-3xl">🏖️</div>
+            <div class="text-xs font-extrabold text-amber-900">Sesi Asrama ini sedang Libur Terjadwal</div>
+            <p class="text-[11px] text-amber-800">${liburReason}</p>
+          </div>
+        `;
+        return;
+      }
+
+      let countHadir = 0;
+      let countBelum = 0;
+      let countIzin = 0;
+
+      nonLiburStudents.forEach(s => {
+        if (s.isHadir) countHadir++;
+        else if (s.isIzin) countIzin++;
+        else if (s.isBelum) countBelum++;
       });
 
       // Update angka ringkasan
-      document.getElementById('statRadarTotal').innerText = mukimStudents.length;
+      document.getElementById('statRadarTotal').innerText = nonLiburStudents.length;
       document.getElementById('statRadarHadir').innerText = countHadir;
       document.getElementById('statRadarBelum').innerText = countBelum;
       document.getElementById('statRadarIzin').innerText = countIzin;
@@ -783,7 +912,7 @@
       document.getElementById('countRfIzin').innerText = countIzin;
 
       // Filter
-      let filtered = evaluated.filter(s => {
+      let filtered = nonLiburStudents.filter(s => {
         if (radarFilter === 'belum') return s.isBelum;
         if (radarFilter === 'hadir') return s.isHadir;
         if (radarFilter === 'izin') return s.isIzin;
@@ -814,13 +943,16 @@
       }
 
       let html = '';
-      filtered.forEach((s, idx) => {
+      filtered.forEach(s => {
         let badgeStatus = '';
         let cardBg = 'bg-white border-slate-200';
 
-        if (s.isBelum) {
+        if (s.isTakzir) {
+          cardBg = 'bg-indigo-50/40 border-indigo-200';
+          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> ⚖️ Takzir</span>`;
+        } else if (s.isBelum) {
           cardBg = 'bg-rose-50/40 border-rose-200';
-          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> Belum Tap</span>`;
+          badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> ${s.val === 'A' ? 'Alpha' : 'Belum Tap'}</span>`;
         } else if (s.isHadir) {
           cardBg = 'bg-white border-emerald-200';
           badgeStatus = `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${s.scanTime ? 'Tap ' + s.scanTime : 'Hadir'}</span>`;
@@ -854,7 +986,7 @@
               <button type="button" onclick="openQuickModal('${s.pin}', '${escapeJs(s.nama)}', 'I')" class="touch-target py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${s.isIzin ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-amber-50 text-amber-800 border border-slate-200'}">
                 <span>📋 Izin</span>
               </button>
-              <button type="button" onclick="openQuickModal('${s.pin}', '${escapeJs(s.nama)}', 'T')" class="touch-target py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${s.val === 'T' ? 'bg-indigo-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-indigo-50 text-indigo-800 border border-slate-200'}">
+              <button type="button" onclick="openQuickModal('${s.pin}', '${escapeJs(s.nama)}', 'T')" class="touch-target py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${s.isTakzir ? 'bg-indigo-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-indigo-50 text-indigo-800 border border-slate-200'}">
                 <span>⚠️ Takzir</span>
               </button>
             </div>
@@ -877,12 +1009,14 @@
       }
 
       const root = PPNUConfig.ROOT_PATH;
+      const key = `${pin}__${radarDateISO}__${radarSession}__asrama`;
       const updates = {};
       updates[`${root}/asramaMatrix/${pin}/${radarDateISO}/${radarSession}`] = status;
-      updates[`${root}/manualCellOverrides/${pin}__${radarDateISO}__${radarSession}__asrama`] = status;
+      updates[`${root}/manualCellOverrides/${key}`] = status;
       if (status === 'H') {
         const wib = PPNURules.getWIBTime();
         updates[`${root}/asramaMatrix/${pin}/${radarDateISO}/${radarSession}_time`] = wib.timeStr;
+        updates[`${root}/takzirDetailsMap/${key}`] = null;
       }
 
       db.ref().update(updates)
@@ -988,23 +1122,29 @@
     }
 
     function beriTakzirSantriNakal(alertKey, pin, nama) {
+      const item = penangguhanData[alertKey] || {};
+      if (item.tanggal && PPNUStorageAdapter.isDateFrozen(item.tanggal)) {
+        alert(`Tanggal ${item.tanggal} terkunci mutlak.`);
+        return;
+      }
       const hukuman = prompt(`Masukkan bentuk takzir untuk ${nama} (${pin}):\n(Contoh: Roan kamar mandi pondok / Setoran juz 30)`, 'Roan pembersihan pondok');
       if (!hukuman) return;
 
-      // Update sel menjadi 'T' dan bersihkan alert
       if (!db) return;
       const root = PPNUConfig.ROOT_PATH;
+      const kat = item.kategori || 'mdnu';
+      const detailKey = `${pin}__${item.tanggal}__${item.sesi}__${kat}`;
+      const rootMat = (kat === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
       const updates = {};
-      const item = penangguhanData[alertKey] || {};
 
-      const rootMat = (item.kategori === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
       updates[`${root}/${rootMat}/${pin}/${item.tanggal}/${item.sesi}`] = 'T';
-      updates[`${root}/manualCellOverrides/${pin}__${item.tanggal}__${item.sesi}__${item.kategori}`] = 'T';
-      updates[`${root}/permissionDetailsMap/${pin}__${item.tanggal}__${item.sesi}__${item.kategori}`] = {
-        alasan: `Takzir: ${hukuman}`,
-        pemberiIzin: 'Meja Keamanan Pondok',
+      updates[`${root}/manualCellOverrides/${detailKey}`] = 'T';
+      updates[`${root}/takzirDetailsMap/${detailKey}`] = {
+        hukuman,
+        dicatatOleh: 'Meja Keamanan Pondok',
         waktu: new Date().toISOString()
       };
+      updates[`${root}/permissionDetailsMap/${detailKey}`] = null;
       updates[`${root}/penangguhanSantri/${alertKey}`] = null;
 
       db.ref().update(updates)
@@ -1018,34 +1158,57 @@
     }
 
     // ================= TAB 3: BUKU TAKZIR T =================
-    function renderTakzirList() {
-      const container = document.getElementById('takzirListContainer');
-      const badgeCount = document.getElementById('badgeTakzirCount');
-      if (!container) return;
-
+    function getActiveTakzirList() {
       const listTakzir = [];
+      const seen = new Set();
 
-      // Telusuri mdnuMatrix & asramaMatrix
       ['mdnu', 'asrama'].forEach(kat => {
         const sourceMatrix = (kat === 'asrama') ? asramaMatrixData : mdnuMatrixData;
-        Object.keys(sourceMatrix || {}).forEach(pin => {
+        const sessionKeys = (kat === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+        const pins = new Set(Object.keys(sourceMatrix || {}));
+
+        // Pastikan PIN yang di-override ke 'T' meski belum ada baris matrix ikut terbaca
+        Object.keys(manualCellOverrides || {}).forEach(ovrKey => {
+          if (ovrKey.endsWith(`__${kat}`) && manualCellOverrides[ovrKey] === 'T') {
+            const p = ovrKey.split('__')[0];
+            if (p) pins.add(p);
+          }
+        });
+
+        pins.forEach(pin => {
           const pinData = sourceMatrix[pin] || {};
-          Object.keys(pinData).forEach(tgl => {
-            // Abaikan tanggal beku lampau
+          const dateSet = new Set(Object.keys(pinData));
+          Object.keys(manualCellOverrides || {}).forEach(ovrKey => {
+            if (ovrKey.startsWith(`${pin}__`) && ovrKey.endsWith(`__${kat}`)) {
+              const tgl = ovrKey.split('__')[1];
+              if (tgl) dateSet.add(tgl);
+            }
+          });
+
+          dateSet.forEach(tgl => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return;
             if (PPNUStorageAdapter.isDateFrozen(tgl)) return;
             const daySessions = pinData[tgl] || {};
-            const sessionKeys = (kat === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
 
             sessionKeys.forEach(sesi => {
-              if (daySessions[sesi] === 'T') {
+              const detailKey = `${pin}__${tgl}__${sesi}__${kat}`;
+              const ovr = manualCellOverrides && manualCellOverrides[detailKey];
+              const effectiveStatus = (ovr !== undefined) ? ovr : daySessions[sesi];
+              if (effectiveStatus === 'T' && !seen.has(detailKey)) {
+                seen.add(detailKey);
                 const sObj = rawSantriList.find(s => String(s.pin).toUpperCase().trim() === pin);
+                const takzirObj = (takzirDetailsMap && takzirDetailsMap[detailKey]) || null;
+                const legacyPerm = (permissionsMap && permissionsMap[detailKey]) || null;
+                const hukuman = (takzirObj && (takzirObj.hukuman || takzirObj.alasan))
+                  || (legacyPerm && String(legacyPerm.alasan || '').startsWith('Takzir:') ? legacyPerm.alasan : '');
                 listTakzir.push({
                   pin,
                   nama: sObj ? sObj.nama : pin,
                   tanggal: tgl,
                   sesi,
                   kategori: kat,
-                  scanTime: daySessions[`${sesi}_time`] || ''
+                  scanTime: daySessions[`${sesi}_time`] || '',
+                  hukuman
                 });
               }
             });
@@ -1053,7 +1216,23 @@
         });
       });
 
-      badgeCount.innerText = listTakzir.length;
+      listTakzir.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+      return listTakzir;
+    }
+
+    function updateTakzirBadgeCount() {
+      const badgeCount = document.getElementById('badgeTakzirCount');
+      if (!badgeCount) return;
+      badgeCount.innerText = getActiveTakzirList().length;
+    }
+
+    function renderTakzirList() {
+      const container = document.getElementById('takzirListContainer');
+      const badgeCount = document.getElementById('badgeTakzirCount');
+      if (!container) return;
+
+      const listTakzir = getActiveTakzirList();
+      if (badgeCount) badgeCount.innerText = listTakzir.length;
 
       if (listTakzir.length === 0) {
         container.innerHTML = `
@@ -1068,10 +1247,13 @@
 
       let html = '';
       listTakzir.forEach(item => {
+        const ketHtml = item.hukuman
+          ? `<div class="text-[10.5px] text-indigo-800 bg-indigo-50/70 border border-indigo-100 rounded-lg px-2 py-1 mt-1.5"><b>Catatan:</b> ${escapeHtml(item.hukuman)}</div>`
+          : '';
         html += `
           <div class="p-3.5 rounded-2xl bg-white border border-indigo-200 shadow-2xs space-y-2.5">
             <div class="flex items-start justify-between gap-2">
-              <div>
+              <div class="min-w-0 flex-1">
                 <span class="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">
                   ⚠️ Status Takzir Aktif (${item.kategori.toUpperCase()})
                 </span>
@@ -1079,6 +1261,7 @@
                 <div class="text-[10px] text-slate-500 mt-0.5 font-mono">
                   PIN: <b>${item.pin}</b> &bull; ${item.tanggal} &bull; Sesi: <b>${item.sesi.toUpperCase()}</b>
                 </div>
+                ${ketHtml}
               </div>
             </div>
 
@@ -1101,9 +1284,17 @@
 
       const root = PPNUConfig.ROOT_PATH;
       const rootMat = (category === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
+      const detailKey = `${pin}__${dateISO}__${sessionKey}__${category}`;
       const updates = {};
       updates[`${root}/${rootMat}/${pin}/${dateISO}/${sessionKey}`] = 'H';
-      updates[`${root}/manualCellOverrides/${pin}__${dateISO}__${sessionKey}__${category}`] = 'H';
+      updates[`${root}/manualCellOverrides/${detailKey}`] = 'H';
+      updates[`${root}/takzirDetailsMap/${detailKey}`] = null;
+
+      // Bersihkan sisa entri takzir versi lama yang sempat masuk ke permissionDetailsMap
+      const legacyPerm = permissionsMap && permissionsMap[detailKey];
+      if (legacyPerm && String(legacyPerm.alasan || '').startsWith('Takzir:')) {
+        updates[`${root}/permissionDetailsMap/${detailKey}`] = null;
+      }
 
       db.ref().update(updates)
         .then(() => {
@@ -1128,8 +1319,15 @@
       const currentVal = sel.value;
       let html = '<option value="">-- Pilih Santri yang Menghadap --</option>';
 
-      // Urutkan berdasarkan nama
-      const sorted = [...rawSantriList].sort((a, b) => a.nama.localeCompare(b.nama));
+      // Saring santri Boyong dan urutkan berdasarkan nama
+      const activeList = rawSantriList.filter(s => {
+        const pin = String(s.pin || '').toUpperCase().trim();
+        if (!pin || pin === '-') return false;
+        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
+        return asrSt !== 'boyong' && mdnSt !== 'boyong' && s.status !== 'boyong';
+      });
+      const sorted = [...activeList].sort((a, b) => (a.nama || a.pin).localeCompare(b.nama || b.pin));
       sorted.forEach(s => {
         const pin = String(s.pin || '').toUpperCase().trim();
         html += `<option value="${pin}">${pin} - ${escapeHtml(s.nama)}</option>`;
@@ -1137,6 +1335,24 @@
 
       sel.innerHTML = html;
       if (currentVal) sel.value = currentVal;
+    }
+
+    function buildActiveEvalDatesSince(startISO) {
+      const todayISO = PPNURules.getWIBTime().dateISO;
+      if (!startISO || startISO > todayISO) return [];
+      const [sy, sm, sd] = startISO.split('-').map(Number);
+      const [ey, em, ed] = todayISO.split('-').map(Number);
+      const cur = new Date(sy, sm - 1, sd);
+      const end = new Date(ey, em - 1, ed);
+      const out = [];
+      while (cur <= end) {
+        const yyyy = cur.getFullYear();
+        const mm = String(cur.getMonth() + 1).padStart(2, '0');
+        const dd = String(cur.getDate()).padStart(2, '0');
+        out.push({ dateISO: `${yyyy}-${mm}-${dd}`, dayOfWeek: cur.getDay() });
+        cur.setDate(cur.getDate() + 1);
+      }
+      return out;
     }
 
     function handleSelectSidangSantri() {
@@ -1153,35 +1369,63 @@
 
       resContainer.classList.remove('hidden');
 
-      // Kumpulkan seluruh Alpa aktif pada periode berjalan (> 2026-10-31)
+      // Kumpulkan seluruh Alpa aktif pada periode pasca-freeze (> FROZEN_UNTIL_DATE) via PPNURules
       const alpaItems = [];
+      const frozenDate = PPNUStorageAdapter.FROZEN_UNTIL_DATE || '2026-10-31';
+      const [fy, fm, fd] = frozenDate.split('-').map(Number);
+      const nextDay = new Date(fy, fm - 1, fd + 1);
+      const startISO = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+      const evalDates = buildActiveEvalDatesSince(startISO);
 
-      ['mdnu', 'asrama'].forEach(kat => {
-        const sourceMatrix = (kat === 'asrama') ? asramaMatrixData : mdnuMatrixData;
-        const pinData = sourceMatrix[pin] || {};
+      const asrStatus = String((statusAsramaMap && statusAsramaMap[pin]) || 'mukim').toLowerCase().trim();
+      const isLajuFull = (asrStatus === 'laju' || asrStatus === 'kantin') && !(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
 
-        Object.keys(pinData).forEach(tgl => {
-          if (PPNUStorageAdapter.isDateFrozen(tgl)) return; // Gembok masa lalu
-          const daySessions = pinData[tgl] || {};
-          const sessionKeys = (kat === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+      evalDates.forEach(d => {
+        const mdnCell = PPNURules.getMDNUCell({
+          pin,
+          dateISO: d.dateISO,
+          dayOfWeek: d.dayOfWeek,
+          mdnuMatrix: mdnuMatrixData,
+          asramaMatrix: asramaMatrixData,
+          manualCellOverrides,
+          permissionDetailsMap: permissionsMap,
+          settingMalamSabtuPerTanggal,
+          holidaysData,
+          tanggalMulaiSantri,
+          statusSantriMDNU: statusMDNUMap,
+          cutiSantri: cutiSantriMap,
+          dispensasiSantri: dispensasiSantriMap,
+        });
+        ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
+          if (mdnCell[sesi] === 'A') {
+            alpaItems.push({ tanggal: d.dateISO, sesi, kategori: 'mdnu' });
+          }
+        });
 
-          sessionKeys.forEach(sesi => {
-            const ovr = manualCellOverrides[`${pin}__${tgl}__${sesi}__${kat}`];
-            const perm = permissionsMap[`${pin}__${tgl}__${sesi}__${kat}`];
-
-            let status = daySessions[sesi];
-            if (ovr !== undefined) status = ovr;
-            if (perm) status = 'I';
-
-            if (status === 'A') {
-              alpaItems.push({
-                tanggal: tgl,
-                sesi,
-                kategori: kat
-              });
+        if (!isLajuFull) {
+          const asrCell = PPNURules.getAsramaCell({
+            pin,
+            dateISO: d.dateISO,
+            dayOfWeek: d.dayOfWeek,
+            asramaMatrix: asramaMatrixData,
+            mdnuMatrix: mdnuMatrixData,
+            manualCellOverrides,
+            permissionDetailsMap: permissionsMap,
+            specialLiburAsrama,
+            settingMalamSabtuPerTanggal,
+            holidaysData,
+            statusSantriAsrama: statusAsramaMap,
+            tglMulaiLajuSantri,
+            tanggalMulaiSantri,
+            cutiSantri: cutiSantriMap,
+            dispensasiSantri: dispensasiSantriMap,
+          });
+          ['subuh', 'malam'].forEach(sesi => {
+            if (asrCell[sesi] === 'A') {
+              alpaItems.push({ tanggal: d.dateISO, sesi, kategori: 'asrama' });
             }
           });
-        });
+        }
       });
 
       // Urutkan tanggal terbaru ke terlama
@@ -1293,14 +1537,25 @@
       const pemberi = (document.getElementById('qmInputPemberi').value || '').trim() || 'Pos Keamanan';
 
       const root = PPNUConfig.ROOT_PATH;
+      const detailKey = `${qmTarget.pin}__${qmTarget.date}__${qmTarget.sesi}__asrama`;
       const updates = {};
       updates[`${root}/asramaMatrix/${qmTarget.pin}/${qmTarget.date}/${qmTarget.sesi}`] = qmTarget.targetStatus;
-      updates[`${root}/manualCellOverrides/${qmTarget.pin}__${qmTarget.date}__${qmTarget.sesi}__asrama`] = qmTarget.targetStatus;
-      updates[`${root}/permissionDetailsMap/${qmTarget.pin}__${qmTarget.date}__${qmTarget.sesi}__asrama`] = {
-        alasan,
-        pemberiIzin: pemberi,
-        waktuDicatat: new Date().toISOString()
-      };
+      updates[`${root}/manualCellOverrides/${detailKey}`] = qmTarget.targetStatus;
+      if (qmTarget.targetStatus === 'T') {
+        updates[`${root}/takzirDetailsMap/${detailKey}`] = {
+          hukuman: alasan,
+          dicatatOleh: pemberi,
+          waktuDicatat: new Date().toISOString()
+        };
+        updates[`${root}/permissionDetailsMap/${detailKey}`] = null;
+      } else {
+        updates[`${root}/permissionDetailsMap/${detailKey}`] = {
+          alasan,
+          pemberiIzin: pemberi,
+          waktuDicatat: new Date().toISOString()
+        };
+        updates[`${root}/takzirDetailsMap/${detailKey}`] = null;
+      }
 
       db.ref().update(updates)
         .then(() => {
