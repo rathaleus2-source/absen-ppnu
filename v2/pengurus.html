@@ -270,9 +270,12 @@
 
         <!-- DAFTAR HARI ALPA SANTRI TERPILIH -->
         <div id="sidangAlpaResultContainer" class="space-y-2 pt-1 border-t border-slate-100 hidden">
-          <div class="flex items-center justify-between text-xs font-bold text-slate-700">
-            <span>Daftar Sesi Alpa Santri Ini:</span>
-            <span id="sidangAlpaTotalCount" class="font-mono text-rose-700">0 Alpa</span>
+          <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
+            <div>
+              <span>Daftar Sesi Alpa Santri Ini:</span>
+              <span id="sidangAlpaRangeLabel" class="block text-[10px] font-mono font-normal text-slate-500">Mulai 2026-11-01</span>
+            </div>
+            <span id="sidangAlpaTotalCount" class="font-mono text-rose-700 shrink-0">0 Alpa</span>
           </div>
 
           <div id="sidangAlpaList" class="space-y-2 max-h-[360px] overflow-y-auto pr-0.5">
@@ -324,10 +327,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.6"></script>
-  <script src="js/session-rules.js?v=2.1.6"></script>
-  <script src="js/storage-adapter.js?v=2.1.6"></script>
-  <script src="js/santri-store.js?v=2.1.6"></script>
+  <script src="js/config.js?v=2.1.7"></script>
+  <script src="js/session-rules.js?v=2.1.7"></script>
+  <script src="js/storage-adapter.js?v=2.1.7"></script>
+  <script src="js/santri-store.js?v=2.1.7"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -515,6 +518,10 @@
     // ================= DATA LOADING =================
     function loadOfflineFirstData() {
       try {
+        const cachedFrozen = localStorage.getItem('ppnu_cached_frozenUntilDate');
+        if (cachedFrozen && /^\d{4}-\d{2}-\d{2}$/.test(cachedFrozen) && window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+          window.PPNUStorageAdapter.setFrozenUntilDate(cachedFrozen);
+        }
         const cachedSantri = localStorage.getItem('ppnu_cached_santriList');
         const cachedAsrama = localStorage.getItem('ppnu_cached_statusAsrama');
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
@@ -566,6 +573,23 @@
         // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
         firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
+        });
+
+        // Sinkronisasi Batas Gembok Klarifikasi Semester
+        db.ref(`${root}/frozenUntilDate`).on('value', snap => {
+          const val = snap.exists() ? String(snap.val() || '').trim() : '';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+            try { localStorage.setItem('ppnu_cached_frozenUntilDate', val); } catch (e) {}
+            if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+              window.PPNUStorageAdapter.setFrozenUntilDate(val);
+            }
+          } else {
+            try { localStorage.removeItem('ppnu_cached_frozenUntilDate'); } catch (e) {}
+            if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+              window.PPNUStorageAdapter.setFrozenUntilDate(null);
+            }
+          }
+          schedulePengurusRender();
         });
 
         // Sandi Khusus Pengurus (utamakan pengurusPassword jika tersedia, fallback adminPassword)
@@ -1416,10 +1440,12 @@
 
       // Kumpulkan seluruh Alpa aktif pada periode pasca-freeze (> FROZEN_UNTIL_DATE) via PPNURules
       const alpaItems = [];
-      const frozenDate = PPNUStorageAdapter.FROZEN_UNTIL_DATE || '2026-10-31';
+      const frozenDate = (PPNUStorageAdapter.getFrozenUntilDate && PPNUStorageAdapter.getFrozenUntilDate()) || PPNUStorageAdapter.FROZEN_UNTIL_DATE || '2026-10-31';
       const [fy, fm, fd] = frozenDate.split('-').map(Number);
       const nextDay = new Date(fy, fm - 1, fd + 1);
       const startISO = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+      const rangeEl = document.getElementById('sidangAlpaRangeLabel');
+      if (rangeEl) rangeEl.innerText = `Periode Klarifikasi: ${startISO} s.d. Hari Ini`;
       const evalDates = buildActiveEvalDatesSince(startISO);
 
       const asrStatus = String((statusAsramaMap && statusAsramaMap[pin]) || 'mukim').toLowerCase().trim();

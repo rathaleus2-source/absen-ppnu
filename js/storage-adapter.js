@@ -11,11 +11,33 @@
  */
 
 const PPNUStorageAdapter = {
-  // Gembok Data Historis Mutlak
+  // Batas default penguncian arsip historis (dapat diubah fleksibel via Cloud saat klarifikasi semester)
+  DEFAULT_FROZEN_UNTIL_DATE: '2026-10-31',
   FROZEN_UNTIL_DATE: '2026-10-31',
 
   // Ambang Batas Maksimal Toleransi Alpha Pesantren (15%)
   MAX_ALPHA_TOLERANCE_PERCENT: 15,
+
+  /**
+   * Memperbarui batas tanggal freeze dari pengaturan Cloud / Admin
+   * @param {string|null} dateISO - Format YYYY-MM-DD, atau null untuk reset ke default
+   */
+  setFrozenUntilDate(dateISO) {
+    if (typeof dateISO === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateISO)) {
+      this.FROZEN_UNTIL_DATE = dateISO;
+    } else {
+      this.FROZEN_UNTIL_DATE = this.DEFAULT_FROZEN_UNTIL_DATE;
+    }
+    return this.FROZEN_UNTIL_DATE;
+  },
+
+  /**
+   * Mengambil batas tanggal freeze aktif saat ini
+   * @returns {string}
+   */
+  getFrozenUntilDate() {
+    return this.FROZEN_UNTIL_DATE || this.DEFAULT_FROZEN_UNTIL_DATE;
+  },
 
   /**
    * Sanitasi PIN wajib huruf besar tanpa spasi

@@ -798,6 +798,47 @@
     <section id="panelSecurity" class="space-y-3 hidden">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 
+        <!-- GEMBOK KLARIFIKASI SEMESTER FLEKSIBEL -->
+        <div id="cardFrozenControl" class="md:col-span-2 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center font-bold text-sm">
+                🔓
+              </div>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Gembok Klarifikasi Semester (Arsip Historis)</h2>
+                <p class="text-[11px] text-slate-500">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Sidang Alpa Pengurus.</p>
+              </div>
+            </div>
+            <span id="badgeFrozenStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              🧊 Terkunci s.d. 2026-10-31
+            </span>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-[11px] text-slate-700 leading-relaxed">
+            Mengubah batas ini hanya membuka edit sel Admin &amp; Sidang Alpa Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-10-31</span>.
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="touch-target px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition">
+              🔓 Buka Mulai Awal Semester (14 Jul 2026)
+            </button>
+            <button type="button" onclick="setQuickFrozenDate('2026-10-31')" class="touch-target px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
+              🧊 Kunci Lagi (s.d. 31 Okt 2026)
+            </button>
+          </div>
+
+          <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-100">
+            <div>
+              <label for="inputFrozenUntilDate" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Terkunci Sampai Tanggal (Custom)</label>
+              <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+            </div>
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
+              Simpan Tanggal Gembok
+            </button>
+          </form>
+        </div>
+
         <!-- GEMBOK FREEZE & HAPUS PER TANGGAL -->
         <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
           <div class="flex items-center gap-2 text-rose-800">
@@ -1028,11 +1069,11 @@
   </div>
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.1.6"></script>
-  <script src="js/session-rules.js?v=2.1.6"></script>
+  <script src="js/config.js?v=2.1.7"></script>
+  <script src="js/session-rules.js?v=2.1.7"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.6"></script>
-  <script src="js/storage-adapter.js?v=2.1.6"></script>
+  <script src="js/santri-store.js?v=2.1.7"></script>
+  <script src="js/storage-adapter.js?v=2.1.7"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -1040,6 +1081,7 @@
     let currentAdminTab = 'asrama';
     let filterSantriIndukActive = 'all';
     let cloudAdminPassword = null;
+    let cloudFrozenUntilDate = null;
     let holidaysData = {};
     let statusSantriAsrama = {};
     let statusSantriMDNU = {};
@@ -1063,6 +1105,7 @@
     // ================= INITIALIZATION & AUTH =================
     document.addEventListener('DOMContentLoaded', () => {
       loadOfflineFirstData();
+      updateFrozenControlUI();
       populateMonthDropdowns();
       initFirebaseAdmin();
       startLiveClock();
@@ -1071,6 +1114,13 @@
 
     function loadOfflineFirstData() {
       try {
+        const cachedFrozen = localStorage.getItem('ppnu_cached_frozenUntilDate');
+        if (cachedFrozen && /^\d{4}-\d{2}-\d{2}$/.test(cachedFrozen)) {
+          cloudFrozenUntilDate = cachedFrozen;
+        }
+        if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+          window.PPNUStorageAdapter.setFrozenUntilDate(getFrozenDate());
+        }
         const cachedSantri = localStorage.getItem('ppnu_cached_santriList');
         const cachedAsrama = localStorage.getItem('ppnu_cached_statusAsrama');
         const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
@@ -1393,12 +1443,27 @@
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
 
-        // 1. Listen Admin Password
+        // 1. Listen Admin Password & Frozen Until Date
         db.ref(`${root}/adminPassword`).on('value', snap => {
           if (snap.exists()) {
             cloudAdminPassword = String(snap.val()).trim();
             try { localStorage.setItem('ppnu_admin_password', cloudAdminPassword); } catch (e) {}
           }
+        });
+        db.ref(`${root}/frozenUntilDate`).on('value', snap => {
+          const val = snap.exists() ? String(snap.val() || '').trim() : '';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+            cloudFrozenUntilDate = val;
+            try { localStorage.setItem('ppnu_cached_frozenUntilDate', val); } catch (e) {}
+          } else {
+            cloudFrozenUntilDate = null;
+            try { localStorage.removeItem('ppnu_cached_frozenUntilDate'); } catch (e) {}
+          }
+          if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+            window.PPNUStorageAdapter.setFrozenUntilDate(getFrozenDate());
+          }
+          updateFrozenControlUI();
+          scheduleAdminRender();
         });
 
         // 2. Listen Holidays
@@ -1567,6 +1632,7 @@
       if (tab === 'santri') renderSantriIndukList();
       if (tab === 'malamSabtu') renderAdminPanelMalamSabtu();
       if (tab === 'libur') renderLiburTable();
+      if (tab === 'security') updateFrozenControlUI();
     }
 
     // ================= TAB 1: SPREADSHEET ASRAMA RENDERER (DESAIN WEB UTAMA) =================
@@ -2261,7 +2327,7 @@
     }
 
     function getFrozenDate() {
-      return (window.PPNUConfig && window.PPNUConfig.FROZEN_UNTIL_DATE) || (window.PPNU_CONFIG && window.PPNU_CONFIG.FROZEN_UNTIL_DATE) || '2026-10-31';
+      return cloudFrozenUntilDate || (window.PPNUConfig && window.PPNUConfig.FROZEN_UNTIL_DATE) || (window.PPNU_CONFIG && window.PPNU_CONFIG.FROZEN_UNTIL_DATE) || '2026-10-31';
     }
 
     function getDbRoot() {
@@ -3558,15 +3624,84 @@
     }
 
     // ================= TAB 5: RESET DATA & KEAMANAN =================
+    function updateFrozenControlUI() {
+      const frozenDate = getFrozenDate();
+      const badge = document.getElementById('badgeFrozenStatus');
+      const inputEl = document.getElementById('inputFrozenUntilDate');
+      if (inputEl) inputEl.value = frozenDate;
+      if (badge) {
+        if (frozenDate <= '2026-07-13') {
+          badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+          badge.textContent = '🔓 Klarifikasi Terbuka (Mulai 14 Jul 2026)';
+        } else {
+          badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+          badge.textContent = `🧊 Terkunci s.d. ${frozenDate}`;
+        }
+      }
+    }
+
+    async function saveFrozenUntilDateValue(targetDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(targetDate || ''))) {
+        alert('Format tanggal gembok tidak valid.');
+        return;
+      }
+      const isOpening = targetDate <= '2026-07-13';
+      const msg = isOpening
+        ? 'Buka gembok klarifikasi semester mulai awal semester (14 Jul 2026) untuk Admin & Sidang Alpa Pengurus?'
+        : `Atur gembok arsip terkunci sampai dengan tanggal ${targetDate}?`;
+      if (!confirm(msg)) return;
+
+      try {
+        const root = getDbRoot();
+        const updates = {};
+        updates[`${root}/frozenUntilDate`] = targetDate;
+        updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
+
+        if (db) {
+          await db.ref().update(updates);
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          await firebase.database().ref().update(updates);
+        }
+
+        cloudFrozenUntilDate = targetDate;
+        try { localStorage.setItem('ppnu_cached_frozenUntilDate', targetDate); } catch (e) {}
+        if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+          window.PPNUStorageAdapter.setFrozenUntilDate(targetDate);
+        }
+
+        updateFrozenControlUI();
+        renderAsramaSpreadsheet();
+        renderMDNUSpreadsheet();
+        renderAdminPanelMalamSabtu();
+        alert(isOpening
+          ? '🔓 Gembok klarifikasi dibuka mulai 14 Jul 2026! Jangan lupa kunci kembali setelah klarifikasi selesai.'
+          : `🧊 Gembok arsip berhasil dikunci sampai dengan ${targetDate}.`);
+      } catch (err) {
+        alert('Gagal memperbarui tanggal gembok: ' + err.message);
+      }
+    }
+
+    function setQuickFrozenDate(targetDate) {
+      return saveFrozenUntilDateValue(targetDate);
+    }
+
+    function handleSimpanFrozenDate(e) {
+      e.preventDefault();
+      const val = document.getElementById('inputFrozenUntilDate')?.value;
+      return saveFrozenUntilDateValue(val);
+    }
+
     async function handleHapusPerTanggal(e) {
       e.preventDefault();
       const dateISO = document.getElementById('inputHapusTanggal').value;
       const target = document.getElementById('selectHapusTarget').value;
 
-      // ATURAN MUTLAK GEMINI.MD: BLOKIR <= FROZEN_UNTIL_DATE
+      // Pagar pengaman permanen: Hapus Data 1 Tanggal selalu memblokir <= 2026-10-31 meski mode klarifikasi dibuka
+      const hardDeleteFloor = '2026-10-31';
       const frozenDate = getFrozenDate();
-      if (dateISO <= frozenDate) {
-        alert(`🚨 PERINGATAN KERAS: Tanggal ${dateISO} masuk zona data ter-freeze (<= ${frozenDate}). Dilarang keras dihapus atau diubah!`);
+      const effectiveDeleteFloor = (frozenDate > hardDeleteFloor) ? frozenDate : hardDeleteFloor;
+      if (dateISO <= effectiveDeleteFloor) {
+        alert(`🚨 DITOLAK: Hapus Data 1 Tanggal dipagari permanen untuk tanggal ≤ ${effectiveDeleteFloor} demi menjaga arsip Juli–Oktober tidak terhapus massal meski mode klarifikasi sedang dibuka.`);
         return;
       }
 
