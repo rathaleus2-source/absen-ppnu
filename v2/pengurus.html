@@ -114,8 +114,8 @@
   <!-- ================= 2. MEJA KERJA UTAMA PENGURUS (LOGGED IN) ================= -->
   <main id="mainWorkspaceSection" class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-3.5 space-y-3.5 hidden">
 
-    <!-- 4-TAB NAVIGATION BAR -->
-    <nav class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-2xs flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px]">
+    <!-- 5-TAB NAVIGATION BAR (DESKTOP & TABLET) -->
+    <nav id="desktopTopNavPengurus" class="hidden md:flex bg-white rounded-2xl p-1.5 border border-slate-200 shadow-2xs items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px]">
       <button type="button" onclick="switchTab('radar')" id="tabBtnRadar" class="touch-target flex-1 min-w-[100px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0">
         <span>🕌 Radar</span>
       </button>
@@ -134,6 +134,35 @@
       <button type="button" onclick="switchTab('sidang')" id="tabBtnSidang" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
         <span>📝 Sidang Alpa</span>
       </button>
+    </nav>
+
+    <!-- MENU BAWAH 5-TAB KHUSUS HP (GAYA APP MODERN) -->
+    <nav id="mobileBottomNavPengurus" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
+      <div class="grid grid-cols-5 gap-1 px-1.5 py-1.5">
+        <button type="button" onclick="switchTab('radar')" id="mobTabBtnRadar" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
+          <span class="text-lg leading-none">🕌</span>
+          <span class="text-[10.5px] mt-1 leading-tight">Radar</span>
+        </button>
+        <button type="button" onclick="switchTab('kontrol')" id="mobTabBtnKontrol" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">📊</span>
+          <span class="text-[10.5px] mt-1 leading-tight">&ge;15%</span>
+          <span id="mobBadgeKontrolCount" class="hidden absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
+        </button>
+        <button type="button" onclick="switchTab('nakal')" id="mobTabBtnNakal" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">🚨</span>
+          <span class="text-[10.5px] mt-1 leading-tight">Nakal</span>
+          <span id="mobBadgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-2.5 animate-ping"></span>
+        </button>
+        <button type="button" onclick="switchTab('takzir')" id="mobTabBtnTakzir" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">⚖️</span>
+          <span class="text-[10.5px] mt-1 leading-tight">Takzir</span>
+          <span id="mobBadgeTakzirCount" class="hidden absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
+        </button>
+        <button type="button" onclick="switchTab('sidang')" id="mobTabBtnSidang" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
+          <span class="text-lg leading-none">📝</span>
+          <span class="text-[10.5px] mt-1 leading-tight">Sidang</span>
+        </button>
+      </div>
     </nav>
 
     <!-- ================= TAB 1: RADAR KAMAR ASRAMA (SUBUH / MALAM) ================= -->
@@ -469,16 +498,16 @@
   </div>
 
   <!-- TOAST NOTIFIKASI -->
-  <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-xl border border-slate-800 transition-all opacity-0 pointer-events-none translate-y-3 flex items-center gap-2">
+  <div id="toastNotification" class="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-xl border border-slate-800 transition-all opacity-0 pointer-events-none translate-y-3 flex items-center gap-2">
     <span id="toastIcon">✅</span>
     <span id="toastMessage">Tersimpan</span>
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.9"></script>
-  <script src="js/session-rules.js?v=2.1.9"></script>
-  <script src="js/storage-adapter.js?v=2.1.9"></script>
-  <script src="js/santri-store.js?v=2.1.9"></script>
+  <script src="js/config.js?v=2.1.10"></script>
+  <script src="js/session-rules.js?v=2.1.10"></script>
+  <script src="js/storage-adapter.js?v=2.1.10"></script>
+  <script src="js/santri-store.js?v=2.1.10"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -943,6 +972,26 @@
         }
       });
 
+      const mobTabs = {
+        radar: document.getElementById('mobTabBtnRadar'),
+        kontrol: document.getElementById('mobTabBtnKontrol'),
+        nakal: document.getElementById('mobTabBtnNakal'),
+        takzir: document.getElementById('mobTabBtnTakzir'),
+        sidang: document.getElementById('mobTabBtnSidang'),
+      };
+      const mobActiveStyles = {
+        radar: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80',
+        kontrol: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-rose-50 text-rose-800 font-extrabold border border-rose-200/80',
+        nakal: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-rose-50 text-rose-800 font-extrabold border border-rose-200/80',
+        takzir: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80',
+        sidang: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-amber-50 text-amber-900 font-extrabold border border-amber-200/80',
+      };
+      const mobInactiveStyle = 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold';
+      Object.keys(mobTabs).forEach(t => {
+        const mobBtn = mobTabs[t];
+        if (mobBtn) mobBtn.className = (t === tab) ? mobActiveStyles[t] : mobInactiveStyle;
+      });
+
       renderCurrentTab();
     }
 
@@ -1273,12 +1322,11 @@
     // ================= TAB 2: MEJA SANTRI NAKAL =================
     function updateNakalBadge() {
       const keys = Object.keys(penangguhanData || {});
+      const hasItems = keys.length > 0;
       const badge = document.getElementById('badgeNakalCount');
-      if (keys.length > 0) {
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      const mobBadge = document.getElementById('mobBadgeNakalCount');
+      if (badge) badge.classList.toggle('hidden', !hasItems);
+      if (mobBadge) mobBadge.classList.toggle('hidden', !hasItems);
     }
 
     function renderNakalList() {
@@ -1462,9 +1510,14 @@
     }
 
     function updateTakzirBadgeCount() {
+      const total = getActiveTakzirList().length;
       const badgeCount = document.getElementById('badgeTakzirCount');
-      if (!badgeCount) return;
-      badgeCount.innerText = getActiveTakzirList().length;
+      if (badgeCount) badgeCount.innerText = total;
+      const mobBadgeCount = document.getElementById('mobBadgeTakzirCount');
+      if (mobBadgeCount) {
+        mobBadgeCount.innerText = total;
+        mobBadgeCount.classList.toggle('hidden', total <= 0);
+      }
     }
 
     function renderTakzirList() {
@@ -1474,6 +1527,11 @@
 
       const listTakzir = getActiveTakzirList();
       if (badgeCount) badgeCount.innerText = listTakzir.length;
+      const mobBadgeCount = document.getElementById('mobBadgeTakzirCount');
+      if (mobBadgeCount) {
+        mobBadgeCount.innerText = listTakzir.length;
+        mobBadgeCount.classList.toggle('hidden', listTakzir.length <= 0);
+      }
 
       if (listTakzir.length === 0) {
         container.innerHTML = `
@@ -2119,16 +2177,22 @@
       return out;
     }
 
+    function syncKontrolBadgeDom(total) {
+      ['badgeKontrolCount', 'mobBadgeKontrolCount'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (total > 0) {
+          el.innerText = total;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
     function updateKontrolBadgeCount() {
-      const badge = document.getElementById('badgeKontrolCount');
-      if (!badge) return;
       const items = computeKontrolDataset('all', 'both');
-      if (items.length > 0) {
-        badge.innerText = items.length;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      syncKontrolBadgeDom(items.length);
     }
 
     function populateKontrolKamarSelect() {
@@ -2177,15 +2241,7 @@
 
       const rawItems = computeKontrolDataset(periode, jalur);
       if (periode === 'all' && jalur === 'both') {
-        const badge = document.getElementById('badgeKontrolCount');
-        if (badge) {
-          if (rawItems.length > 0) {
-            badge.innerText = rawItems.length;
-            badge.classList.remove('hidden');
-          } else {
-            badge.classList.add('hidden');
-          }
-        }
+        syncKontrolBadgeDom(rawItems.length);
       }
 
       const preTierItems = rawItems.filter(item => {
