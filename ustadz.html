@@ -602,8 +602,8 @@
   <script src="js/config.js?v=2.3.0"></script>
   <script src="js/session-rules.js?v=2.3.0"></script>
   <script src="js/storage-adapter.js?v=2.3.0"></script>
-  <script src="js/santri-store.js?v=2.3.0"></script>
-  <script src="js/asatidz-schedule.js?v=2.3.0"></script>
+  <script src="js/santri-store.js?v=2.3.1"></script>
+  <script src="js/asatidz-schedule.js?v=2.3.1"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= APLIKASI UTAMA PORTAL USTADZ & ASATIDZ ================= -->
@@ -628,6 +628,8 @@
     let hasUnsavedChanges = false;
     let lastNotifiedNewSession = '';
     let isSessionLocked = false;
+    let currentSantriLockInfo = { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' };
+    let _lastLockSignature = '';
     let rawSantriList = [];
     let activeClassStudents = [];
     let localAttendanceState = {};
@@ -993,6 +995,14 @@
           dateChip.className = 'text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
         }
       }
+
+      if (window.PPNURules) {
+        evaluateActiveSession(PPNURules.getWIBTime());
+        if (isUstadzLoggedIn) {
+          renderClassStudents();
+          if (activePortalTab === 'asatidz') renderAsatidzList();
+        }
+      }
     }
 
     // ================= NAVIGASI 3 TAB UTAMA =================
@@ -1152,8 +1162,18 @@
       }
 
       const isFrozen = PPNUStorageAdapter.isDateFrozen(currentDateISO);
+      const santriLock = window.PPNUAsatidzSchedule
+        ? PPNUAsatidzSchedule.evaluateSessionTimeLock({
+            sessionKey: currentSessionKey,
+            targetDateISO: currentDateISO,
+            wibTime: wib,
+            isPiketMode: isPiketModeUnlocked,
+          })
+        : { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' };
+      currentSantriLockInfo = santriLock;
+
       const isLiveNow = (currentDateISO === wib.dateISO && currentSessionKey === liveKey && Boolean(liveKey));
-      isSessionLocked = isFrozen;
+      isSessionLocked = isFrozen || !santriLock.allowed;
 
       const meta = SESSION_META[currentSessionKey] || SESSION_META.pel1;
       document.getElementById('sessionBadgeTop').innerText = isLiveNow ? meta.label : `${meta.short} • ${currentDateISO}`;
@@ -1168,18 +1188,34 @@
       if (isFrozen) {
         pulse.className = 'w-2 h-2 rounded-full bg-rose-500';
         badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 shrink-0';
-        badge.innerText = '🔒 Terkunci';
+        badge.innerText = '🔒 Arsip Terkunci';
         banner.className = 'bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs';
-      } else if (isLiveNow) {
+      } else if (isPiketModeUnlocked) {
+        pulse.className = 'w-2 h-2 rounded-full bg-emerald-600';
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white border border-slate-800 shrink-0';
+        badge.innerText = '🔓 Mode Piket';
+        banner.className = 'bg-slate-100 border-b border-slate-300 text-slate-900 px-4 py-2 text-xs';
+      } else if (santriLock.allowed) {
         pulse.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
         badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0';
         badge.innerText = '🟢 Sesi Berjalan';
         banner.className = 'bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-4 py-2 text-xs';
       } else {
-        pulse.className = 'w-2 h-2 rounded-full bg-amber-500';
-        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 shrink-0';
-        badge.innerText = '📝 Input Manual / Susulan';
-        banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs';
+        pulse.className = 'w-2 h-2 rounded-full bg-rose-500';
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 shrink-0';
+        badge.innerText = santriLock.badgeText || '🔒 Di Luar Jam Sesi';
+        banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-xs';
+      }
+
+      updateSaveButtonUI();
+      const lockSig = `${isSessionLocked}|${santriLock.badgeText}`;
+      if (_lastLockSignature !== lockSig) {
+        const prevLocked = _lastLockSignature;
+        _lastLockSignature = lockSig;
+        if (prevLocked !== '' && isUstadzLoggedIn) {
+          renderClassStudents();
+          if (activePortalTab === 'asatidz') renderAsatidzList();
+        }
       }
 
       const pagiBanner = document.getElementById('pagiSessionInfoBanner');
@@ -1405,8 +1441,30 @@
 
     function updateSaveButtonUI() {
       const btnText = document.getElementById('btnSimpanText');
-      if (!btnText) return;
-      btnText.innerText = hasUnsavedChanges ? 'Simpan Presensi Kelas *' : 'Simpan Presensi Kelas';
+      const btnSimpan = document.getElementById('btnSimpan');
+      const btnSemua = document.getElementById('btnSemuaHadir');
+      const locked = Boolean(isSessionLocked);
+
+      if (btnSemua) {
+        btnSemua.disabled = locked;
+        btnSemua.classList.toggle('opacity-50', locked);
+        btnSemua.classList.toggle('cursor-not-allowed', locked);
+      }
+      if (btnSimpan) {
+        btnSimpan.disabled = locked;
+        btnSimpan.className = locked
+          ? 'touch-target flex-1 md:flex-none md:min-w-[260px] py-2.5 px-5 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-not-allowed'
+          : 'touch-target flex-1 md:flex-none md:min-w-[260px] py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 active:scale-[0.98]';
+      }
+      if (btnText) {
+        if (locked) {
+          btnText.innerText = PPNUStorageAdapter.isDateFrozen(currentDateISO)
+            ? '🔒 Arsip Terkunci'
+            : (currentSantriLockInfo.badgeText || '🔒 Di Luar Jam Sesi');
+        } else {
+          btnText.innerText = hasUnsavedChanges ? 'Simpan Presensi Kelas *' : 'Simpan Presensi Kelas';
+        }
+      }
     }
 
     function gantiKelas(newClass) {
@@ -1527,16 +1585,16 @@
             </div>
 
             <div class="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl">
-              <button type="button" onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+              <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                 Hadir
               </button>
-              <button type="button" onclick="ubahStatusSantri('${pin}', 'I')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isI ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+              <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'I')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isI ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                 Izin
               </button>
-              <button type="button" onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+              <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                 Alpha
               </button>
-              <button type="button" onclick="ubahStatusSantri('${pin}', 'T')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isT ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+              <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'T')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isT ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                 Takzir
               </button>
             </div>
@@ -1549,6 +1607,10 @@
     }
 
     function ubahStatusSantri(pin, newStatus) {
+      if (isSessionLocked) {
+        tampilkanToast((currentSantriLockInfo && currentSantriLockInfo.message) || '🔒 Pengisian hanya dibuka pada jam sesinya.');
+        return;
+      }
       if (localAttendanceState[pin]) {
         localAttendanceState[pin].status = newStatus;
         localAttendanceState[pin].byUstadz = true;
@@ -1560,6 +1622,10 @@
     }
 
     function setSemuaHadir() {
+      if (isSessionLocked) {
+        tampilkanToast((currentSantriLockInfo && currentSantriLockInfo.message) || '🔒 Pengisian hanya dibuka pada jam sesinya.');
+        return;
+      }
       let changedCount = 0;
       Object.keys(localAttendanceState).forEach(pin => {
         const st = localAttendanceState[pin].status;
@@ -1594,6 +1660,10 @@
       }
       if (PPNUStorageAdapter.isDateFrozen(currentDateISO)) {
         tampilkanToast(`⚠️ DITOLAK: Tanggal ${currentDateISO} terkunci permanen.`);
+        return;
+      }
+      if (isSessionLocked) {
+        tampilkanToast((currentSantriLockInfo && currentSantriLockInfo.message) || '🔒 Sesi sedang terkunci di luar jamnya.');
         return;
       }
 
@@ -1784,10 +1854,23 @@
 
       const slotEntryRegistry = {};
       window._asatidzEntryMap = slotEntryRegistry;
+      const wibNow = PPNURules.getWIBTime();
 
       let html = '';
       filteredSlots.forEach(({ slot, entries }) => {
         const sessMeta = PPNUAsatidzSchedule.ASATIDZ_SESSIONS[slot.sesi] || { short: slot.sesi };
+        const slotLock = PPNUAsatidzSchedule.evaluateSessionTimeLock({
+          sessionKey: slot.sesi,
+          targetDateISO: dateISO,
+          wibTime: wibNow,
+          isPiketMode: isPiketModeUnlocked,
+        });
+        const isLockedSlot = !slotLock.allowed;
+        const lockPill = isLockedSlot
+          ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(slotLock.badgeText)}</span>`
+          : (!isPiketModeUnlocked
+              ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Jam Aktif</span>`
+              : '');
         const isPutri = slot.kelompok === 'Putri';
         const kelBadge = isPutri
           ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">Putri</span>`
@@ -1822,13 +1905,13 @@
                   <div class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(en.teacherName)}</div>
                   ${subInfo}
                 </div>
-                ${st ? `<button type="button" onclick="clearAsatidzStatus('${ekJs}')" class="text-[10px] text-slate-400 hover:text-rose-600 font-bold shrink-0" title="Reset status">Reset</button>` : ''}
+                ${(st && !isLockedSlot) ? `<button type="button" onclick="clearAsatidzStatus('${ekJs}')" class="text-[10px] text-slate-400 hover:text-rose-600 font-bold shrink-0" title="Reset status">Reset</button>` : ''}
               </div>
               <div class="grid grid-cols-4 gap-1 text-[11px]">
-                <button type="button" onclick="markAsatidzStatus('${ekJs}', 'H')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'H' ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-white hover:bg-emerald-50 text-emerald-800 border border-slate-200'}">Hadir</button>
-                <button type="button" onclick="openModalBadalAsatidz('${ekJs}', 'B')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'B' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-white hover:bg-amber-50 text-amber-900 border border-slate-200'}">Badal</button>
-                <button type="button" onclick="openModalBadalAsatidz('${ekJs}', 'I')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'I' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'}">Izin</button>
-                <button type="button" onclick="openModalBadalAsatidz('${ekJs}', 'K')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'K' ? 'bg-rose-700 text-white shadow-2xs' : 'bg-white hover:bg-rose-50 text-rose-800 border border-slate-200'}">Kosong</button>
+                <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="markAsatidzStatus('${ekJs}', 'H')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'H' ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-white hover:bg-emerald-50 text-emerald-800 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Hadir</button>
+                <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'B')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'B' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-white hover:bg-amber-50 text-amber-900 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Badal</button>
+                <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'I')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'I' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Izin</button>
+                <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'K')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'K' ? 'bg-rose-700 text-white shadow-2xs' : 'bg-white hover:bg-rose-50 text-rose-800 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Kosong</button>
               </div>
             </div>
           `;
@@ -1842,7 +1925,10 @@
                 ${kelBadge}
                 ${tipePill}
               </div>
-              ${santriSavedBadge}
+              <div class="flex items-center gap-1 flex-wrap">
+                ${lockPill}
+                ${santriSavedBadge}
+              </div>
             </div>
             <div>
               <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(slot.kelasLabel)}</h3>
@@ -1858,10 +1944,16 @@
       container.innerHTML = html;
     }
 
-    function canWriteAsatidzOnDate(dateISO) {
-      const todayISO = PPNURules.getWIBTime().dateISO;
-      if (isPiketModeUnlocked) return true;
-      return dateISO === todayISO;
+    function getAsatidzEntryLock(entryKey, dateISO) {
+      const entry = window._asatidzEntryMap && window._asatidzEntryMap[entryKey];
+      const sesi = (entry && entry.slot && entry.slot.sesi) || 'jam1';
+      if (!window.PPNUAsatidzSchedule) return { allowed: true, reason: '', message: '' };
+      return PPNUAsatidzSchedule.evaluateSessionTimeLock({
+        sessionKey: sesi,
+        targetDateISO: dateISO,
+        wibTime: PPNURules.getWIBTime(),
+        isPiketMode: isPiketModeUnlocked,
+      });
     }
 
     function saveAsatidzEntryToFirebase(entryKey, status, extra = {}) {
@@ -1870,9 +1962,10 @@
         return;
       }
       const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
-      if (!canWriteAsatidzOnDate(dateISO)) {
-        tampilkanToast('🔒 Mengubah tanggal selain hari ini khusus Mode Piket.');
-        openModalPiketAuth();
+      const lock = getAsatidzEntryLock(entryKey, dateISO);
+      if (!lock.allowed) {
+        tampilkanToast(lock.message || '🔒 Di luar jam sesi.');
+        if (lock.reason === 'wrong_date') openModalPiketAuth();
         return;
       }
 
@@ -1929,6 +2022,11 @@
       const entry = window._asatidzEntryMap && window._asatidzEntryMap[entryKey];
       if (!entry) return;
       const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
+      const lock = getAsatidzEntryLock(entryKey, dateISO);
+      if (!lock.allowed) {
+        tampilkanToast(lock.message || '🔒 Di luar jam sesi.');
+        return;
+      }
       const existing = (asatidzMatrixData[dateISO] && asatidzMatrixData[dateISO][entryKey]) || {};
 
       document.getElementById('bmEntryKey').value = entryKey;

@@ -467,13 +467,92 @@
     return { rows, totals };
   }
 
+  const SESSION_TIME_WINDOWS = {
+    pagi:  { start: '04:45', end: '07:00', label: '04:45 - 07:00 WIB' },
+    subuh: { start: '04:45', end: '07:00', label: '04:45 - 07:00 WIB' },
+    sore:  { start: '15:00', end: '18:00', label: '15:00 - 18:00 WIB' },
+    jam1:  { start: '18:30', end: '19:55', label: '18:30 - 19:55 WIB' },
+    pel1:  { start: '18:30', end: '19:55', label: '18:30 - 19:55 WIB' },
+    jam2:  { start: '19:35', end: '21:00', label: '19:35 - 21:00 WIB' },
+    pel2:  { start: '19:35', end: '21:00', label: '19:35 - 21:00 WIB' },
+    jam3:  { start: '21:00', end: '22:30', label: '21:00 - 22:30 WIB' },
+    pel3:  { start: '21:00', end: '22:30', label: '21:00 - 22:30 WIB' },
+  };
+
+  function evaluateSessionTimeLock({ sessionKey, targetDateISO, wibTime, isPiketMode = false } = {}) {
+    const win = SESSION_TIME_WINDOWS[sessionKey] || { start: '00:00', end: '23:59', label: '-' };
+    if (isPiketMode) {
+      return {
+        allowed: true,
+        reason: 'piket_bypass',
+        badgeText: '🔓 Mode Piket',
+        message: '',
+        windowLabel: win.label,
+      };
+    }
+
+    if (!wibTime || !wibTime.dateISO || targetDateISO !== wibTime.dateISO) {
+      return {
+        allowed: false,
+        reason: 'wrong_date',
+        badgeText: '🔒 Di Luar Hari Ini',
+        message: 'Pengisian hanya dibuka pada tanggal hari berjalan. Buka Mode Piket untuk susulan.',
+        windowLabel: win.label,
+      };
+    }
+
+    if (sessionKey === 'pagi' || sessionKey === 'subuh') {
+      const dayKey = getDayKeyFromISO(targetDateISO);
+      if (dayKey === 'JUMAT' || dayKey === 'MINGGU') {
+        return {
+          allowed: false,
+          reason: 'routine_holiday',
+          badgeText: '🔒 Libur Rutin Subuh',
+          message: 'Sesi Pagi libur rutin Jumat & Ahad. Buka Mode Piket jika ada kegiatan khusus.',
+          windowLabel: win.label,
+        };
+      }
+    }
+
+    const timeStr = String(wibTime.timeStr || '').slice(0, 5);
+    if (timeStr >= win.start && timeStr <= win.end) {
+      return {
+        allowed: true,
+        reason: 'within_window',
+        badgeText: '🟢 Jam Sesi Aktif',
+        message: '',
+        windowLabel: win.label,
+      };
+    }
+
+    if (timeStr < win.start) {
+      return {
+        allowed: false,
+        reason: 'before_window',
+        badgeText: `🔒 Buka ${win.start} WIB`,
+        message: `Sesi ini baru dibuka pukul ${win.label}. Buka Mode Piket untuk input lebih awal.`,
+        windowLabel: win.label,
+      };
+    }
+
+    return {
+      allowed: false,
+      reason: 'after_window',
+      badgeText: `🔒 Tutup (${win.end} WIB)`,
+      message: `Jam sesi (${win.label}) sudah berakhir. Buka Mode Piket untuk input susulan.`,
+      windowLabel: win.label,
+    };
+  }
+
   const exported = {
     DAY_KEYS,
     DAY_LABELS,
     ASATIDZ_SESSIONS,
+    SESSION_TIME_WINDOWS,
     CLASS_PRIORITY,
     DEFAULT_SCHEDULE,
     getDayKeyFromISO,
+    evaluateSessionTimeLock,
     getMergedSchedule,
     getMergedMasterTeachers,
     getScheduleForDate,
