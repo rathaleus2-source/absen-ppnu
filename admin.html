@@ -49,7 +49,7 @@
         --col-pin-w: 44px;
         --col-nama-w: 122px;
         --col-stat-w: 34px;
-        --col-pct-w: 42px;
+        --col-pct-w: 48px;
         --col-sesi-w: 42px;
         --cell-h: 34px;
         --cell-font: 10.5px;
@@ -1028,11 +1028,11 @@
   </div>
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.1.5"></script>
-  <script src="js/session-rules.js?v=2.1.5"></script>
+  <script src="js/config.js?v=2.1.6"></script>
+  <script src="js/session-rules.js?v=2.1.6"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.5"></script>
-  <script src="js/storage-adapter.js?v=2.1.5"></script>
+  <script src="js/santri-store.js?v=2.1.6"></script>
+  <script src="js/storage-adapter.js?v=2.1.6"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -1874,10 +1874,11 @@
           });
         });
 
-        // Persentase Alpha seperti web utama
-        const persenAlpha = totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0;
-        const isOverLimit = (persenAlpha > 15);
-        const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
+        // Persentase Alpha 1 desimal & batas merah ketat >= 15%
+        const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
+          ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
+          : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
+        const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
         const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
 
@@ -1894,7 +1895,7 @@
           <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
           <td class="col-stat font-mono font-bold text-amber-900 bg-amber-50/40">${countI}</td>
           <td class="col-stat font-mono font-bold text-slate-800 bg-slate-100">${totalJP}</td>
-          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${persenAlpha}%</td>
+          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${alphaFmt.label}</td>
           ${sessionCells}
         </tr>`;
       });
@@ -2190,9 +2191,10 @@
           });
         });
 
-        const persenAlpha = totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0;
-        const isOverLimit = (persenAlpha > 15);
-        const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
+        const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
+          ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
+          : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
+        const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
         const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
 
@@ -2208,7 +2210,7 @@
           <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
           <td class="col-stat font-mono font-bold text-amber-900 bg-amber-50/40">${countI}</td>
           <td class="col-stat font-mono font-bold text-slate-800 bg-slate-100">${totalJP}</td>
-          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${persenAlpha}%</td>
+          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${alphaFmt.label}</td>
           ${sessionCells}
         </tr>`;
       });
@@ -3820,9 +3822,11 @@
         });
 
         const totalJP = countH + countA + countI + countT;
-        const persenAlpha = totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0;
+        const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
+          ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
+          : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%` };
 
-        row.push(countH, countA, countI, countT, totalJP, `${persenAlpha}%`);
+        row.push(countH, countA, countI, countT, totalJP, alphaFmt.label);
         rows.push(row);
       });
 

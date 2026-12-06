@@ -30,18 +30,18 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <!-- Modul Internal v2.0 -->
-  <script src="js/config.js?v=2.1.5"></script>
+  <script src="js/config.js?v=2.1.6"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.5"></script>
-  <script src="js/session-rules.js?v=2.1.5"></script>
-  <script src="js/storage-adapter.js?v=2.1.5"></script>
+  <script src="js/santri-store.js?v=2.1.6"></script>
+  <script src="js/session-rules.js?v=2.1.6"></script>
+  <script src="js/storage-adapter.js?v=2.1.6"></script>
 
   <style>
     :root {
       --col-pin-w: 64px;
       --col-nama-w: 130px;
       --col-stat-w: 34px;
-      --col-pct-w: 42px;
+      --col-pct-w: 50px;
       --col-sesi-w: 42px;
       --cell-h: 34px;
       --cell-font: 10.5px;
@@ -54,7 +54,7 @@
         --col-pin-w: 58px;
         --col-nama-w: 122px;
         --col-stat-w: 34px;
-        --col-pct-w: 42px;
+        --col-pct-w: 48px;
         --col-sesi-w: 42px;
         --cell-h: 34px;
         --cell-font: 10.5px;
@@ -464,7 +464,7 @@
         <div class="flex items-center gap-2">
           <span class="text-base shrink-0">⚖️</span>
           <span class="text-xs font-medium text-slate-200 leading-snug">
-            Syarat Kelayakan Naik Kelas: <b>MDNU & Asrama wajib &le; 15% alpa</b> (kedua kriteria harus berstatus aman).
+            Syarat Kelayakan Naik Kelas: <b>MDNU & Asrama wajib &lt; 15% alpa</b> (kedua kriteria harus berstatus aman).
           </span>
         </div>
         <div class="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
@@ -488,8 +488,8 @@
             <label for="selectStatusKartu" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">STATUS KELAYAKAN</label>
             <select id="selectStatusKartu" onchange="handleFilterStatusKartu()" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
               <option value="all" selected>Semua Status</option>
-              <option value="aman">✅ Aman (&le; 15% Alpa)</option>
-              <option value="terancam">⚠️ Terancam (> 15% Alpa)</option>
+              <option value="aman">✅ Aman (&lt; 15% Alpa)</option>
+              <option value="terancam">⚠️ Terancam (&ge; 15% Alpa)</option>
             </select>
           </div>
           <div class="text-right pl-3 border-l border-slate-200">
@@ -1369,10 +1369,11 @@
           });
         });
 
-        // Persentase Alpha seperti web utama
-        const persenAlpha = totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0;
-        const isOverLimit = (persenAlpha > 15);
-        const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
+        // Persentase Alpha 1 desimal & batas merah ketat >= 15%
+        const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
+          ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
+          : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
+        const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
         const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
 
@@ -1389,7 +1390,7 @@
           <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
           <td class="col-stat font-mono font-bold text-amber-900 bg-amber-50/40">${countI}</td>
           <td class="col-stat font-mono font-bold text-slate-800 bg-slate-100">${totalJP}</td>
-          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${persenAlpha}%</td>
+          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${alphaFmt.label}</td>
           ${sessionCells}
         </tr>`;
       });
@@ -1666,9 +1667,10 @@
           });
         });
 
-        const persenAlpha = totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0;
-        const isOverLimit = (persenAlpha > 15);
-        const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
+        const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
+          ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
+          : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
+        const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
         const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
 
@@ -1684,7 +1686,7 @@
           <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
           <td class="col-stat font-mono font-bold text-amber-900 bg-amber-50/40">${countI}</td>
           <td class="col-stat font-mono font-bold text-slate-800 bg-slate-100">${totalJP}</td>
-          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${persenAlpha}%</td>
+          <td class="col-pct font-mono border-r-thick ${cellPercentClass}">${alphaFmt.label}</td>
           ${sessionCells}
         </tr>`;
       });
@@ -1910,7 +1912,7 @@
         ? { ...asramaCalc, isSafe: true, neededSessions: 0, isExempt: true }
         : { ...asramaCalc, isExempt: isLaju };
 
-      // 3. Vonis Kelayakan Naik Kelas (MDNU & Asrama kedua-duanya wajib aman <= 15%)
+      // 3. Vonis Kelayakan Naik Kelas (MDNU & Asrama kedua-duanya wajib aman < 15%)
       const isNaikKelasAman = mdnuDisc.isSafe && asramaDisc.isSafe;
 
       return {
@@ -1925,15 +1927,18 @@
       if (totalSesi === 0) {
         return {
           totalSesi: 0,
-          alphaPercent: 0,
+          alphaPercent: '0',
           isSafe: true,
           neededSessions: 0,
           message: 'Belum ada data sesi kegiatan pada bulan ini.',
         };
       }
-      const alphaPercent = Math.round((totalAlpha / totalSesi) * 100);
-      const isSafe = alphaPercent <= 15;
-      if (isSafe) {
+      const raw = (totalAlpha / totalSesi) * 100;
+      const isOverLimit = (totalAlpha * 100 >= totalSesi * 15);
+      let rounded = Math.round(raw * 10) / 10;
+      if (!isOverLimit && rounded >= 15) rounded = 14.9;
+      const alphaPercent = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+      if (!isOverLimit) {
         return {
           totalSesi,
           alphaPercent,
@@ -1942,15 +1947,14 @@
           message: 'Alhamdulillah, kehadiranmu aman! Terus istiqomah dan pertahankan ngajinya!',
         };
       }
-      const targetThreshold = 0.15;
-      const requiredTotalSessions = Math.ceil(totalAlpha / targetThreshold);
-      const neededSessions = Math.max(0, requiredTotalSessions - totalSesi);
+      const requiredTotalSessions = Math.floor((totalAlpha * 100) / 15) + 1;
+      const neededSessions = Math.max(1, requiredTotalSessions - totalSesi);
       return {
         totalSesi,
         alphaPercent,
         isSafe: false,
         neededSessions,
-        message: `Perhatian: Ketidakhadiranmu mencapai ${alphaPercent}% (Batas maksimal 15%). Butuh hadir minimal ${neededSessions} sesi lagi tanpa alpa!`,
+        message: `Perhatian: Ketidakhadiranmu mencapai ${alphaPercent}% (Batas aman < 15%). Butuh hadir minimal ${neededSessions} sesi lagi tanpa alpa!`,
       };
     }
 

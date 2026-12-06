@@ -157,34 +157,67 @@ const PPNUStorageAdapter = {
   },
 
   /**
-   * Kalkulator Cerdas Kedisiplinan Santri: Ambang Batas 15% Alpha & Pemulihan
-   * Menghitung apakah santri dalam batas aman, atau butuh berapa jam hadir lagi berturut-turut
+   * Pemformat persentase Alpha 1 desimal (koma Indonesia) & evaluasi ketat < 15%
+   * - Bilangan bulat pas tampil tanpa ',0' (misal: 0%, 15%)
+   * - Desimal tampil 1 angka di belakang koma (misal: 14,78 -> 14,8%)
+   * - Angka asli < 15% dijaga maksimal tampil 14,9% agar warna & angka selalu selaras
+   *
+   * @param {number} countAlpha
+   * @param {number} totalSessions
+   * @returns {{ raw: number, value: number, numberText: string, label: string, isOverLimit: boolean }}
+   */
+  formatAlphaPercent(countAlpha = 0, totalSessions = 0) {
+    if (!totalSessions || totalSessions <= 0) {
+      return { raw: 0, value: 0, numberText: '0', label: '0%', isOverLimit: false };
+    }
+    const raw = (countAlpha / totalSessions) * 100;
+    const isOverLimit = (countAlpha * 100 >= totalSessions * this.MAX_ALPHA_TOLERANCE_PERCENT);
+    let rounded = Math.round(raw * 10) / 10;
+    if (!isOverLimit && rounded >= this.MAX_ALPHA_TOLERANCE_PERCENT) {
+      rounded = this.MAX_ALPHA_TOLERANCE_PERCENT - 0.1;
+    }
+    const numberText = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+    return {
+      raw,
+      value: rounded,
+      numberText,
+      label: `${numberText}%`,
+      isOverLimit,
+    };
+  },
+
+  /**
+   * Kalkulator Cerdas Kedisiplinan Santri: Ambang Batas Ketat < 15% Alpha & Pemulihan
+   * Menghitung apakah santri dalam batas aman (< 15%), atau butuh berapa jam hadir lagi berturut-turut
    * 
    * @param {number} totalHadir - Jumlah sesi hadir (H)
    * @param {number} totalIzin - Jumlah sesi izin (I)
    * @param {number} totalAlpha - Jumlah sesi alpha (A)
-   * @returns {{ totalSesi: number, alphaPercent: number, isSafe: boolean, neededSessions: number, message: string }}
+   * @returns {{ totalSesi: number, alphaPercent: string, alphaPercentNum: number, alphaPercentRaw: number, isSafe: boolean, neededSessions: number, message: string }}
    */
   calculateDisciplineStatus(totalHadir = 0, totalIzin = 0, totalAlpha = 0) {
     const totalSesi = totalHadir + totalIzin + totalAlpha;
     if (totalSesi === 0) {
       return {
         totalSesi: 0,
-        alphaPercent: 0,
+        alphaPercent: '0',
+        alphaPercentNum: 0,
+        alphaPercentRaw: 0,
         isSafe: true,
         neededSessions: 0,
         message: 'Belum ada data sesi kegiatan pada bulan ini.',
       };
     }
 
-    // Persentase alpha terhadap total sesi berjalan
-    const alphaPercent = Math.round((totalAlpha / totalSesi) * 100);
-    const isSafe = alphaPercent <= this.MAX_ALPHA_TOLERANCE_PERCENT;
+    const fmt = this.formatAlphaPercent(totalAlpha, totalSesi);
+    const isSafe = !fmt.isOverLimit;
 
     if (isSafe) {
       return {
         totalSesi,
-        alphaPercent,
+        alphaPercent: fmt.numberText,
+        alphaPercentNum: fmt.value,
+        alphaPercentRaw: fmt.raw,
         isSafe: true,
         neededSessions: 0,
         message: 'Alhamdulillah, kehadiranmu aman! Terus istiqomah dan pertahankan ngajinya!',
@@ -192,20 +225,18 @@ const PPNUStorageAdapter = {
     }
 
     // Hitung berapa sesi hadir berturut-turut (X) yang dibutuhkan agar:
-    // totalAlpha / (totalSesi + X) <= 0.15
-    // => totalAlpha <= 0.15 * (totalSesi + X)
-    // => totalAlpha / 0.15 <= totalSesi + X
-    // => X >= (totalAlpha / 0.15) - totalSesi
-    const targetThreshold = this.MAX_ALPHA_TOLERANCE_PERCENT / 100; // 0.15
-    const requiredTotalSessions = Math.ceil(totalAlpha / targetThreshold);
-    const neededSessions = Math.max(0, requiredTotalSessions - totalSesi);
+    // totalAlpha / (totalSesi + X) < 0.15  <=>  100 * totalAlpha < 15 * (totalSesi + X)
+    const requiredTotalSessions = Math.floor((totalAlpha * 100) / this.MAX_ALPHA_TOLERANCE_PERCENT) + 1;
+    const neededSessions = Math.max(1, requiredTotalSessions - totalSesi);
 
     return {
       totalSesi,
-      alphaPercent,
+      alphaPercent: fmt.numberText,
+      alphaPercentNum: fmt.value,
+      alphaPercentRaw: fmt.raw,
       isSafe: false,
       neededSessions,
-      message: `Perhatian: Ketidakhadiranmu mencapai ${alphaPercent}% (Batas maksimal ${this.MAX_ALPHA_TOLERANCE_PERCENT}%). Kamu butuh hadir minimal ${neededSessions} jam pelajaran lagi berturut-turut tanpa alpa agar kehadiranmu kembali aman!`,
+      message: `Perhatian: Ketidakhadiranmu mencapai ${fmt.label} (Batas aman < ${this.MAX_ALPHA_TOLERANCE_PERCENT}%). Kamu butuh hadir minimal ${neededSessions} jam pelajaran lagi berturut-turut tanpa alpa agar kehadiranmu kembali aman!`,
     };
   },
 };
