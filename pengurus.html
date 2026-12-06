@@ -197,9 +197,14 @@
           </button>
         </div>
 
-        <div class="relative">
-          <input type="text" id="inputRadarSearch" oninput="renderRadarList()" title="Cari nama santri atau PIN" aria-label="Cari nama santri atau PIN" placeholder="Cari nama santri atau PIN..." class="touch-target w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <select id="selectRadarKamar" onchange="handleRadarKamarChange()" title="Filter Kamar Asrama" aria-label="Filter Kamar Asrama" class="touch-target w-full sm:w-44 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs">
+            <option value="all">Semua Kamar</option>
+          </select>
+          <div class="relative flex-1">
+            <input type="text" id="inputRadarSearch" oninput="renderRadarList()" title="Cari nama santri atau PIN" aria-label="Cari nama santri atau PIN" placeholder="Cari nama santri atau PIN..." class="touch-target w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
         </div>
       </div>
 
@@ -319,10 +324,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.1.4"></script>
-  <script src="js/session-rules.js?v=2.1.4"></script>
-  <script src="js/storage-adapter.js?v=2.1.4"></script>
-  <script src="js/santri-store.js?v=2.1.4"></script>
+  <script src="js/config.js?v=2.1.5"></script>
+  <script src="js/session-rules.js?v=2.1.5"></script>
+  <script src="js/storage-adapter.js?v=2.1.5"></script>
+  <script src="js/santri-store.js?v=2.1.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -356,6 +361,7 @@
     let radarSession = 'subuh'; // 'subuh' | 'malam'
     let radarDateISO = '';
     let radarFilter = 'belum'; // 'belum' | 'hadir' | 'izin' | 'semua'
+    let radarKamarFilter = 'all';
     let radarSearch = '';
 
     // State Quick Modal
@@ -805,6 +811,39 @@
       renderRadarList();
     }
 
+    function handleRadarKamarChange() {
+      const sel = document.getElementById('selectRadarKamar');
+      radarKamarFilter = sel ? sel.value : 'all';
+      renderRadarList();
+    }
+
+    function populateRadarKamarDropdown(students) {
+      const sel = document.getElementById('selectRadarKamar');
+      if (!sel) return;
+      const roomStats = {};
+      students.forEach(s => {
+        const k = s.kamar || '-';
+        if (!roomStats[k]) roomStats[k] = { total: 0, belum: 0 };
+        roomStats[k].total++;
+        if (s.isBelum) roomStats[k].belum++;
+      });
+
+      const rooms = Object.keys(roomStats).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+      if (radarKamarFilter !== 'all' && !roomStats[radarKamarFilter]) {
+        radarKamarFilter = 'all';
+      }
+
+      let html = `<option value="all">Semua Kamar (${students.length})</option>`;
+      rooms.forEach(k => {
+        const st = roomStats[k];
+        const statusLabel = st.belum > 0 ? `${st.belum} belum` : 'Lengkap ✓';
+        html += `<option value="${escapeHtml(k)}">${escapeHtml(k)} (${statusLabel})</option>`;
+      });
+
+      sel.innerHTML = html;
+      sel.value = radarKamarFilter;
+    }
+
     function renderRadarList() {
       const container = document.getElementById('radarListContainer');
       if (!rawSantriList.length || !container) return;
@@ -869,6 +908,7 @@
       const isSessionAllLibur = evaluatedAll.length > 0 && nonLiburStudents.length === 0;
 
       if (isSessionAllLibur) {
+        populateRadarKamarDropdown([]);
         document.getElementById('statRadarTotal').innerText = evaluatedAll.length;
         document.getElementById('statRadarHadir').innerText = 0;
         document.getElementById('statRadarBelum').innerText = 0;
@@ -891,18 +931,23 @@
         return;
       }
 
+      populateRadarKamarDropdown(nonLiburStudents);
+      const kamarScopedStudents = (radarKamarFilter === 'all')
+        ? nonLiburStudents
+        : nonLiburStudents.filter(s => (s.kamar || '-') === radarKamarFilter);
+
       let countHadir = 0;
       let countBelum = 0;
       let countIzin = 0;
 
-      nonLiburStudents.forEach(s => {
+      kamarScopedStudents.forEach(s => {
         if (s.isHadir) countHadir++;
         else if (s.isIzin) countIzin++;
         else if (s.isBelum) countBelum++;
       });
 
-      // Update angka ringkasan
-      document.getElementById('statRadarTotal').innerText = nonLiburStudents.length;
+      // Update angka ringkasan sesuai cakupan kamar
+      document.getElementById('statRadarTotal').innerText = kamarScopedStudents.length;
       document.getElementById('statRadarHadir').innerText = countHadir;
       document.getElementById('statRadarBelum').innerText = countBelum;
       document.getElementById('statRadarIzin').innerText = countIzin;
@@ -912,7 +957,7 @@
       document.getElementById('countRfIzin').innerText = countIzin;
 
       // Filter
-      let filtered = nonLiburStudents.filter(s => {
+      let filtered = kamarScopedStudents.filter(s => {
         if (radarFilter === 'belum') return s.isBelum;
         if (radarFilter === 'hadir') return s.isHadir;
         if (radarFilter === 'izin') return s.isIzin;

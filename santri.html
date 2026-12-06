@@ -30,11 +30,11 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <!-- Modul Internal v2.0 -->
-  <script src="js/config.js?v=2.1.4"></script>
+  <script src="js/config.js?v=2.1.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.4"></script>
-  <script src="js/session-rules.js?v=2.1.4"></script>
-  <script src="js/storage-adapter.js?v=2.1.4"></script>
+  <script src="js/santri-store.js?v=2.1.5"></script>
+  <script src="js/session-rules.js?v=2.1.5"></script>
+  <script src="js/storage-adapter.js?v=2.1.5"></script>
 
   <style>
     :root {
@@ -597,11 +597,18 @@
 
         <!-- 5. RIWAYAT PRESENSI HARIAN (TIMELINE PER TANGGAL) -->
         <div class="space-y-2 pt-2 border-t border-slate-200">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <span>📅</span> Riwayat Presensi Per Tanggal
             </span>
-            <span class="text-[10px] font-mono text-slate-500 font-semibold" id="modalTimelineCount">0 Hari</span>
+            <span class="text-[10px] font-mono text-slate-500 font-semibold shrink-0" id="modalTimelineCount">0 Hari</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="selectModalTimelineMonth" class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0">Filter Bulan</label>
+            <select id="selectModalTimelineMonth" onchange="setTimelineMonth(this.value)" title="Filter Bulan Riwayat" aria-label="Filter Bulan Riwayat" class="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+              <option value="all">Semua Bulan</option>
+            </select>
           </div>
 
           <!-- Filter Pills -->
@@ -647,6 +654,7 @@
     let currentFilterStatusKartu = 'all';
     let currentModalPin = null;
     let currentTimelineFilter = 'all';
+    let currentTimelineMonth = 'all';
     let currentDateISO = '';
 
     let holidaysData = {};
@@ -2209,6 +2217,7 @@
       // 5. Render Timeline Per Tanggal
       currentModalPin = pin;
       currentTimelineFilter = 'all';
+      currentTimelineMonth = 'all';
       updateTimelineFilterTabsUI();
       renderModalTimeline();
 
@@ -2226,6 +2235,11 @@
     function setTimelineFilter(filter) {
       currentTimelineFilter = filter;
       updateTimelineFilterTabsUI();
+      renderModalTimeline();
+    }
+
+    function setTimelineMonth(monthKey) {
+      currentTimelineMonth = monthKey || 'all';
       renderModalTimeline();
     }
 
@@ -2381,12 +2395,42 @@
 
       const allDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
 
+      // Populasikan dropdown filter bulan pada Modal Detail Santri
+      const selMonthEl = document.getElementById('selectModalTimelineMonth');
+      const monthNamesFull = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const availableMonths = [];
+      const seenMonths = new Set();
+      allDates.forEach(d => {
+        const ym = d.slice(0, 7);
+        if (!seenMonths.has(ym)) {
+          seenMonths.add(ym);
+          availableMonths.push(ym);
+        }
+      });
+      if (currentTimelineMonth !== 'all' && !seenMonths.has(currentTimelineMonth)) {
+        currentTimelineMonth = 'all';
+      }
+      if (selMonthEl) {
+        let mHtml = `<option value="all">Semua Bulan (${allDates.length} hari)</option>`;
+        availableMonths.forEach(ym => {
+          const [y, m] = ym.split('-');
+          const mLabel = `${monthNamesFull[Number(m) - 1] || m} ${y}`;
+          mHtml += `<option value="${ym}">${mLabel}</option>`;
+        });
+        selMonthEl.innerHTML = mHtml;
+        selMonthEl.value = currentTimelineMonth;
+      }
+
+      const datesToEval = (currentTimelineMonth === 'all')
+        ? allDates
+        : allDates.filter(d => d.startsWith(currentTimelineMonth + '-'));
+
       let totalWithRecord = 0;
       let countAlpha = 0;
       let countIzin = 0;
       let countHadir = 0;
 
-      const dayRecords = allDates.map(d => {
+      const dayRecords = datesToEval.map(d => {
         const parts = d.split('-');
         const dayOfWeek = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay();
 

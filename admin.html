@@ -372,7 +372,12 @@
             <h2 class="text-sm font-extrabold text-slate-900">Rekap Asrama Putra (Subuh & Malam)</h2>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="relative">
+              <label for="inputSearchAsrama" class="sr-only">Cari santri Asrama</label>
+              <input type="text" id="inputSearchAsrama" oninput="renderAsramaSpreadsheet()" placeholder="Cari nama / PIN..." title="Cari nama atau PIN santri di tabel Asrama" class="w-40 sm:w-48 pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-emerald-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
             <button type="button" onclick="exportToExcel('asrama')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Download Excel</span>
@@ -457,7 +462,12 @@
             <h2 class="text-sm font-extrabold text-slate-900">Rekap MDNU Putra (Sore & Pel 1-3)</h2>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="relative">
+              <label for="inputSearchMDNU" class="sr-only">Cari santri MDNU</label>
+              <input type="text" id="inputSearchMDNU" oninput="renderMDNUSpreadsheet()" placeholder="Cari nama / PIN..." title="Cari nama atau PIN santri di tabel MDNU" class="w-40 sm:w-48 pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
             <button type="button" onclick="exportToExcel('mdnu')" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Download Excel</span>
@@ -966,12 +976,63 @@
     </div>
   </div>
 
+  <!-- ================= MODAL INPUT MASSAL 1 KOLOM / 1 SESI ================= -->
+  <div id="modalBulkSession" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" onclick="closeModalBulkSession()">
+    <div class="max-w-lg w-full max-h-[90vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden" onclick="event.stopPropagation()">
+      <!-- Header -->
+      <div class="bg-slate-900 text-white px-4 py-3.5 flex items-start justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold tracking-tight">Input Massal 1 Sesi</h3>
+          <p id="bulkModalSubtitle" class="text-[11px] font-mono text-emerald-300 mt-0.5 truncate">-</p>
+        </div>
+        <button type="button" onclick="closeModalBulkSession()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs shrink-0">✕</button>
+      </div>
+
+      <!-- Filter & Quick Fill -->
+      <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <label for="inputBulkSearch" class="sr-only">Cari santri di sesi ini</label>
+            <input type="text" id="inputBulkSearch" oninput="renderBulkSessionRows()" placeholder="Cari nama atau PIN..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-800">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="bulkFillEmpty('H')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition shadow-2xs">
+              ✓ Kosong &rarr; Hadir
+            </button>
+            <button type="button" onclick="bulkFillEmpty('A')" class="px-2.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold transition shadow-2xs">
+              ✗ Kosong &rarr; Alpha
+            </button>
+          </div>
+        </div>
+        <div id="bulkModalSummary" class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600 px-0.5">
+          <span>Memuat...</span>
+        </div>
+      </div>
+
+      <!-- Body List -->
+      <div id="bulkSessionListContainer" class="p-3 space-y-2 overflow-y-auto flex-1 bg-white">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Footer -->
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeModalBulkSession()" class="touch-target px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition">
+          Batal
+        </button>
+        <button type="button" id="btnSaveBulkSession" onclick="saveBulkSession()" class="touch-target flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs transition shadow-xs">
+          Simpan Perubahan Sesi
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.1.4"></script>
-  <script src="js/session-rules.js?v=2.1.4"></script>
+  <script src="js/config.js?v=2.1.5"></script>
+  <script src="js/session-rules.js?v=2.1.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.4"></script>
-  <script src="js/storage-adapter.js?v=2.1.4"></script>
+  <script src="js/santri-store.js?v=2.1.5"></script>
+  <script src="js/storage-adapter.js?v=2.1.5"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -1537,7 +1598,12 @@
       }
       list.sort(compareSantri);
 
+      // Hitung activePins SEBELUM filter pencarian agar kolom aktif tidak ikut tersembunyi
       const activePinsAsr = list.map(s => s.pin);
+      const searchAsr = (document.getElementById('inputSearchAsrama')?.value || '').toLowerCase().trim();
+      if (searchAsr) {
+        list = list.filter(s => (s.name || s.nama || '').toLowerCase().includes(searchAsr) || (s.pin || '').toLowerCase().includes(searchAsr));
+      }
 
       let namaBulanLabel = '';
       const dateList = [];
@@ -1734,6 +1800,7 @@
           <th class="col-pct border-r-thick bg-red-100 text-red-900 font-black" title="Persentase Alpha">%</th>`;
 
       dateList.forEach(d => {
+        const isFrozenDate = (d.dateISO <= getFrozenDate());
         d.sessions.forEach((sess, sIdx) => {
           const isLast = (sIdx === d.sessions.length - 1);
           const borderThick = isLast ? 'border-r-thick' : '';
@@ -1743,7 +1810,11 @@
             const slotName = curVal === 'pel1' ? 'J1' : (curVal === 'pel2' ? 'J2' : 'J3');
             label = `Malam (${slotName})`;
           }
-          html += `<th class="col-sesi bg-emerald-50 text-emerald-950 ${borderThick}">${label}</th>`;
+          if (isFrozenDate) {
+            html += `<th class="col-sesi bg-emerald-50 text-emerald-950 ${borderThick}">${label}</th>`;
+          } else {
+            html += `<th onclick="openModalBulkSession('asrama', '${d.dateISO}', '${sess}')" class="col-sesi bg-emerald-50 hover:bg-emerald-200/80 text-emerald-950 cursor-pointer transition select-none ${borderThick}" title="Klik untuk Input Massal 1 Sesi (${d.dateISO} • ${sess.toUpperCase()})"><span class="underline decoration-emerald-400/70 decoration-dotted underline-offset-2">${label}</span></th>`;
+          }
         });
       });
 
@@ -1828,6 +1899,11 @@
         </tr>`;
       });
 
+      if (list.length === 0) {
+        const totalColsAsr = 7 + dateList.reduce((acc, d) => acc + d.sessions.length, 0);
+        html += `<tr><td colspan="${totalColsAsr}" class="py-6 text-center text-slate-400 text-xs">Tidak ada santri yang cocok dengan pencarian/filter.</td></tr>`;
+      }
+
       html += `</tbody>`;
       table.innerHTML = html;
     }
@@ -1849,7 +1925,12 @@
       }
       list.sort(compareSantri);
 
+      // Hitung activePins SEBELUM filter pencarian agar kolom aktif tidak ikut tersembunyi
       const activePinsMDN = list.map(s => s.pin);
+      const searchMdn = (document.getElementById('inputSearchMDNU')?.value || '').toLowerCase().trim();
+      if (searchMdn) {
+        list = list.filter(s => (s.name || s.nama || '').toLowerCase().includes(searchMdn) || (s.pin || '').toLowerCase().includes(searchMdn));
+      }
 
       let namaBulanLabel = '';
       const dateList = [];
@@ -2038,6 +2119,7 @@
           <th class="col-pct border-r-thick bg-red-100 text-red-900 font-black" title="Persentase Alpha">%</th>`;
 
       dateList.forEach(d => {
+        const isFrozenDate = (d.dateISO <= getFrozenDate());
         d.sessions.forEach((sess, sIdx) => {
           const isLast = (sIdx === d.sessions.length - 1);
           const borderThick = isLast ? 'border-r-thick' : '';
@@ -2052,7 +2134,11 @@
               label = `<span class="text-rose-700 font-bold" title="Slot ini dipinjam Asrama (Libur di MDNU)">${label} (Asr)</span>`;
             }
           }
-          html += `<th class="col-sesi bg-indigo-50 text-indigo-950 ${borderThick}">${label}</th>`;
+          if (isFrozenDate) {
+            html += `<th class="col-sesi bg-indigo-50 text-indigo-950 ${borderThick}">${label}</th>`;
+          } else {
+            html += `<th onclick="openModalBulkSession('mdnu', '${d.dateISO}', '${sess}')" class="col-sesi bg-indigo-50 hover:bg-indigo-200/80 text-indigo-950 cursor-pointer transition select-none ${borderThick}" title="Klik untuk Input Massal 1 Sesi (${d.dateISO} • ${sess.toUpperCase()})"><span class="underline decoration-indigo-400/70 decoration-dotted underline-offset-2">${label}</span></th>`;
+          }
         });
       });
 
@@ -2126,6 +2212,11 @@
           ${sessionCells}
         </tr>`;
       });
+
+      if (list.length === 0) {
+        const totalColsMdn = 7 + dateList.reduce((acc, d) => acc + d.sessions.length, 0);
+        html += `<tr><td colspan="${totalColsMdn}" class="py-6 text-center text-slate-400 text-xs">Tidak ada santri yang cocok dengan pencarian/filter.</td></tr>`;
+      }
 
       html += `</tbody>`;
       table.innerHTML = html;
@@ -2294,6 +2385,297 @@
       }
 
       closeModalEditCell();
+    }
+
+    // ================= MODAL INPUT MASSAL 1 KOLOM / 1 SESI =================
+    let bulkSessionState = null;
+
+    function escapeAdminHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openModalBulkSession(category, dateISO, sessionKey) {
+      const frozenDate = getFrozenDate();
+      if (dateISO <= frozenDate) {
+        alert(`Tanggal ${dateISO} terkunci mutlak (<= ${frozenDate}). Tidak dapat diubah!`);
+        return;
+      }
+
+      const parts = dateISO.split('-');
+      const dayOfWeek = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getDay();
+      const filterKelas = (category === 'asrama')
+        ? (document.getElementById('selectKelasAsrama')?.value || 'all')
+        : (document.getElementById('selectKelasMDNU')?.value || 'all');
+
+      let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
+      if (filterKelas !== 'all') {
+        list = list.filter(s => matchSantriClass(s, filterKelas));
+      }
+
+      const students = [];
+      list.sort(compareSantri).forEach(s => {
+        const pin = String(s.pin).toUpperCase().trim();
+        const stAsr = String((statusSantriAsrama && statusSantriAsrama[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const stMdn = String((statusSantriMDNU && statusSantriMDNU[pin]) || '').toLowerCase().trim();
+        if (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong') return;
+
+        if (window.PPNURules && window.PPNURules.isSantriCutiOnDate &&
+            window.PPNURules.isSantriCutiOnDate(pin, category, dateISO, statusSantriAsrama, statusSantriMDNU, cutiSantri)) {
+          return;
+        }
+        if (window.PPNURules && window.PPNURules.getDispensasiOnDate &&
+            window.PPNURules.getDispensasiOnDate(pin, dateISO, dispensasiSantri)) {
+          return;
+        }
+
+        const cell = (category === 'asrama')
+          ? window.PPNURules.getAsramaCell({
+              pin, dateISO, dayOfWeek,
+              asramaMatrix: asramaMatrixData, mdnuMatrix: mdnuMatrixData,
+              manualCellOverrides, permissionDetailsMap, specialLiburAsrama,
+              settingMalamSabtuPerTanggal, holidaysData, statusSantriAsrama,
+              tglMulaiLajuSantri, tanggalMulaiSantri, cutiSantri, dispensasiSantri,
+            })
+          : window.PPNURules.getMDNUCell({
+              pin, dateISO, dayOfWeek,
+              mdnuMatrix: mdnuMatrixData, asramaMatrix: asramaMatrixData,
+              manualCellOverrides, permissionDetailsMap, settingMalamSabtuPerTanggal,
+              holidaysData, tanggalMulaiSantri, statusSantriMDNU, cutiSantri, dispensasiSantri,
+            });
+
+        const rawVal = cell[sessionKey] || '-';
+        if (category === 'asrama' && (rawVal === 'LAJU' || cell.isLaju)) return;
+        if (rawVal === 'BELUM' || rawVal === 'BELUM_MULAI' || rawVal === 'K' || rawVal === 'KKN') return;
+
+        const normStatus = ['H', 'I', 'A', 'T'].includes(rawVal) ? rawVal : '-';
+        const scanTime = cell[`${sessionKey}_time`] || '';
+        const permObj = permissionDetailsMap[`${pin}__${dateISO}__${sessionKey}__${category}`];
+        const izinNote = permObj ? (typeof permObj === 'object' ? (permObj.alasan || 'Izin Resmi') : String(permObj)) : '';
+
+        students.push({
+          pin,
+          nama: s.name || s.nama || pin,
+          status: normStatus,
+          initialStatus: normStatus,
+          scanTime,
+          izinNote,
+          dirty: false
+        });
+      });
+
+      bulkSessionState = { category, dateISO, sessionKey, filterKelas, students };
+      const kelasLabel = filterKelas === 'all' ? 'Semua Kelas' : `Kelas ${filterKelas}`;
+      document.getElementById('bulkModalSubtitle').textContent = `${category.toUpperCase()} • ${sessionKey.toUpperCase()} • ${dateISO} • ${kelasLabel}`;
+      const searchEl = document.getElementById('inputBulkSearch');
+      if (searchEl) searchEl.value = '';
+
+      renderBulkSessionRows();
+      const modal = document.getElementById('modalBulkSession');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeModalBulkSession() {
+      const modal = document.getElementById('modalBulkSession');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      bulkSessionState = null;
+    }
+
+    function setBulkStudentStatus(pin, newStatus) {
+      if (!bulkSessionState) return;
+      const item = bulkSessionState.students.find(s => s.pin === pin);
+      if (!item) return;
+      item.status = newStatus;
+      item.dirty = (item.status !== item.initialStatus);
+      renderBulkSessionRows();
+    }
+
+    function bulkFillEmpty(targetStatus) {
+      if (!bulkSessionState) return;
+      let changed = 0;
+      bulkSessionState.students.forEach(item => {
+        if (!item.status || item.status === '-') {
+          item.status = targetStatus;
+          item.dirty = true;
+          changed++;
+        }
+      });
+      if (changed === 0) {
+        alert('Tidak ada santri berstatus kosong (-) di daftar ini.');
+        return;
+      }
+      renderBulkSessionRows();
+    }
+
+    function renderBulkSessionRows() {
+      if (!bulkSessionState) return;
+      const container = document.getElementById('bulkSessionListContainer');
+      const summaryEl = document.getElementById('bulkModalSummary');
+      const q = (document.getElementById('inputBulkSearch')?.value || '').toLowerCase().trim();
+
+      const allStudents = bulkSessionState.students;
+      const counts = { H: 0, I: 0, A: 0, T: 0, '-': 0, dirty: 0 };
+      allStudents.forEach(s => {
+        counts[s.status] = (counts[s.status] || 0) + 1;
+        if (s.dirty) counts.dirty++;
+      });
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-emerald-700 font-bold">H:${counts.H}</span>
+            <span class="text-amber-700 font-bold">I:${counts.I}</span>
+            <span class="text-rose-700 font-bold">A:${counts.A}</span>
+            <span class="text-indigo-700 font-bold">T:${counts.T}</span>
+            <span class="text-slate-500">Kosong:${counts['-']}</span>
+          </div>
+          <span class="font-bold ${counts.dirty > 0 ? 'text-sky-700' : 'text-slate-400'}">Diubah: ${counts.dirty}</span>
+        `;
+      }
+
+      const filtered = q
+        ? allStudents.filter(s => s.nama.toLowerCase().includes(q) || s.pin.toLowerCase().includes(q))
+        : allStudents;
+
+      if (!container) return;
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Tidak ada santri yang cocok.</div>`;
+        return;
+      }
+
+      const statuses = [
+        { val: 'H', label: 'H', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+        { val: 'I', label: 'I', activeCls: 'bg-amber-500 text-white border-amber-500' },
+        { val: 'A', label: 'A', activeCls: 'bg-rose-600 text-white border-rose-600' },
+        { val: 'T', label: 'T', activeCls: 'bg-indigo-600 text-white border-indigo-600' },
+        { val: '-', label: '-', activeCls: 'bg-slate-700 text-white border-slate-700' },
+      ];
+
+      container.innerHTML = filtered.map(s => {
+        const metaLine = [
+          s.scanTime ? `<span class="text-emerald-700 font-mono">Tap ${escapeAdminHtml(s.scanTime)}</span>` : '',
+          s.izinNote ? `<span class="text-amber-700 truncate">Izin: ${escapeAdminHtml(s.izinNote)}</span>` : '',
+          s.dirty ? `<span class="text-sky-700 font-bold">• Diubah</span>` : ''
+        ].filter(Boolean).join(' &bull; ');
+
+        return `
+          <div class="p-2.5 rounded-2xl border ${s.dirty ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200 bg-white'} flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10.5px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">${s.pin}</span>
+                <span class="text-xs font-bold text-slate-900 truncate">${escapeAdminHtml(s.nama)}</span>
+              </div>
+              ${metaLine ? `<div class="text-[10px] mt-0.5 flex items-center gap-1 flex-wrap">${metaLine}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${statuses.map(st => {
+                const isAct = (s.status === st.val);
+                return `<button type="button" onclick="setBulkStudentStatus('${s.pin}', '${st.val}')" class="w-8 h-8 rounded-lg text-[11px] font-mono font-bold border transition ${isAct ? st.activeCls : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${st.label}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveBulkSession() {
+      if (!bulkSessionState) return;
+      const { category, dateISO, sessionKey, students } = bulkSessionState;
+      const frozenDate = getFrozenDate();
+      if (dateISO <= frozenDate) {
+        alert(`Tanggal ${dateISO} terkunci mutlak!`);
+        return;
+      }
+
+      const dirtyItems = students.filter(s => s.dirty);
+      if (dirtyItems.length === 0) {
+        closeModalBulkSession();
+        alert('Tidak ada perubahan untuk disimpan.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveBulkSession');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+      }
+
+      try {
+        const root = getDbRoot();
+        const matrixName = (category === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
+        const targetMatrix = (category === 'asrama') ? asramaMatrixData : mdnuMatrixData;
+        const updates = {};
+        updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
+
+        dirtyItems.forEach(item => {
+          const pin = item.pin;
+          const detailKey = `${pin}__${dateISO}__${sessionKey}__${category}`;
+
+          if (item.status === '-') {
+            updates[`${root}/${matrixName}/${pin}/${dateISO}/${sessionKey}`] = null;
+            updates[`${root}/${matrixName}/${pin}/${dateISO}/${sessionKey}_time`] = null;
+            updates[`${root}/manualCellOverrides/${detailKey}`] = null;
+            updates[`${root}/permissionDetailsMap/${detailKey}`] = null;
+            updates[`${root}/takzirDetailsMap/${detailKey}`] = null;
+
+            if (targetMatrix[pin]?.[dateISO]) {
+              delete targetMatrix[pin][dateISO][sessionKey];
+              delete targetMatrix[pin][dateISO][sessionKey + '_time'];
+            }
+            if (manualCellOverrides) delete manualCellOverrides[detailKey];
+            if (permissionDetailsMap) delete permissionDetailsMap[detailKey];
+            if (takzirDetailsMap) delete takzirDetailsMap[detailKey];
+          } else {
+            updates[`${root}/${matrixName}/${pin}/${dateISO}/${sessionKey}`] = item.status;
+            updates[`${root}/manualCellOverrides/${detailKey}`] = item.status;
+
+            if (!targetMatrix[pin]) targetMatrix[pin] = {};
+            if (!targetMatrix[pin][dateISO]) targetMatrix[pin][dateISO] = {};
+            targetMatrix[pin][dateISO][sessionKey] = item.status;
+            manualCellOverrides[detailKey] = item.status;
+
+            if (item.status !== 'H' && item.status !== 'T') {
+              updates[`${root}/${matrixName}/${pin}/${dateISO}/${sessionKey}_time`] = null;
+              delete targetMatrix[pin][dateISO][sessionKey + '_time'];
+            }
+          }
+        });
+
+        if (db) {
+          await db.ref().update(updates);
+        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          await firebase.database().ref().update(updates);
+        }
+
+        try {
+          localStorage.setItem(category === 'asrama' ? 'ppnu_cached_asramaMatrix' : 'ppnu_cached_mdnuMatrix', JSON.stringify(targetMatrix));
+          localStorage.setItem('ppnu_cached_manualCellOverrides', JSON.stringify(manualCellOverrides));
+        } catch (e) {}
+
+        closeModalBulkSession();
+        if (category === 'asrama') renderAsramaSpreadsheet();
+        else renderMDNUSpreadsheet();
+
+        alert(`Berhasil menyimpan ${dirtyItems.length} perubahan sesi!`);
+      } catch (err) {
+        alert('Gagal menyimpan perubahan sesi: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Perubahan Sesi';
+        }
+      }
     }
 
     function scrollTableTo(containerId, pos) {

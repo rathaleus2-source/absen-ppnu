@@ -194,10 +194,10 @@
   </div>
 
   <!-- ================= MODUL LOGIKA BISNIS ================= -->
-  <script src="js/config.js?v=2.1.4"></script>
-  <script src="js/session-rules.js?v=2.1.4"></script>
-  <script src="js/storage-adapter.js?v=2.1.4"></script>
-  <script src="js/santri-store.js?v=2.1.4"></script>
+  <script src="js/config.js?v=2.1.5"></script>
+  <script src="js/session-rules.js?v=2.1.5"></script>
+  <script src="js/storage-adapter.js?v=2.1.5"></script>
+  <script src="js/santri-store.js?v=2.1.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= APLIKASI UTAMA USTADZ ================= -->
@@ -222,6 +222,7 @@
     let cutiSantriMap = {};
     let dispensasiSantriMap = {};
     let permissionsMap = {};
+    let manualCellOverrides = {};
     let hasPrimaryUstadzPassword = false;
 
     const SESSION_META = {
@@ -461,6 +462,7 @@
       localAttendanceState = {};
       updateSaveButtonUI();
       evaluateActiveSession(PPNURules.getWIBTime());
+      renderClassPills();
       renderClassStudents();
       tampilkanToast(`Pindah ke sesi ${SESSION_META[sessKey].short}`);
     }
@@ -662,6 +664,32 @@
         permissionsMap = snap.val() || {};
         renderClassStudents();
       });
+
+      // Dengarkan manualCellOverrides untuk menandai kelas yang sudah diabsen
+      db.ref(`${root}/manualCellOverrides`).on('value', snap => {
+        manualCellOverrides = snap.val() || {};
+        renderClassPills();
+        renderClassStudents();
+      });
+    }
+
+    function isClassSubmittedForSession(cls) {
+      if (!rawSantriList.length || !currentDateISO || !currentSessionKey) return false;
+      const students = PPNUSantriStore.filterSantriByClass(
+        rawSantriList,
+        cls,
+        'mdnu',
+        statusAsramaMap,
+        statusMDNUMap,
+        currentDateISO,
+        cutiSantriMap,
+        dispensasiSantriMap
+      );
+      if (students.length === 0) return false;
+      return students.some(s => {
+        const key = `${s.pin}__${currentDateISO}__${currentSessionKey}__mdnu`;
+        return manualCellOverrides && manualCellOverrides[key] !== undefined && manualCellOverrides[key] !== null;
+      });
     }
 
     // Render Pills Pemilih Kelas
@@ -672,6 +700,7 @@
 
       classes.forEach(cls => {
         const isActive = (cls === currentClass);
+        const isSubmitted = isClassSubmittedForSession(cls);
         // Hitung santri aktif per kelas sesuai aturan pondok (Boyong/Cuti/Dispensasi tersaring)
         const count = PPNUSantriStore.filterSantriByClass(
           rawSantriList,
@@ -687,9 +716,13 @@
         const activeClass = isActive 
           ? 'bg-slate-900 text-white font-extrabold shadow-sm ring-1 ring-slate-800' 
           : 'bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50';
+        const submittedBadge = isSubmitted
+          ? `<span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[10px] font-black shrink-0" title="Kelas sudah disimpan pada sesi ini">✓</span>`
+          : '';
 
         html += `
           <button type="button" onclick="gantiKelas('${cls}')" class="touch-target px-3.5 py-1.5 rounded-xl text-xs transition active:scale-95 shrink-0 flex items-center gap-1.5 ${activeClass}">
+            ${submittedBadge}
             <span>Kelas ${cls}</span>
             <span class="text-[10px] font-mono ${isActive ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-500'} px-1.5 py-0.5 rounded-full">${count}</span>
           </button>
@@ -921,10 +954,21 @@
         // Eksekusi Atomic Update ke Firebase
         await db.ref().update(payload.updates);
 
+        // Sinkronkan override lokal langsung agar centang kelas langsung muncul
+        const ovrPrefix = `/${PPNUConfig.ROOT_PATH}/manualCellOverrides/`;
+        Object.keys(payload.updates || {}).forEach(fullPath => {
+          if (fullPath.startsWith(ovrPrefix)) {
+            const k = fullPath.slice(ovrPrefix.length);
+            if (payload.updates[fullPath] === null) delete manualCellOverrides[k];
+            else manualCellOverrides[k] = payload.updates[fullPath];
+          }
+        });
+
         hasUnsavedChanges = false;
         Object.keys(localAttendanceState).forEach(pin => {
           localAttendanceState[pin].byUstadz = false;
         });
+        renderClassPills();
 
         if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
 
