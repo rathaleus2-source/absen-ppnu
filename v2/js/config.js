@@ -19,8 +19,8 @@ const PPNUConfig = {
   // Simpul Dasar Database
   ROOT_PATH: 'absensi_ppnu',
 
-  // Gembok Data Historis Lampau (Juli - Oktober 2026 Terkunci Mutlak)
-  FROZEN_UNTIL_DATE: '2026-10-31',
+  // Gembok Data Historis Lampau (Semester 1: Juli - November 2026 Terkunci Mutlak)
+  FROZEN_UNTIL_DATE: '2026-11-30',
 
   // Daftar 5 Kelas Resmi MDNU PPNU
   OFFICIAL_CLASSES: ['2AA', '1WA', '2WA', '1UA', '2UA'],
@@ -29,7 +29,7 @@ const PPNUConfig = {
   DEFAULT_USTADZ_PIN: null,
 
   // Versi Sistem
-  VERSION: '2.0.0-rc1',
+  VERSION: '2.4.0',
 };
 
 // Ekspor Browser & Node.js

@@ -313,8 +313,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 text-xs">
           <div>
             <label for="selectKontrolPeriode" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Periode Hitung</label>
-            <select id="selectKontrolPeriode" onchange="renderKontrolList()" title="Pilih Periode Kontrol" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-              <option value="all" selected>⭐ Kumulatif Semester (Jul s.d Kini)</option>
+            <select id="selectKontrolPeriode" onchange="userSelectedKontrolPeriode = true; renderKontrolList()" title="Pilih Periode Kontrol" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="sem:sem1_2026" selected>⭐ Semester 1 (Jul–Nov 2026)</option>
             </select>
           </div>
           <div>
@@ -615,10 +615,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.2.2"></script>
-  <script src="js/session-rules.js?v=2.2.2"></script>
-  <script src="js/storage-adapter.js?v=2.2.2"></script>
-  <script src="js/santri-store.js?v=2.2.2"></script>
+  <script src="js/config.js?v=2.4.0"></script>
+  <script src="js/session-rules.js?v=2.4.0"></script>
+  <script src="js/storage-adapter.js?v=2.4.0"></script>
+  <script src="js/santri-store.js?v=2.4.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -649,6 +649,21 @@
     let kontrolAlphaNotes = {};
     let suratIzinMap = {};
     let takzirIzinMap = {};
+    let semesterConfig = null;
+    let semesterArchives = {};
+    let userSelectedKontrolPeriode = false;
+
+    function getNormalizedSemesterConfig() {
+      return (window.PPNUStorageAdapter && window.PPNUStorageAdapter.normalizeSemesterConfig)
+        ? window.PPNUStorageAdapter.normalizeSemesterConfig(semesterConfig)
+        : {
+            activeSemesterId: 'sem1_2026',
+            semesters: [
+              { id: 'sem1_2026', label: 'Semester 1 (2026/2027)', shortLabel: 'Semester 1', asramaStart: '2026-07-14', mdnuStart: '2026-07-18', endDate: '2026-11-30', status: 'closed' },
+              { id: 'sem2_2026', label: 'Semester 2 (2026/2027)', shortLabel: 'Semester 2', asramaStart: '2026-12-01', mdnuStart: '2026-12-01', endDate: '', status: 'upcoming' },
+            ],
+          };
+    }
 
     // State Portal Keamanan (Surat Izin, Kontrol >= 15%, Nakal, Takzir)
     let activeTab = 'izin'; // 'izin' | 'kontrol' | 'nakal' | 'takzir'
@@ -834,6 +849,10 @@
         if (cachedSuratIzin) suratIzinMap = JSON.parse(cachedSuratIzin);
         const cachedTakzirIzin = localStorage.getItem('ppnu_cached_takzirIzinList');
         if (cachedTakzirIzin) takzirIzinMap = JSON.parse(cachedTakzirIzin);
+        const cachedSemCfg = localStorage.getItem('ppnu_cached_semesterConfig');
+        if (cachedSemCfg) semesterConfig = JSON.parse(cachedSemCfg);
+        const cachedSemArc = localStorage.getItem('ppnu_cached_semesterArchives');
+        if (cachedSemArc) semesterArchives = JSON.parse(cachedSemArc);
         if (cachedSantri) {
           rawSantriList = JSON.parse(cachedSantri);
           statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -881,7 +900,21 @@
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
 
-        // Sinkronisasi Batas Gembok Klarifikasi Semester
+        // Sinkronisasi Batas Gembok Klarifikasi Semester & Periode Semester
+        db.ref(`${root}/semesterConfig`).on('value', snap => {
+          const val = snap.val();
+          if (val && typeof val === 'object') {
+            semesterConfig = val;
+            try { localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(semesterConfig)); } catch (e) {}
+            populateKontrolPeriodeOptions();
+            schedulePengurusRender();
+          }
+        });
+        db.ref(`${root}/semesterArchives`).on('value', snap => {
+          semesterArchives = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_semesterArchives', JSON.stringify(semesterArchives)); } catch (e) {}
+          schedulePengurusRender();
+        });
         db.ref(`${root}/frozenUntilDate`).on('value', snap => {
           const val = snap.exists() ? String(snap.val() || '').trim() : '';
           if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
@@ -1147,7 +1180,7 @@
       if (window.PPNUStorageAdapter && PPNUStorageAdapter.getFrozenUntilDate) {
         return PPNUStorageAdapter.getFrozenUntilDate();
       }
-      return '2026-10-31';
+      return '2026-11-30';
     }
 
     function isSantriExemptAsrama(pin, sObj) {
@@ -2583,74 +2616,62 @@
     function populateKontrolPeriodeOptions() {
       const sel = document.getElementById('selectKontrolPeriode');
       if (!sel) return;
-      const curVal = sel.value || 'all';
+      const cfg = getNormalizedSemesterConfig();
+      const activeSem = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.getActiveSemester)
+        ? window.PPNUStorageAdapter.getActiveSemester(cfg)
+        : cfg.semesters[0];
+      const defaultVal = `sem:${activeSem.id}`;
+      const curVal = userSelectedKontrolPeriode ? (sel.value || defaultVal) : defaultVal;
       const todayISO = (window.PPNURules && window.PPNURules.getWIBTime)
         ? window.PPNURules.getWIBTime().dateISO
         : new Date().toISOString().slice(0, 10);
-      const curYear = parseInt(todayISO.slice(0, 4), 10) || 2026;
-      const curMonth = parseInt(todayISO.slice(5, 7), 10) || 12;
 
-      const options = [
-        '<option value="all">⭐ Kumulatif Semester (Juli s.d Terbaru)</option>'
+      const items = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.buildPeriodDropdownOptions)
+        ? window.PPNUStorageAdapter.buildPeriodDropdownOptions({
+            config: cfg,
+            todayISO,
+            frozenUntilDate: getEffectiveFreezeDate(),
+            includeMonths: true,
+            includeCombined: true,
+          })
+        : [{ value: defaultVal, label: `⭐ ${activeSem.shortLabel || activeSem.label}` }, { value: 'all', label: '📊 Gabungan 1 Tahun (Sem 1 + Sem 2)' }];
+
+      // Letakkan opsi semester & gabungan di atas agar fokus kontrol pembinaan per semester
+      const prioritized = [
+        ...items.filter(i => i.group === 'semester'),
+        ...items.filter(i => i.group === 'combined'),
+        ...items.filter(i => i.group === 'active_month' || i.group === 'month'),
       ];
-      const months = [];
-      for (let y = 2026; y <= curYear; y++) {
-        const mStart = (y === 2026) ? 7 : 1;
-        const mEnd = (y === curYear) ? curMonth : 12;
-        for (let m = mStart; m <= mEnd; m++) {
-          months.push({ y, m, key: `${y}-${String(m).padStart(2, '0')}` });
-        }
-      }
-      months.reverse().forEach(item => {
-        const tag = (item.y === curYear && item.m === curMonth) ? ' (Berjalan)' : '';
-        options.push(`<option value="${item.key}">${BULAN_INDO_KONTROL[item.m]} ${item.y}${tag}</option>`);
-      });
-
-      sel.innerHTML = options.join('');
+      sel.innerHTML = prioritized.map(i => `<option value="${i.value}">${i.label}</option>`).join('');
       if (Array.from(sel.options).some(o => o.value === curVal)) {
         sel.value = curVal;
       } else {
-        sel.value = 'all';
+        sel.value = defaultVal;
       }
     }
 
     function getPeriodeLabelKontrol(periode) {
-      if (!periode || periode === 'all') return 'Kumulatif Semester (Juli s.d Terbaru)';
+      const cfg = getNormalizedSemesterConfig();
+      const todayISO = (window.PPNURules && window.PPNURules.getWIBTime)
+        ? window.PPNURules.getWIBTime().dateISO
+        : new Date().toISOString().slice(0, 10);
+      if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange) {
+        return window.PPNUStorageAdapter.resolvePeriodDateRange(periode || `sem:${cfg.activeSemesterId}`, 'asrama', cfg, todayISO, true).label;
+      }
+      if (!periode || periode === 'all') return 'Gabungan 1 Tahun (Sem 1 + Sem 2)';
       const [y, m] = periode.split('-').map(Number);
       return `${BULAN_INDO_KONTROL[m] || m} ${y || ''}`.trim();
     }
 
     function buildEvalDatesForPeriod(periode, category) {
+      const cfg = getNormalizedSemesterConfig();
       const todayISO = (window.PPNURules && window.PPNURules.getWIBTime)
         ? window.PPNURules.getWIBTime().dateISO
         : new Date().toISOString().slice(0, 10);
-      const minStart = (category === 'mdnu') ? '2026-07-18' : '2026-07-14';
-      let startISO = minStart;
-      let endISO = todayISO;
-
-      if (periode && periode !== 'all' && /^\d{4}-\d{2}$/.test(periode)) {
-        const [y, m] = periode.split('-').map(Number);
-        const lastDay = String(new Date(y, m, 0).getDate()).padStart(2, '0');
-        startISO = `${periode}-01`;
-        if (startISO < minStart) startISO = minStart;
-        endISO = `${periode}-${lastDay}`;
-        if (endISO > todayISO) endISO = todayISO;
+      if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.buildDateMetaForPeriod) {
+        return window.PPNUStorageAdapter.buildDateMetaForPeriod(periode, category, cfg, todayISO, true);
       }
-
-      if (!startISO || !endISO || startISO > endISO) return [];
-      const [sy, sm, sd] = startISO.split('-').map(Number);
-      const [ey, em, ed] = endISO.split('-').map(Number);
-      const cur = new Date(sy, sm - 1, sd);
-      const end = new Date(ey, em - 1, ed);
-      const out = [];
-      while (cur <= end) {
-        const yyyy = cur.getFullYear();
-        const mm = String(cur.getMonth() + 1).padStart(2, '0');
-        const dd = String(cur.getDate()).padStart(2, '0');
-        out.push({ dateISO: `${yyyy}-${mm}-${dd}`, dayOfWeek: cur.getDay() });
-        cur.setDate(cur.getDate() + 1);
-      }
-      return out;
+      return [];
     }
 
     function matchKontrolClass(s, filterKelas) {
@@ -2717,85 +2738,23 @@
       });
     }
 
+    function getKontrolNoteKey(periode) {
+      return (window.PPNUStorageAdapter && window.PPNUStorageAdapter.sanitizePeriodKey)
+        ? window.PPNUStorageAdapter.sanitizePeriodKey(periode || 'all')
+        : String(periode || 'all').replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+
     function computeKontrolDataset(periode, jalur) {
-      if (!rawSantriList || rawSantriList.length === 0) return [];
-      const asramaDates = buildEvalDatesForPeriod(periode, 'asrama');
-      const mdnuDates = buildEvalDatesForPeriod(periode, 'mdnu');
-      const notesPeriod = (kontrolAlphaNotes && kontrolAlphaNotes[periode || 'all']) || {};
+      const cfg = getNormalizedSemesterConfig();
+      const noteKey = getKontrolNoteKey(periode);
+      const notesPeriod = (kontrolAlphaNotes && (kontrolAlphaNotes[noteKey] || kontrolAlphaNotes[periode || 'all'])) || {};
       const out = [];
 
-      rawSantriList.forEach(s => {
-        const pin = String(s.pin || '').toUpperCase().trim();
-        if (!pin || pin === '-') return;
-        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
-        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
-        if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
-
-        const isLaju = (asrSt === 'laju' || asrSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
-        const hasMidLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
-        const isExemptAsrama = isLaju && !hasMidLaju;
-
-        let asrH = 0, asrI = 0, asrA = 0, asrT = 0;
-        if (!isExemptAsrama) {
-          asramaDates.forEach(d => {
-            const cell = PPNURules.getAsramaCell({
-              pin,
-              dateISO: d.dateISO,
-              dayOfWeek: d.dayOfWeek,
-              asramaMatrix: asramaMatrixData,
-              mdnuMatrix: mdnuMatrixData,
-              manualCellOverrides,
-              permissionDetailsMap: permissionsMap,
-              specialLiburAsrama,
-              settingMalamSabtuPerTanggal,
-              holidaysData,
-              statusSantriAsrama: statusAsramaMap,
-              tglMulaiLajuSantri,
-              tanggalMulaiSantri,
-              cutiSantri: cutiSantriMap,
-              dispensasiSantri: dispensasiSantriMap,
-            });
-            ['subuh', 'malam'].forEach(sesi => {
-              const v = cell[sesi];
-              if (v === 'H') asrH++;
-              else if (v === 'I') asrI++;
-              else if (v === 'A') asrA++;
-              else if (v === 'T') asrT++;
-            });
-          });
-        }
-        const asrTotalAlpha = asrA + asrT;
+      const pushKontrolEntry = ({ pin, nama, kelas, kamar, isExemptAsrama, asrH, asrI, asrTotalAlpha, mdnH, mdnI, mdnTotalAlpha }) => {
         const asrTotalJP = asrH + asrI + asrTotalAlpha;
         const asrTier = isExemptAsrama
           ? PPNUStorageAdapter.classifyAlphaTier(0, 0)
           : PPNUStorageAdapter.classifyAlphaTier(asrTotalAlpha, asrTotalJP);
-
-        let mdnH = 0, mdnI = 0, mdnA = 0, mdnT = 0;
-        mdnuDates.forEach(d => {
-          const cell = PPNURules.getMDNUCell({
-            pin,
-            dateISO: d.dateISO,
-            dayOfWeek: d.dayOfWeek,
-            mdnuMatrix: mdnuMatrixData,
-            asramaMatrix: asramaMatrixData,
-            manualCellOverrides,
-            permissionDetailsMap: permissionsMap,
-            settingMalamSabtuPerTanggal,
-            holidaysData,
-            tanggalMulaiSantri,
-            statusSantriMDNU: statusMDNUMap,
-            cutiSantri: cutiSantriMap,
-            dispensasiSantri: dispensasiSantriMap,
-          });
-          ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
-            const v = cell[sesi];
-            if (v === 'H') mdnH++;
-            else if (v === 'I') mdnI++;
-            else if (v === 'A') mdnA++;
-            else if (v === 'T') mdnT++;
-          });
-        });
-        const mdnTotalAlpha = mdnA + mdnT;
         const mdnTotalJP = mdnH + mdnI + mdnTotalAlpha;
         const mdnTier = PPNUStorageAdapter.classifyAlphaTier(mdnTotalAlpha, mdnTotalJP);
 
@@ -2830,13 +2789,11 @@
 
         const noteRec = notesPeriod[pin] || null;
         const tlStatus = (noteRec && noteRec.status) ? noteRec.status : 'belum';
-        const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : pin.substring(0, 3));
-
         out.push({
           pin,
-          nama: s.nama || s.name || pin,
+          nama: nama || pin,
           kelas: kelas || '-',
-          kamar: s.kamar || '-',
+          kamar: kamar || '-',
           isExemptAsrama,
           asrama: { hadir: asrH, izin: asrI, alpha: asrTotalAlpha, jp: asrTotalJP, ...asrTier },
           mdnu: { hadir: mdnH, izin: mdnI, alpha: mdnTotalAlpha, jp: mdnTotalJP, ...mdnTier },
@@ -2844,6 +2801,159 @@
           primaryTrack,
           noteRec,
           tlStatus,
+        });
+      };
+
+      // Mode 1: Semester tertutup yang memiliki snapshot arsip
+      if (String(periode || '').startsWith('sem:')) {
+        const semId = String(periode).slice(4).trim();
+        const semObj = cfg.semesters.find(s => s.id === semId);
+        const arc = semesterArchives && semesterArchives[semId];
+        if (semObj && semObj.status === 'closed' && arc && arc.students && Object.keys(arc.students).length > 0) {
+          Object.values(arc.students).forEach(st => {
+            const asr = st.asrama || {};
+            const mdn = st.mdnu || {};
+            const isExemptAsrama = Boolean(st.isLaju && !st.hasMidSemesterLaju);
+            pushKontrolEntry({
+              pin: st.pin,
+              nama: st.nama,
+              kelas: st.kelas,
+              kamar: st.kamar,
+              isExemptAsrama,
+              asrH: asr.hadir || 0,
+              asrI: asr.izin || 0,
+              asrTotalAlpha: (asr.alpha || 0) + (asr.takzir || 0),
+              mdnH: mdn.hadir || 0,
+              mdnI: mdn.izin || 0,
+              mdnTotalAlpha: (mdn.alpha || 0) + (mdn.takzir || 0),
+            });
+          });
+          out.sort((a, b) => {
+            if (Math.abs(b.primary.raw - a.primary.raw) > 1e-9) return b.primary.raw - a.primary.raw;
+            const maxAlphaB = Math.max(b.asrama.alpha, b.mdnu.alpha);
+            const maxAlphaA = Math.max(a.asrama.alpha, a.mdnu.alpha);
+            if (maxAlphaB !== maxAlphaA) return maxAlphaB - maxAlphaA;
+            return a.nama.localeCompare(b.nama);
+          });
+          return out;
+        }
+      }
+
+      if (!rawSantriList || rawSantriList.length === 0) return [];
+
+      const closedSemIds = (periode === 'all')
+        ? cfg.semesters.filter(s => s.status === 'closed' && semesterArchives && semesterArchives[s.id] && semesterArchives[s.id].students).map(s => s.id)
+        : [];
+      let asramaDates = [];
+      let mdnuDates = [];
+      if (periode === 'all' && closedSemIds.length > 0) {
+        const liveSems = cfg.semesters.filter(s => !closedSemIds.includes(s.id));
+        const liveCfg = { activeSemesterId: cfg.activeSemesterId, semesters: liveSems };
+        const todayISO = (window.PPNURules && window.PPNURules.getWIBTime) ? window.PPNURules.getWIBTime().dateISO : new Date().toISOString().slice(0, 10);
+        if (liveSems.length > 0 && window.PPNUStorageAdapter && window.PPNUStorageAdapter.buildDateMetaForPeriod) {
+          asramaDates = PPNUStorageAdapter.buildDateMetaForPeriod('all', 'asrama', liveCfg, todayISO, true);
+          mdnuDates = PPNUStorageAdapter.buildDateMetaForPeriod('all', 'mdnu', liveCfg, todayISO, true);
+        }
+      } else {
+        asramaDates = buildEvalDatesForPeriod(periode, 'asrama');
+        mdnuDates = buildEvalDatesForPeriod(periode, 'mdnu');
+      }
+
+      rawSantriList.forEach(s => {
+        const pin = String(s.pin || '').toUpperCase().trim();
+        if (!pin || pin === '-') return;
+        const asrSt = String((statusAsramaMap && statusAsramaMap[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
+        if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
+
+        const isLaju = (asrSt === 'laju' || asrSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
+        const hasMidLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
+        const skipLiveAsrama = isLaju && !hasMidLaju;
+
+        let asrH = 0, asrI = 0, asrA = 0, asrT = 0;
+        let mdnH = 0, mdnI = 0, mdnA = 0, mdnT = 0;
+        let wasMukimInClosed = false;
+
+        if (closedSemIds.length > 0) {
+          closedSemIds.forEach(sId => {
+            const snap = semesterArchives[sId] && semesterArchives[sId].students && semesterArchives[sId].students[pin];
+            if (snap) {
+              const a = snap.asrama || {};
+              const m = snap.mdnu || {};
+              asrH += a.hadir || 0; asrI += a.izin || 0; asrA += a.alpha || 0; asrT += a.takzir || 0;
+              mdnH += m.hadir || 0; mdnI += m.izin || 0; mdnA += m.alpha || 0; mdnT += m.takzir || 0;
+              if (!snap.isLaju || snap.hasMidSemesterLaju) wasMukimInClosed = true;
+            }
+          });
+        }
+
+        if (!skipLiveAsrama) {
+          asramaDates.forEach(d => {
+            const cell = PPNURules.getAsramaCell({
+              pin,
+              dateISO: d.dateISO,
+              dayOfWeek: d.dayOfWeek,
+              asramaMatrix: asramaMatrixData,
+              mdnuMatrix: mdnuMatrixData,
+              manualCellOverrides,
+              permissionDetailsMap: permissionsMap,
+              specialLiburAsrama,
+              settingMalamSabtuPerTanggal,
+              holidaysData,
+              statusSantriAsrama: statusAsramaMap,
+              tglMulaiLajuSantri,
+              tanggalMulaiSantri,
+              cutiSantri: cutiSantriMap,
+              dispensasiSantri: dispensasiSantriMap,
+            });
+            ['subuh', 'malam'].forEach(sesi => {
+              const v = cell[sesi];
+              if (v === 'H') asrH++;
+              else if (v === 'I') asrI++;
+              else if (v === 'A') asrA++;
+              else if (v === 'T') asrT++;
+            });
+          });
+        }
+
+        mdnuDates.forEach(d => {
+          const cell = PPNURules.getMDNUCell({
+            pin,
+            dateISO: d.dateISO,
+            dayOfWeek: d.dayOfWeek,
+            mdnuMatrix: mdnuMatrixData,
+            asramaMatrix: asramaMatrixData,
+            manualCellOverrides,
+            permissionDetailsMap: permissionsMap,
+            settingMalamSabtuPerTanggal,
+            holidaysData,
+            tanggalMulaiSantri,
+            statusSantriMDNU: statusMDNUMap,
+            cutiSantri: cutiSantriMap,
+            dispensasiSantri: dispensasiSantriMap,
+          });
+          ['sore', 'pel1', 'pel2', 'pel3'].forEach(sesi => {
+            const v = cell[sesi];
+            if (v === 'H') mdnH++;
+            else if (v === 'I') mdnI++;
+            else if (v === 'A') mdnA++;
+            else if (v === 'T') mdnT++;
+          });
+        });
+
+        const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : pin.substring(0, 3));
+        pushKontrolEntry({
+          pin,
+          nama: s.nama || s.name || pin,
+          kelas,
+          kamar: s.kamar || '-',
+          isExemptAsrama: skipLiveAsrama && !wasMukimInClosed,
+          asrH,
+          asrI,
+          asrTotalAlpha: asrA + asrT,
+          mdnH,
+          mdnI,
+          mdnTotalAlpha: mdnA + mdnT,
         });
       });
 
@@ -2872,7 +2982,9 @@
     }
 
     function updateKontrolBadgeCount() {
-      const items = computeKontrolDataset('all', 'both');
+      const cfg = getNormalizedSemesterConfig();
+      const periode = document.getElementById('selectKontrolPeriode')?.value || `sem:${cfg.activeSemesterId}`;
+      const items = computeKontrolDataset(periode, 'both');
       syncKontrolBadgeDom(items.length);
     }
 
@@ -3051,14 +3163,16 @@
     }
 
     function openModalTindakLanjut(pin) {
-      const periode = document.getElementById('selectKontrolPeriode')?.value || 'all';
+      const cfg = getNormalizedSemesterConfig();
+      const periode = document.getElementById('selectKontrolPeriode')?.value || `sem:${cfg.activeSemesterId}`;
+      const noteKey = getKontrolNoteKey(periode);
       const item = kontrolLastItems.find(x => x.pin === pin);
       const santri = item || rawSantriList.find(s => String(s.pin || '').toUpperCase().trim() === pin);
       const nama = item ? item.nama : ((santri && (santri.nama || santri.name)) || pin);
       const tierInfo = item ? `${item.primary.label} (${item.primary.percentLabel})` : 'Kontrol >= 15%';
-      const existing = (kontrolAlphaNotes && kontrolAlphaNotes[periode] && kontrolAlphaNotes[periode][pin]) || {};
+      const existing = (kontrolAlphaNotes && ((kontrolAlphaNotes[noteKey] && kontrolAlphaNotes[noteKey][pin]) || (kontrolAlphaNotes[periode] && kontrolAlphaNotes[periode][pin]))) || {};
 
-      tlTarget = { pin, periode, nama };
+      tlTarget = { pin, periode, noteKey, nama };
       document.getElementById('tlPin').innerText = pin;
       document.getElementById('tlNama').innerText = nama;
       document.getElementById('tlMeta').innerText = `${getPeriodeLabelKontrol(periode)} • ${tierInfo}`;
@@ -3080,7 +3194,7 @@
       const catatan = (document.getElementById('tlCatatan').value || '').trim();
       const petugas = (document.getElementById('tlPetugas').value || '').trim() || 'Pos Keamanan Pondok';
       const root = PPNUConfig.ROOT_PATH;
-      const { pin, periode } = tlTarget;
+      const { pin, noteKey } = tlTarget;
 
       const payload = (status === 'belum' && !catatan)
         ? null
@@ -3092,7 +3206,7 @@
           };
 
       const updates = {};
-      updates[`${root}/kontrolAlphaNotes/${periode}/${pin}`] = payload;
+      updates[`${root}/kontrolAlphaNotes/${noteKey}/${pin}`] = payload;
 
       const btn = document.getElementById('tlBtnSave');
       if (btn) {
@@ -3102,9 +3216,9 @@
 
       db.ref().update(updates)
         .then(() => {
-          if (!kontrolAlphaNotes[periode]) kontrolAlphaNotes[periode] = {};
-          if (payload === null) delete kontrolAlphaNotes[periode][pin];
-          else kontrolAlphaNotes[periode][pin] = payload;
+          if (!kontrolAlphaNotes[noteKey]) kontrolAlphaNotes[noteKey] = {};
+          if (payload === null) delete kontrolAlphaNotes[noteKey][pin];
+          else kontrolAlphaNotes[noteKey][pin] = payload;
           try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
           closeModalTindakLanjut();
           renderKontrolList();

@@ -6,7 +6,7 @@
 
 const PPNURules = {
   // Batas Penguncian Data Historis
-  FROZEN_UNTIL_DATE: '2026-10-31',
+  FROZEN_UNTIL_DATE: '2026-11-30',
 
   // Definisi Sesi Asrama
   ASRAMA_SESSIONS: {

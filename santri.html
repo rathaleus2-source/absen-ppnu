@@ -30,11 +30,11 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <!-- Modul Internal v2.0 -->
-  <script src="js/config.js?v=2.1.8"></script>
+  <script src="js/config.js?v=2.4.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.1.8"></script>
-  <script src="js/session-rules.js?v=2.1.8"></script>
-  <script src="js/storage-adapter.js?v=2.1.8"></script>
+  <script src="js/santri-store.js?v=2.4.0"></script>
+  <script src="js/session-rules.js?v=2.4.0"></script>
+  <script src="js/storage-adapter.js?v=2.4.0"></script>
 
   <style>
     :root {
@@ -378,7 +378,7 @@
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <div class="min-w-0">
             <label for="selectMonthAsrama" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">BULAN & TAHUN</label>
-            <select id="selectMonthAsrama" name="selectMonthAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Bulan & Tahun Asrama" aria-label="Pilih Bulan & Tahun Asrama" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+            <select id="selectMonthAsrama" name="selectMonthAsrama" onchange="userSelectedAsramaMonth = true; renderAsramaSpreadsheet()" title="Pilih Bulan & Tahun Asrama" aria-label="Pilih Bulan & Tahun Asrama" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
               <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
               <option value="2026-10">Oktober 2026</option>
@@ -435,7 +435,7 @@
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <div class="min-w-0">
             <label for="selectMonthMDNU" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">BULAN & TAHUN</label>
-            <select id="selectMonthMDNU" name="selectMonthMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Bulan & Tahun MDNU" aria-label="Pilih Bulan & Tahun MDNU" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-indigo-500 cursor-pointer">
+            <select id="selectMonthMDNU" name="selectMonthMDNU" onchange="userSelectedMDNUMonth = true; renderMDNUSpreadsheet()" title="Pilih Bulan & Tahun MDNU" aria-label="Pilih Bulan & Tahun MDNU" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-indigo-500 cursor-pointer">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
               <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
               <option value="2026-10">Oktober 2026</option>
@@ -501,28 +501,42 @@
       </div>
 
       <!-- CONTROL TOOLBAR KARTU SANTRI -->
-      <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
-        <div class="w-full sm:w-auto min-w-0 flex items-center gap-2">
-          <div class="w-full min-w-0">
-            <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">PILIH KELAS</label>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full" id="classTabsKartu">
-              <!-- Rendered by JS -->
+      <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div>
+            <span class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">PERIODE REKAP RAPOR</span>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full" id="periodTabsKartu">
+              <!-- Rendered by JS: Semester 1, Semester 2, Gabungan 1 Tahun -->
             </div>
+          </div>
+          <div id="labelPeriodKartuRange" class="text-[10.5px] font-mono font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-xl shrink-0">
+            Memuat periode...
           </div>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <div>
-            <label for="selectStatusKartu" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">STATUS KELAYAKAN</label>
-            <select id="selectStatusKartu" onchange="handleFilterStatusKartu()" class="min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
-              <option value="all" selected>Semua Status</option>
-              <option value="aman">✅ Aman (&lt; 15% Alpa)</option>
-              <option value="terancam">⚠️ Terancam (&ge; 15% Alpa)</option>
-            </select>
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="w-full sm:w-auto min-w-0 flex items-center gap-2">
+            <div class="w-full min-w-0">
+              <label class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">PILIH KELAS</label>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full" id="classTabsKartu">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
           </div>
-          <div class="text-right pl-3 border-l border-slate-200">
-            <span class="block text-[10px] font-black text-slate-500 uppercase tracking-wider">TOTAL</span>
-            <span id="labelTotalKartu" class="text-xs font-mono font-bold text-slate-700">0 Santri</span>
+
+          <div class="flex items-center gap-2.5">
+            <div>
+              <label for="selectStatusKartu" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">STATUS KELAYAKAN</label>
+              <select id="selectStatusKartu" onchange="handleFilterStatusKartu()" class="min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+                <option value="all" selected>Semua Status</option>
+                <option value="aman">✅ Aman (&lt; 15% Alpa)</option>
+                <option value="terancam">⚠️ Terancam (&ge; 15% Alpa)</option>
+              </select>
+            </div>
+            <div class="text-right pl-3 border-l border-slate-200">
+              <span class="block text-[10px] font-black text-slate-500 uppercase tracking-wider">TOTAL</span>
+              <span id="labelTotalKartu" class="text-xs font-mono font-bold text-slate-700">0 Santri</span>
+            </div>
           </div>
         </div>
       </div>
@@ -542,7 +556,10 @@
       <!-- HEADER MODAL -->
       <div class="bg-slate-900 text-white p-4 relative shrink-0">
         <button type="button" onclick="tutupModalDetail()" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs transition" title="Tutup Rincian">✕</button>
-        <span class="text-[10px] font-mono font-bold bg-emerald-600/30 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30" id="modalPin">-</span>
+        <div class="flex items-center gap-1.5 flex-wrap pr-8">
+          <span class="text-[10px] font-mono font-bold bg-emerald-600/30 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30" id="modalPin">-</span>
+          <span class="text-[10px] font-bold bg-slate-800 text-slate-200 px-2 py-0.5 rounded-full border border-slate-700" id="modalPeriodBadge">Semester 1</span>
+        </div>
         <h3 class="text-base font-extrabold mt-1 text-white truncate" id="modalNama">-</h3>
         <p class="text-xs text-slate-400 mt-0.5" id="modalKelasKependudukan">Santri Aktif</p>
       </div>
@@ -701,8 +718,31 @@
     let permissionDetailsMap = {};
     let specialLiburAsrama = {};
     let settingMalamSabtuPerTanggal = {};
+    let semesterConfig = null;
+    let semesterArchives = {};
+    let currentPeriodKartu = 'sem:sem1_2026';
+    let userSelectedAsramaMonth = false;
+    let userSelectedMDNUMonth = false;
 
     let searchQuery = '';
+
+    function getNormalizedSemesterConfig() {
+      return (window.PPNUStorageAdapter && window.PPNUStorageAdapter.normalizeSemesterConfig)
+        ? window.PPNUStorageAdapter.normalizeSemesterConfig(semesterConfig)
+        : {
+            activeSemesterId: 'sem1_2026',
+            semesters: [
+              { id: 'sem1_2026', label: 'Semester 1 (2026/2027)', shortLabel: 'Semester 1', asramaStart: '2026-07-14', mdnuStart: '2026-07-18', endDate: '2026-11-30', status: 'closed' },
+              { id: 'sem2_2026', label: 'Semester 2 (2026/2027)', shortLabel: 'Semester 2', asramaStart: '2026-12-01', mdnuStart: '2026-12-01', endDate: '', status: 'upcoming' },
+            ],
+          };
+    }
+
+    function getSantriTodayISO() {
+      return currentDateISO || ((window.PPNURules && window.PPNURules.getWIBTime)
+        ? window.PPNURules.getWIBTime().dateISO
+        : new Date().toISOString().slice(0, 10));
+    }
 
     // ================= INITIALIZATION =================
     document.addEventListener('DOMContentLoaded', () => {
@@ -772,10 +812,16 @@
         const cachedPerm = localStorage.getItem('ppnu_cached_permissionDetailsMap');
         const cachedSabtu = localStorage.getItem('ppnu_cached_settingMalamSabtu');
         const cachedLiburAsr = localStorage.getItem('ppnu_cached_specialLiburAsrama');
+        const cachedSemCfg = localStorage.getItem('ppnu_cached_semesterConfig');
+        const cachedSemArc = localStorage.getItem('ppnu_cached_semesterArchives');
         if (cachedOvr) manualCellOverrides = JSON.parse(cachedOvr);
         if (cachedPerm) permissionDetailsMap = JSON.parse(cachedPerm);
         if (cachedSabtu) settingMalamSabtuPerTanggal = JSON.parse(cachedSabtu);
         if (cachedLiburAsr) specialLiburAsrama = JSON.parse(cachedLiburAsr);
+        if (cachedSemCfg) semesterConfig = JSON.parse(cachedSemCfg);
+        if (cachedSemArc) semesterArchives = JSON.parse(cachedSemArc);
+        const cfg = getNormalizedSemesterConfig();
+        currentPeriodKartu = `sem:${cfg.activeSemesterId}`;
       } catch (e) {
         console.warn('Gagal membaca cache santri:', e);
       }
@@ -850,49 +896,63 @@
     }
 
     
-    // ================= OTOMATISASI GENERATOR PILIHAN BULAN (ANTI-HARDCODE) =================
+    function hasMatrixDataForMonth(matrix, ym) {
+      if (!matrix || !ym) return false;
+      const prefix = `${ym}-`;
+      for (const pin in matrix) {
+        const byDate = matrix[pin];
+        if (!byDate || typeof byDate !== 'object') continue;
+        for (const dt in byDate) {
+          if (dt.startsWith(prefix)) return true;
+        }
+      }
+      return false;
+    }
+
+    // ================= OTOMATISASI GENERATOR PILIHAN BULAN & SEMESTER =================
     function populateMonthDropdowns() {
       const selAsr = document.getElementById('selectMonthAsrama');
       const selMdn = document.getElementById('selectMonthMDNU');
       if (!selAsr && !selMdn) return;
 
-      const monthNames = [
-        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-      ];
+      const cfg = getNormalizedSemesterConfig();
+      const todayISO = getSantriTodayISO();
+      const activeMonthKey = todayISO.slice(0, 7);
+      const activeSem = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.getActiveSemester)
+        ? window.PPNUStorageAdapter.getActiveSemester(cfg)
+        : cfg.semesters[0];
+      const defaultSemVal = `sem:${activeSem.id}`;
 
-      const now = new Date();
-      const curYear = now.getFullYear();
-      const curMonth = now.getMonth() + 1;
+      const options = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.buildPeriodDropdownOptions)
+        ? window.PPNUStorageAdapter.buildPeriodDropdownOptions({
+            config: cfg,
+            todayISO,
+            includeMonths: true,
+            includeCombined: true,
+          })
+        : [{ value: defaultSemVal, label: `⭐ ${activeSem.shortLabel || activeSem.label}` }];
 
-      // Susun list bulan dinamis dari bulan sekarang mundur ke Juli 2026
-      const months = [];
-      for (let y = curYear; y >= 2026; y--) {
-        const mStart = (y === curYear) ? curMonth : 12;
-        const mEnd = (y === 2026) ? 7 : 1;
-        for (let m = mStart; m >= mEnd; m--) {
-          const key = `${y}-${String(m).padStart(2, '0')}`;
-          const label = `${monthNames[m - 1]} ${y}`;
-          months.push({ key, label, isLatest: (y === curYear && m === curMonth) });
-        }
-      }
+      const html = options.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
 
-      [selAsr, selMdn].forEach(sel => {
+      [
+        { sel: selAsr, manual: userSelectedAsramaMonth, matrix: asramaMatrixData },
+        { sel: selMdn, manual: userSelectedMDNUMonth, matrix: mdnuMatrixData },
+      ].forEach(({ sel, manual, matrix }) => {
         if (!sel) return;
         const prevVal = sel.value;
-        let html = '';
-        if (months.length > 0) {
-          html += `<option value="${months[0].key}">${months[0].label} (Aktif)</option>`;
-        }
-        html += `<option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>`;
-        for (let i = 1; i < months.length; i++) {
-          html += `<option value="${months[i].key}">${months[i].label}</option>`;
-        }
         sel.innerHTML = html;
-        if (prevVal && (prevVal === 'all' || months.some(m => m.key === prevVal))) {
+
+        if (manual && prevVal && options.some(o => o.value === prevVal)) {
           sel.value = prevVal;
-        } else if (months.length > 0) {
-          sel.value = months[0].key;
+          return;
+        }
+        const monthHasData = hasMatrixDataForMonth(matrix, activeMonthKey);
+        if (activeSem.status === 'closed' || !monthHasData) {
+          sel.value = defaultSemVal;
+        } else if (options.some(o => o.value === activeMonthKey)) {
+          sel.value = activeMonthKey;
+        } else {
+          sel.value = defaultSemVal;
         }
       });
     }
@@ -930,6 +990,7 @@
         if (currentSantriTab === 'asrama') renderAsramaSpreadsheet();
         else if (currentSantriTab === 'mdnu') renderMDNUSpreadsheet();
         else if (currentSantriTab === 'kartu') {
+          renderPeriodTabsKartu();
           renderClassTabsKartu();
           renderKartuSantri();
         }
@@ -953,9 +1014,26 @@
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
 
-        // Listen Holidays
+        // Listen Holidays, Semester Config & Archives
         db.ref(`${root}/holidays`).on('value', snap => {
           holidaysData = snap.val() || {};
+          scheduleSantriRender();
+        });
+        db.ref(`${root}/semesterConfig`).on('value', snap => {
+          const rawVal = snap.val();
+          if (rawVal && typeof rawVal === 'object') {
+            semesterConfig = rawVal;
+            try { localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(semesterConfig)); } catch (e) {}
+            const cfg = getNormalizedSemesterConfig();
+            const validPeriod = currentPeriodKartu === 'all' || (currentPeriodKartu.startsWith('sem:') && cfg.semesters.some(s => `sem:${s.id}` === currentPeriodKartu));
+            if (!validPeriod) currentPeriodKartu = `sem:${cfg.activeSemesterId}`;
+          }
+          populateMonthDropdowns();
+          scheduleSantriRender();
+        });
+        db.ref(`${root}/semesterArchives`).on('value', snap => {
+          semesterArchives = snap.val() || {};
+          try { localStorage.setItem('ppnu_cached_semesterArchives', JSON.stringify(semesterArchives)); } catch (e) {}
           scheduleSantriRender();
         });
 
@@ -994,11 +1072,13 @@
         db.ref(`${root}/asramaMatrix`).on('value', snap => {
           asramaMatrixData = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_asramaMatrix', JSON.stringify(asramaMatrixData)); } catch (e) {}
+          populateMonthDropdowns();
           scheduleSantriRender();
         });
         db.ref(`${root}/mdnuMatrix`).on('value', snap => {
           mdnuMatrixData = snap.val() || {};
           try { localStorage.setItem('ppnu_cached_mdnuMatrix', JSON.stringify(mdnuMatrixData)); } catch (e) {}
+          populateMonthDropdowns();
           scheduleSantriRender();
         });
 
@@ -1114,6 +1194,7 @@
         if (panelKrt) panelKrt.classList.remove('hidden');
         if (panelAsr) panelAsr.classList.add('hidden');
         if (panelMdn) panelMdn.classList.add('hidden');
+        renderPeriodTabsKartu();
         renderClassTabsKartu();
         renderKartuSantri();
       }
@@ -1126,12 +1207,99 @@
       else if (currentSantriTab === 'kartu') renderKartuSantri();
     }
 
+    function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibur = true) {
+      const cfg = getNormalizedSemesterConfig();
+      const todayISO = getSantriTodayISO();
+      const isSingleMonth = /^\d{4}-\d{2}$/.test(String(periodVal || ''));
+      const resolved = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+        ? window.PPNUStorageAdapter.resolvePeriodDateRange(periodVal, category, cfg, todayISO, !isSingleMonth)
+        : { mode: 'month', label: periodVal };
+      const rawDates = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.buildDateMetaForPeriod)
+        ? window.PPNUStorageAdapter.buildDateMetaForPeriod(periodVal, category, cfg, todayISO, !isSingleMonth)
+        : [];
+
+      const dateList = [];
+      const dayNames = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
+      rawDates.forEach(d => {
+        const isHoliday = holidaysData && holidaysData[d.dateISO];
+        let sessions = (category === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+        if (hideEmptyLibur) {
+          sessions = sessions.filter(sessKey => {
+            return activePins.some(pin => {
+              let cell;
+              if (category === 'asrama') {
+                cell = (window.PPNURules && window.PPNURules.getAsramaCell)
+                  ? window.PPNURules.getAsramaCell({
+                      pin,
+                      dateISO: d.dateISO,
+                      dayOfWeek: d.dayOfWeek,
+                      asramaMatrix: asramaMatrixData,
+                      mdnuMatrix: mdnuMatrixData,
+                      manualCellOverrides,
+                      permissionDetailsMap,
+                      specialLiburAsrama,
+                      settingMalamSabtuPerTanggal,
+                      holidaysData,
+                      statusSantriAsrama,
+                      tglMulaiLajuSantri,
+                      tanggalMulaiSantri,
+                      cutiSantri,
+                      dispensasiSantri,
+                    })
+                  : { subuh: '-', malam: '-' };
+              } else {
+                cell = (window.PPNURules && window.PPNURules.getMDNUCell)
+                  ? window.PPNURules.getMDNUCell({
+                      pin,
+                      dateISO: d.dateISO,
+                      dayOfWeek: d.dayOfWeek,
+                      mdnuMatrix: mdnuMatrixData,
+                      asramaMatrix: asramaMatrixData,
+                      manualCellOverrides,
+                      permissionDetailsMap,
+                      settingMalamSabtuPerTanggal,
+                      holidaysData,
+                      tanggalMulaiSantri,
+                      statusSantriMDNU,
+                      cutiSantri,
+                      dispensasiSantri,
+                    })
+                  : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
+              }
+              const v = cell[sessKey];
+              return v !== 'LIBUR' && v !== 'LAJU' && v !== 'BELUM';
+            });
+          });
+        }
+
+        if (sessions.length > 0) {
+          dateList.push({
+            day: d.day,
+            month: d.month,
+            dateISO: d.dateISO,
+            dayOfWeek: d.dayOfWeek,
+            dayName: dayNames[d.dayOfWeek],
+            isJumat: (d.dayOfWeek === 5),
+            isMinggu: (d.dayOfWeek === 0),
+            isHoliday: !!isHoliday,
+            holidayDesc: ((window.PPNURules && window.PPNURules.getHolidayDescription)
+              ? window.PPNURules.getHolidayDescription(holidaysData, d.dateISO) + (window.PPNURules.getHolidaySessionLabels(holidaysData, d.dateISO) ? ' (' + window.PPNURules.getHolidaySessionLabels(holidaysData, d.dateISO) + ')' : '')
+              : (typeof isHoliday === 'string' ? isHoliday : (isHoliday && isHoliday.desc ? isHoliday.desc : ''))),
+            sessions,
+            displayLabel: (resolved.mode === 'month') ? `${d.day}` : d.displayLabel,
+          });
+        }
+      });
+
+      return { label: resolved.label, mode: resolved.mode, dateList };
+    }
+
     // ================= TAB 1: SPREADSHEET ASRAMA RENDERER (AUTO-HIDE LIBUR) =================
     function renderAsramaSpreadsheet() {
       const table = document.getElementById('tableAsrama');
       if (!table) return;
 
-      const monthVal = document.getElementById('selectMonthAsrama').value; // '2026-10'
+      const monthVal = document.getElementById('selectMonthAsrama').value;
       const filterKelas = document.getElementById('selectKelasAsrama')?.value || 'all';
       const hideEmptyLibur = true; // REVISI SENIOR: AUTO HIDE LIBUR SELALU TRUE
 
@@ -1157,154 +1325,18 @@
       }
 
       const activePinsAsr = list.map(s => s.pin);
-
-      let namaBulanLabel = '';
-      const dateList = [];
-
-      if (monthVal === 'all') {
-        namaBulanLabel = 'KUMULATIF (JULI 2026 S.D TERBARU)';
-        const monthRanges = [];
-        const curY = new Date().getFullYear();
-        const curM = new Date().getMonth() + 1;
-        for (let y = 2026; y <= curY; y++) {
-          const mStart = (y === 2026) ? 7 : 1;
-          const mEnd = (y === curY) ? curM : 12;
-          for (let m = mStart; m <= mEnd; m++) {
-            const sDay = (y === 2026 && m === 7) ? 14 : 1;
-            const eDay = new Date(y, m, 0).getDate();
-            monthRanges.push({ year: y, month: m, startDay: sDay, endDay: eDay });
-          }
-        }
-
-        monthRanges.forEach(mr => {
-          for (let day = mr.startDay; day <= mr.endDay; day++) {
-            const dd = String(day).padStart(2, '0');
-            const mm = String(mr.month).padStart(2, '0');
-            const dateISO = `${mr.year}-${mm}-${dd}`;
-            const dt = new Date(mr.year, mr.month - 1, day);
-            const dayOfWeek = dt.getDay(); // 0 = Minggu, 5 = Jumat
-
-            const isJumat = (dayOfWeek === 5);
-            const isMinggu = (dayOfWeek === 0);
-            const isHoliday = holidaysData && holidaysData[dateISO];
-
-            let sessions = ['subuh', 'malam'];
-            if (hideEmptyLibur) {
-              sessions = sessions.filter(sessKey => {
-                return activePinsAsr.some(pin => {
-                  const cell = (window.PPNURules && window.PPNURules.getAsramaCell)
-                    ? window.PPNURules.getAsramaCell({
-                        pin,
-                        dateISO,
-                        dayOfWeek,
-                        asramaMatrix: asramaMatrixData,
-                        mdnuMatrix: mdnuMatrixData,
-                        manualCellOverrides,
-                        permissionDetailsMap,
-                        specialLiburAsrama,
-                        settingMalamSabtuPerTanggal,
-                        holidaysData,
-                        statusSantriAsrama,
-                        tglMulaiLajuSantri,
-                        tanggalMulaiSantri,
-                        cutiSantri,
-                        dispensasiSantri,
-                      })
-                    : { subuh: '-', malam: '-' };
-                  const v = cell[sessKey];
-                  return v !== 'LIBUR' && v !== 'LAJU' && v !== 'BELUM';
-                });
-              });
-            }
-
-            if (sessions.length > 0) {
-              dateList.push({
-                day,
-                month: mr.month,
-                dateISO,
-                dayOfWeek,
-                dayName: ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'][dayOfWeek],
-                isJumat,
-                isMinggu,
-                isHoliday: !!isHoliday,
-                holidayDesc: ((window.PPNURules && window.PPNURules.getHolidayDescription) ? window.PPNURules.getHolidayDescription(holidaysData, dateISO) + (window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) ? " (" + window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) + ")" : "") : (typeof isHoliday === "string" ? isHoliday : (isHoliday && isHoliday.desc ? isHoliday.desc : ""))),
-                sessions,
-                displayLabel: `${day}/${mm}`
-              });
-            }
-          }
-        });
-      } else {
-        const [yearStr, monthStr] = monthVal.split('-');
-        const year = parseInt(yearStr, 10);
-        const month = parseInt(monthStr, 10);
-        const totalDays = new Date(year, month, 0).getDate();
-        namaBulanLabel = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][month - 1] + ' ' + year;
-
-        const startDay = (monthVal === '2026-07') ? 14 : 1; // Asrama resmi mulai 14 Juli 2026
-        for (let day = startDay; day <= totalDays; day++) {
-          const dd = String(day).padStart(2, '0');
-          const dateISO = `${yearStr}-${monthStr}-${dd}`;
-          const dt = new Date(year, month - 1, day);
-          const dayOfWeek = dt.getDay(); // 0 = Minggu, 5 = Jumat
-
-          const isJumat = (dayOfWeek === 5);
-          const isMinggu = (dayOfWeek === 0);
-          const isHoliday = holidaysData && holidaysData[dateISO];
-
-          let sessions = ['subuh', 'malam'];
-          if (hideEmptyLibur) {
-            sessions = sessions.filter(sessKey => {
-              return activePinsAsr.some(pin => {
-                const cell = (window.PPNURules && window.PPNURules.getAsramaCell)
-                  ? window.PPNURules.getAsramaCell({
-                      pin,
-                      dateISO,
-                      dayOfWeek,
-                      asramaMatrix: asramaMatrixData,
-                      mdnuMatrix: mdnuMatrixData,
-                      manualCellOverrides,
-                      permissionDetailsMap,
-                      specialLiburAsrama,
-                      settingMalamSabtuPerTanggal,
-                      holidaysData,
-                      statusSantriAsrama,
-                      tglMulaiLajuSantri,
-                      tanggalMulaiSantri,
-                      cutiSantri,
-                      dispensasiSantri,
-                    })
-                  : { subuh: '-', malam: '-' };
-                const v = cell[sessKey];
-                return v !== 'LIBUR' && v !== 'LAJU' && v !== 'BELUM';
-              });
-            });
-          }
-
-          if (sessions.length > 0) {
-            dateList.push({
-              day,
-              month,
-              dateISO,
-              dayOfWeek,
-              dayName: ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'][dayOfWeek],
-              isJumat,
-              isMinggu,
-              isHoliday: !!isHoliday,
-              holidayDesc: ((window.PPNURules && window.PPNURules.getHolidayDescription) ? window.PPNURules.getHolidayDescription(holidaysData, dateISO) + (window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) ? " (" + window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) + ")" : "") : (typeof isHoliday === "string" ? isHoliday : (isHoliday && isHoliday.desc ? isHoliday.desc : ""))),
-              sessions,
-              displayLabel: `${day}`
-            });
-          }
-        }
-      }
+      const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur);
 
       // Update Banner Asrama
       const bTitle = document.getElementById('bannerAsramaTitle');
       const bSub = document.getElementById('bannerAsramaSub');
       const labelKelasAsr = (filterKelas && filterKelas !== 'all') ? ` (${filterKelas})` : '';
       if (bTitle) bTitle.textContent = `REKAPITULASI ASRAMA PUTRA${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
-      if (bSub) bSub.textContent = `${dateList.length} Tanggal Aktif (${dateList[0] ? dateList[0].dateISO : ''} s.d ${dateList[dateList.length - 1] ? dateList[dateList.length - 1].dateISO : ''})`;
+      if (bSub) {
+        bSub.textContent = dateList.length > 0
+          ? `${dateList.length} Tanggal Aktif (${dateList[0].dateISO} s.d ${dateList[dateList.length - 1].dateISO})`
+          : 'Belum ada data sesi pada periode ini';
+      }
 
       // BUILD TABLE HEADER
       let html = `<thead class="sticky-header">
@@ -1469,146 +1501,18 @@
       }
 
       const activePinsMDN = list.map(s => s.pin);
-
-      let namaBulanLabel = '';
-      const dateList = [];
-
-      if (monthVal === 'all') {
-        namaBulanLabel = 'KUMULATIF (JULI 2026 S.D TERBARU)';
-        const monthRanges = [];
-        const curY_mdn = new Date().getFullYear();
-        const curM_mdn = new Date().getMonth() + 1;
-        for (let y = 2026; y <= curY_mdn; y++) {
-          const mStart = (y === 2026) ? 7 : 1;
-          const mEnd = (y === curY_mdn) ? curM_mdn : 12;
-          for (let m = mStart; m <= mEnd; m++) {
-            const sDay = (y === 2026 && m === 7) ? 18 : 1; // MDNU resmi mulai 18 Juli 2026
-            const eDay = new Date(y, m, 0).getDate();
-            monthRanges.push({ year: y, month: m, startDay: sDay, endDay: eDay });
-          }
-        }
-
-        monthRanges.forEach(mr => {
-          for (let day = mr.startDay; day <= mr.endDay; day++) {
-            const dd = String(day).padStart(2, '0');
-            const mm = String(mr.month).padStart(2, '0');
-            const dateISO = `${mr.year}-${mm}-${dd}`;
-            const dt = new Date(mr.year, mr.month - 1, day);
-            const dayOfWeek = dt.getDay(); // 0 = Minggu, 5 = Jumat
-
-            const isJumat = (dayOfWeek === 5);
-            const isHoliday = holidaysData && holidaysData[dateISO];
-
-            let sessions = ['sore', 'pel1', 'pel2', 'pel3'];
-            if (hideEmptyLibur) {
-              sessions = sessions.filter(sessKey => {
-                return activePinsMDN.some(pin => {
-                  const cell = (window.PPNURules && window.PPNURules.getMDNUCell)
-                    ? window.PPNURules.getMDNUCell({
-                        pin,
-                        dateISO,
-                        dayOfWeek,
-                        mdnuMatrix: mdnuMatrixData,
-                        asramaMatrix: asramaMatrixData,
-                        manualCellOverrides,
-                        permissionDetailsMap,
-                        settingMalamSabtuPerTanggal,
-                        holidaysData,
-                        tanggalMulaiSantri,
-                        statusSantriMDNU,
-                        cutiSantri,
-                        dispensasiSantri,
-                      })
-                    : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
-                  const v = cell[sessKey];
-                  return v !== 'LIBUR' && v !== 'LAJU' && v !== 'BELUM';
-                });
-              });
-            }
-
-            if (sessions.length > 0) {
-              dateList.push({
-                day,
-                month: mr.month,
-                dateISO,
-                dayOfWeek,
-                dayName: ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'][dayOfWeek],
-                isJumat,
-                isHoliday: !!isHoliday,
-                holidayDesc: ((window.PPNURules && window.PPNURules.getHolidayDescription) ? window.PPNURules.getHolidayDescription(holidaysData, dateISO) + (window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) ? " (" + window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) + ")" : "") : (typeof isHoliday === "string" ? isHoliday : (isHoliday && isHoliday.desc ? isHoliday.desc : ""))),
-                sessions,
-                displayLabel: `${day}/${mm}`
-              });
-            }
-          }
-        });
-      } else {
-        const [yearStr, monthStr] = monthVal.split('-');
-        const year = parseInt(yearStr, 10);
-        const month = parseInt(monthStr, 10);
-        const totalDays = new Date(year, month, 0).getDate();
-        namaBulanLabel = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][month - 1] + ' ' + year;
-
-        const startDay = (monthVal === '2026-07') ? 18 : 1; // MDNU resmi mulai 18 Juli 2026
-        for (let day = startDay; day <= totalDays; day++) {
-          const dd = String(day).padStart(2, '0');
-          const dateISO = `${yearStr}-${monthStr}-${dd}`;
-          const dt = new Date(year, month - 1, day);
-          const dayOfWeek = dt.getDay(); // 0 = Minggu, 5 = Jumat
-
-          const isJumat = (dayOfWeek === 5);
-          const isHoliday = holidaysData && holidaysData[dateISO];
-
-          let sessions = ['sore', 'pel1', 'pel2', 'pel3'];
-          if (hideEmptyLibur) {
-            sessions = sessions.filter(sessKey => {
-              return activePinsMDN.some(pin => {
-                const cell = (window.PPNURules && window.PPNURules.getMDNUCell)
-                  ? window.PPNURules.getMDNUCell({
-                      pin,
-                      dateISO,
-                      dayOfWeek,
-                      mdnuMatrix: mdnuMatrixData,
-                      asramaMatrix: asramaMatrixData,
-                      manualCellOverrides,
-                      permissionDetailsMap,
-                      settingMalamSabtuPerTanggal,
-                      holidaysData,
-                      tanggalMulaiSantri,
-                      statusSantriMDNU,
-                      cutiSantri,
-                      dispensasiSantri,
-                    })
-                  : { sore: '-', pel1: '-', pel2: '-', pel3: '-' };
-                const v = cell[sessKey];
-                return v !== 'LIBUR' && v !== 'LAJU' && v !== 'BELUM';
-              });
-            });
-          }
-
-          if (sessions.length > 0) {
-            dateList.push({
-              day,
-              month,
-              dateISO,
-              dayOfWeek,
-              dayName: ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'][dayOfWeek],
-              isJumat,
-              isHoliday: !!isHoliday,
-              holidayDesc: ((window.PPNURules && window.PPNURules.getHolidayDescription) ? window.PPNURules.getHolidayDescription(holidaysData, dateISO) + (window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) ? " (" + window.PPNURules.getHolidaySessionLabels(holidaysData, dateISO) + ")" : "") : (typeof isHoliday === "string" ? isHoliday : (isHoliday && isHoliday.desc ? isHoliday.desc : ""))),
-              sessions,
-              displayLabel: `${day}`
-            });
-          }
-        }
-      }
+      const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur);
 
       // Update Banner MDNU
       const bTitle = document.getElementById('bannerMDNUTitle');
       const bSub = document.getElementById('bannerMDNUSub');
       const kelasLabel = (filterKelas === 'all') ? 'SEMUA KELAS' : `KELAS ${filterKelas}`;
-      if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU PUTRA - ${kelasLabel}`;
-      if (bSub) bSub.textContent = `${dateList.length} Tanggal Aktif (${dateList[0] ? dateList[0].dateISO : ''} s.d ${dateList[dateList.length - 1] ? dateList[dateList.length - 1].dateISO : ''})`;
+      if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU PUTRA - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
+      if (bSub) {
+        bSub.textContent = dateList.length > 0
+          ? `${dateList.length} Tanggal Aktif (${dateList[0].dateISO} s.d ${dateList[dateList.length - 1].dateISO})`
+          : 'Belum ada data sesi pada periode ini';
+      }
 
       // BUILD TABLE HEADER MDNU PERSIS WEB UTAMA
       let html = `<thead class="sticky-header">
@@ -1808,15 +1712,101 @@
     }
 
     // ================= TAB 3: KARTU SANTRI ENGINE & DUAL-TRACK EVALUASI =================
+    function getClosedSnapshotForPeriod(periodVal) {
+      const val = String(periodVal || currentPeriodKartu || '').trim();
+      if (!val.startsWith('sem:')) return null;
+      const semId = val.slice(4).trim();
+      const cfg = getNormalizedSemesterConfig();
+      const semObj = cfg.semesters.find(s => s.id === semId);
+      const arc = semesterArchives && semesterArchives[semId];
+      if (semObj && semObj.status === 'closed' && arc && arc.students && Object.keys(arc.students).length > 0) {
+        return arc;
+      }
+      return null;
+    }
+
+    function buildKartuMasterList(periodVal) {
+      const arc = getClosedSnapshotForPeriod(periodVal || currentPeriodKartu);
+      if (arc && arc.students) {
+        return Object.values(arc.students)
+          .map(st => ({
+            pin: st.pin,
+            nama: st.nama || st.pin,
+            name: st.nama || st.pin,
+            kelas: st.kelas || '-',
+            kamar: st.kamar || '-',
+            status: st.statusAsrama || 'mukim',
+            statusMDNU: st.statusMDNU || 'mukim',
+            isLaju: Boolean(st.isLaju),
+            isKantin: Boolean(st.isKantin),
+            hasMidSemesterLaju: Boolean(st.hasMidSemesterLaju),
+          }))
+          .sort(compareSantri);
+      }
+      return getSantriMasterList()
+        .filter(s => s && s.pin && s.pin !== '-')
+        .filter(s => {
+          const stA = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
+          const stM = (statusSantriMDNU && statusSantriMDNU[s.pin]) || s.status;
+          return stA !== 'boyong' && stM !== 'boyong';
+        });
+    }
+
+    function renderPeriodTabsKartu() {
+      const container = document.getElementById('periodTabsKartu');
+      const rangeBadge = document.getElementById('labelPeriodKartuRange');
+      if (!container) return;
+
+      const cfg = getNormalizedSemesterConfig();
+      if (!currentPeriodKartu) currentPeriodKartu = `sem:${cfg.activeSemesterId}`;
+
+      const items = cfg.semesters.map(sem => {
+        const val = `sem:${sem.id}`;
+        let icon = '📘';
+        if (sem.status === 'closed') icon = '📦';
+        else if (sem.id === cfg.activeSemesterId) icon = '🟢';
+        else if (sem.status === 'upcoming') icon = '🗓️';
+        return { value: val, label: `${icon} ${sem.shortLabel || sem.label}`, sem };
+      });
+      items.push({ value: 'all', label: '📊 Gabungan 1 Tahun', sem: null });
+
+      container.innerHTML = items.map(it => {
+        const isActive = (it.value === currentPeriodKartu);
+        const cls = isActive
+          ? 'bg-emerald-700 text-white font-extrabold shadow-xs'
+          : 'bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50';
+        return `<button type="button" onclick="gantiPeriodKartu('${it.value}')" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs transition active:scale-95 shrink-0 flex items-center gap-1.5 ${cls}">${it.label}</button>`;
+      }).join('');
+
+      if (rangeBadge) {
+        const resolved = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+          ? window.PPNUStorageAdapter.resolvePeriodDateRange(currentPeriodKartu, 'asrama', cfg, getSantriTodayISO(), true)
+          : { mode: 'semester', label: currentPeriodKartu };
+        const arc = getClosedSnapshotForPeriod(currentPeriodKartu);
+        if (arc) {
+          rangeBadge.textContent = `📦 Arsip Final (${arc.asramaStart} s.d. ${arc.endDate})`;
+        } else if (resolved.mode === 'combined') {
+          rangeBadge.textContent = '📊 Gabungan Sem 1 + Sem 2';
+        } else if (resolved.semester && resolved.semester.status === 'upcoming' && !hasMatrixDataForMonth(asramaMatrixData, (resolved.semester.asramaStart || '').slice(0, 7))) {
+          rangeBadge.textContent = '🗓️ Persiapan Semester 2 (Mulai 0%)';
+        } else {
+          rangeBadge.textContent = `${resolved.minStartISO || '-'} s.d. ${resolved.maxEndISO || '-'}`;
+        }
+      }
+    }
+
+    function gantiPeriodKartu(periodVal) {
+      currentPeriodKartu = periodVal || 'all';
+      renderPeriodTabsKartu();
+      renderClassTabsKartu();
+      renderKartuSantri();
+    }
+
     function renderClassTabsKartu() {
       const container = document.getElementById('classTabsKartu');
       if (!container) return;
       const classes = ['all', '1UA', '2UA', '1WA', '2WA', '2AA'];
-      const master = getSantriMasterList().filter(s => {
-        if (!s || !s.pin || s.pin === '-') return false;
-        const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-        return st !== 'boyong';
-      });
+      const master = buildKartuMasterList(currentPeriodKartu);
       
       let html = '';
       classes.forEach(cls => {
@@ -1878,14 +1868,39 @@
       return result;
     }
 
-    // Helper Hitung Dual-Track (MDNU & Asrama) per Santri via Mesin Aturan Tunggal PPNURules
-    function hitungRekapSantri(pin, isLaju, dateMetaCache = null) {
-      const cleanPin = String(pin || '').toUpperCase().trim();
-      const mdnuDates = (dateMetaCache && dateMetaCache.mdnuDates) || buildCumulativeDateMeta('2026-07-18');
-      const asramaDates = (dateMetaCache && dateMetaCache.asramaDates) || buildCumulativeDateMeta('2026-07-14');
-      const hasMidSemesterLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[cleanPin]);
+    function buildDateMetaCacheForPeriod(periodVal) {
+      const cfg = getNormalizedSemesterConfig();
+      const todayISO = getSantriTodayISO();
+      const val = String(periodVal || currentPeriodKartu || `sem:${cfg.activeSemesterId}`).trim();
+      const closedSemIds = cfg.semesters
+        .filter(s => s.status === 'closed' && semesterArchives && semesterArchives[s.id] && semesterArchives[s.id].students)
+        .map(s => s.id);
 
-      // 1. Rekap MDNU (Sore & Pel 1-3)
+      const getDates = (p, cat) => (window.PPNUStorageAdapter && window.PPNUStorageAdapter.buildDateMetaForPeriod)
+        ? window.PPNUStorageAdapter.buildDateMetaForPeriod(p, cat, cfg, todayISO, true)
+        : buildCumulativeDateMeta(cat === 'mdnu' ? '2026-07-18' : '2026-07-14');
+
+      if (val === 'all' && closedSemIds.length > 0) {
+        const liveSems = cfg.semesters.filter(s => !closedSemIds.includes(s.id));
+        const liveCfg = { activeSemesterId: cfg.activeSemesterId, semesters: liveSems };
+        const liveMdnuDates = liveSems.length > 0
+          ? PPNUStorageAdapter.buildDateMetaForPeriod('all', 'mdnu', liveCfg, todayISO, true)
+          : [];
+        const liveAsramaDates = liveSems.length > 0
+          ? PPNUStorageAdapter.buildDateMetaForPeriod('all', 'asrama', liveCfg, todayISO, true)
+          : [];
+        return { periodVal: val, closedSemIds, liveMdnuDates, liveAsramaDates, mdnuDates: [], asramaDates: [] };
+      }
+
+      return {
+        periodVal: val,
+        closedSemIds: [],
+        mdnuDates: getDates(val, 'mdnu'),
+        asramaDates: getDates(val, 'asrama'),
+      };
+    }
+
+    function evalLiveCounts(cleanPin, mdnuDates, asramaDates, skipAsrama) {
       let mdnuH = 0, mdnuI = 0, mdnuA = 0, mdnuT = 0;
       mdnuDates.forEach(d => {
         const cell = (window.PPNURules && window.PPNURules.getMDNUCell)
@@ -1913,13 +1928,9 @@
           else if (v === 'T') mdnuT++;
         });
       });
-      const mdnuDisc = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.calculateDisciplineStatus)
-        ? window.PPNUStorageAdapter.calculateDisciplineStatus(mdnuH, mdnuI, mdnuA + mdnuT)
-        : calculateDisciplineFallback(mdnuH, mdnuI, mdnuA + mdnuT);
 
-      // 2. Rekap Asrama (Subuh & Malam)
       let asramaH = 0, asramaI = 0, asramaA = 0, asramaT = 0;
-      if (!isLaju || hasMidSemesterLaju) {
+      if (!skipAsrama) {
         asramaDates.forEach(d => {
           const cell = (window.PPNURules && window.PPNURules.getAsramaCell)
             ? window.PPNURules.getAsramaCell({
@@ -1949,23 +1960,88 @@
           });
         });
       }
+      return { mdnuH, mdnuI, mdnuA, mdnuT, asramaH, asramaI, asramaA, asramaT };
+    }
 
-      const asramaCalc = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.calculateDisciplineStatus)
-        ? window.PPNUStorageAdapter.calculateDisciplineStatus(asramaH, asramaI, asramaA + asramaT)
-        : calculateDisciplineFallback(asramaH, asramaI, asramaA + asramaT);
+    // Helper Hitung Dual-Track (MDNU & Asrama) per Santri via Mesin Aturan Tunggal PPNURules + Snapshot Arsip
+    function hitungRekapSantri(pin, isLaju, dateMetaCache = null, periodVal = null) {
+      const cleanPin = String(pin || '').toUpperCase().trim();
+      const targetPeriod = String(periodVal || (dateMetaCache && dateMetaCache.periodVal) || currentPeriodKartu || 'sem:sem1_2026').trim();
+      const calcDisc = (h, i, a) => (window.PPNUStorageAdapter && window.PPNUStorageAdapter.calculateDisciplineStatus)
+        ? window.PPNUStorageAdapter.calculateDisciplineStatus(h, i, a)
+        : calculateDisciplineFallback(h, i, a);
 
+      // 1. Jika periode adalah semester tertutup dengan snapshot arsip -> pakai angka beku snapshot
+      const closedArc = getClosedSnapshotForPeriod(targetPeriod);
+      if (closedArc && closedArc.students && closedArc.students[cleanPin]) {
+        const snap = closedArc.students[cleanPin];
+        const m = snap.mdnu || { hadir: 0, izin: 0, alpha: 0, takzir: 0 };
+        const a = snap.asrama || { hadir: 0, izin: 0, alpha: 0, takzir: 0 };
+        const mdnuDisc = calcDisc(m.hadir || 0, m.izin || 0, (m.alpha || 0) + (m.takzir || 0));
+        const asramaCalc = calcDisc(a.hadir || 0, a.izin || 0, (a.alpha || 0) + (a.takzir || 0));
+        const isExemptFull = Boolean(snap.isLaju && !snap.hasMidSemesterLaju);
+        const asramaDisc = isExemptFull
+          ? { ...asramaCalc, isSafe: true, neededSessions: 0, isExempt: true }
+          : { ...asramaCalc, isExempt: Boolean(snap.isLaju) };
+        return {
+          mdnu: { hadir: m.hadir || 0, izin: m.izin || 0, alpha: m.alpha || 0, takzir: m.takzir || 0, ...mdnuDisc },
+          asrama: { hadir: a.hadir || 0, izin: a.izin || 0, alpha: a.alpha || 0, takzir: a.takzir || 0, ...asramaDisc },
+          isNaikKelasAman: mdnuDisc.isSafe && asramaDisc.isSafe,
+          isSnapshot: true,
+        };
+      }
+
+      const cache = dateMetaCache || buildDateMetaCacheForPeriod(targetPeriod);
+      const hasMidSemesterLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[cleanPin]);
+
+      // 2. Mode Gabungan 1 Tahun ('all'): Snapshot semester tertutup + evaluasi live semester berjalan
+      if (targetPeriod === 'all' && cache.closedSemIds && cache.closedSemIds.length > 0) {
+        let mdnuH = 0, mdnuI = 0, mdnuA = 0, mdnuT = 0;
+        let asramaH = 0, asramaI = 0, asramaA = 0, asramaT = 0;
+        let wasMukimInClosed = false;
+
+        cache.closedSemIds.forEach(sId => {
+          const arc = semesterArchives && semesterArchives[sId];
+          const snap = arc && arc.students && arc.students[cleanPin];
+          if (snap) {
+            const m = snap.mdnu || {};
+            const a = snap.asrama || {};
+            mdnuH += m.hadir || 0; mdnuI += m.izin || 0; mdnuA += m.alpha || 0; mdnuT += m.takzir || 0;
+            asramaH += a.hadir || 0; asramaI += a.izin || 0; asramaA += a.alpha || 0; asramaT += a.takzir || 0;
+            if (!snap.isLaju || snap.hasMidSemesterLaju) wasMukimInClosed = true;
+          }
+        });
+
+        const live = evalLiveCounts(cleanPin, cache.liveMdnuDates || [], cache.liveAsramaDates || [], isLaju && !hasMidSemesterLaju);
+        mdnuH += live.mdnuH; mdnuI += live.mdnuI; mdnuA += live.mdnuA; mdnuT += live.mdnuT;
+        asramaH += live.asramaH; asramaI += live.asramaI; asramaA += live.asramaA; asramaT += live.asramaT;
+
+        const mdnuDisc = calcDisc(mdnuH, mdnuI, mdnuA + mdnuT);
+        const asramaCalc = calcDisc(asramaH, asramaI, asramaA + asramaT);
+        const isExemptFull = isLaju && !hasMidSemesterLaju && !wasMukimInClosed;
+        const asramaDisc = isExemptFull
+          ? { ...asramaCalc, isSafe: true, neededSessions: 0, isExempt: true }
+          : { ...asramaCalc, isExempt: isLaju && !wasMukimInClosed };
+        return {
+          mdnu: { hadir: mdnuH, izin: mdnuI, alpha: mdnuA, takzir: mdnuT, ...mdnuDisc },
+          asrama: { hadir: asramaH, izin: asramaI, alpha: asramaA, takzir: asramaT, ...asramaDisc },
+          isNaikKelasAman: mdnuDisc.isSafe && asramaDisc.isSafe,
+        };
+      }
+
+      // 3. Evaluasi live murni untuk semester aktif / periode terpilih
+      const live = evalLiveCounts(cleanPin, cache.mdnuDates || [], cache.asramaDates || [], isLaju && !hasMidSemesterLaju);
+      const mdnuDisc = calcDisc(live.mdnuH, live.mdnuI, live.mdnuA + live.mdnuT);
+      const asramaCalc = calcDisc(live.asramaH, live.asramaI, live.asramaA + live.asramaT);
       const isExemptFull = isLaju && !hasMidSemesterLaju;
       const asramaDisc = isExemptFull
         ? { ...asramaCalc, isSafe: true, neededSessions: 0, isExempt: true }
         : { ...asramaCalc, isExempt: isLaju };
 
-      // 3. Vonis Kelayakan Naik Kelas (MDNU & Asrama kedua-duanya wajib aman < 15%)
-      const isNaikKelasAman = mdnuDisc.isSafe && asramaDisc.isSafe;
-
       return {
-        mdnu: { hadir: mdnuH, izin: mdnuI, alpha: mdnuA, takzir: mdnuT, ...mdnuDisc },
-        asrama: { hadir: asramaH, izin: asramaI, alpha: asramaA, takzir: asramaT, ...asramaDisc },
-        isNaikKelasAman
+        mdnu: { hadir: live.mdnuH, izin: live.mdnuI, alpha: live.mdnuA, takzir: live.mdnuT, ...mdnuDisc },
+        asrama: { hadir: live.asramaH, izin: live.asramaI, alpha: live.asramaA, takzir: live.asramaT, ...asramaDisc },
+        isNaikKelasAman: mdnuDisc.isSafe && asramaDisc.isSafe
       };
     }
 
@@ -2009,13 +2085,9 @@
       const grid = document.getElementById('kartuSantriGrid');
       if (!grid) return;
 
-      let students = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
-
-      // Filter santri boyong (disembunyikan)
-      students = students.filter(s => {
-        const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-        return st !== 'boyong';
-      });
+      renderPeriodTabsKartu();
+      const activePeriod = currentPeriodKartu || `sem:${getNormalizedSemesterConfig().activeSemesterId}`;
+      let students = buildKartuMasterList(activePeriod);
 
       // Filter kelas
       if (currentClassKartu !== 'all') {
@@ -2032,17 +2104,17 @@
         });
       }
 
-      // Pre-calculate rekap (cache daftar tanggal agar render 98 kartu instan)
-      const dateMetaCache = {
-        mdnuDates: buildCumulativeDateMeta('2026-07-18'),
-        asramaDates: buildCumulativeDateMeta('2026-07-14')
-      };
+      // Pre-calculate rekap (cache daftar tanggal/snapshot agar render instan)
+      const dateMetaCache = buildDateMetaCacheForPeriod(activePeriod);
+      const isSnapMode = Boolean(getClosedSnapshotForPeriod(activePeriod));
       const studentCards = students.map(s => {
         const pin = s.pin;
-        const asramaStatus = String((statusSantriAsrama && statusSantriAsrama[pin]) || s.status || 'mukim').toLowerCase().trim();
+        const asramaStatus = isSnapMode
+          ? String(s.status || 'mukim').toLowerCase().trim()
+          : String((statusSantriAsrama && statusSantriAsrama[pin]) || s.status || 'mukim').toLowerCase().trim();
         const isLaju = (asramaStatus === 'laju' || asramaStatus === 'kantin');
         const isKantin = (asramaStatus === 'kantin');
-        const rekap = hitungRekapSantri(pin, isLaju, dateMetaCache);
+        const rekap = hitungRekapSantri(pin, isLaju, dateMetaCache, activePeriod);
 
         // Cek tap hari ini
         const mToday = (mdnuMatrixData[pin] && mdnuMatrixData[pin][currentDateISO]) || {};
@@ -2186,13 +2258,25 @@
     function bukaModalDetail(pin) {
       if (!pin) return;
       pin = String(pin).toUpperCase().trim();
-      const santri = getSantriMasterList().find(s => String(s.pin).toUpperCase().trim() === pin);
+      const activePeriod = currentPeriodKartu || `sem:${getNormalizedSemesterConfig().activeSemesterId}`;
+      const isSnapMode = Boolean(getClosedSnapshotForPeriod(activePeriod));
+      let santri = buildKartuMasterList(activePeriod).find(s => String(s.pin).toUpperCase().trim() === pin);
+      if (!santri) santri = getSantriMasterList().find(s => String(s.pin).toUpperCase().trim() === pin);
       if (!santri) return;
 
-      const asramaStatus = String((statusSantriAsrama && statusSantriAsrama[pin]) || santri.status || 'mukim').toLowerCase().trim();
+      const asramaStatus = isSnapMode
+        ? String(santri.status || 'mukim').toLowerCase().trim()
+        : String((statusSantriAsrama && statusSantriAsrama[pin]) || santri.status || 'mukim').toLowerCase().trim();
       const isLaju = (asramaStatus === 'laju' || asramaStatus === 'kantin');
       const isKantin = (asramaStatus === 'kantin');
-      const rekap = hitungRekapSantri(pin, isLaju);
+      const rekap = hitungRekapSantri(pin, isLaju, null, activePeriod);
+
+      const cfg = getNormalizedSemesterConfig();
+      const resolvedP = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+        ? window.PPNUStorageAdapter.resolvePeriodDateRange(activePeriod, 'asrama', cfg, getSantriTodayISO(), true)
+        : { shortLabel: 'Semester 1' };
+      const periodBadgeEl = document.getElementById('modalPeriodBadge');
+      if (periodBadgeEl) periodBadgeEl.innerText = resolvedP.shortLabel || resolvedP.label || 'Semester 1';
 
       // Log Scan Hari Ini
       const mToday = (mdnuMatrixData[pin] && mdnuMatrixData[pin][currentDateISO]) || {};
@@ -2258,7 +2342,7 @@
       document.getElementById('modalAsramaI').innerText = rekap.asrama.izin;
       document.getElementById('modalAsramaA').innerText = rekap.asrama.alpha;
       document.getElementById('modalAsramaT').innerText = rekap.asrama.takzir;
-      document.getElementById('modalAsramaCalcMsg').innerText = isLaju 
+      document.getElementById('modalAsramaCalcMsg').innerText = (isLaju && rekap.asrama.isExempt)
         ? 'Santri Laju/Kantin (Bebas kewajiban absensi asrama, otomatis memenuhi syarat).' 
         : (rekap.asrama.message || 'Kehadiran Asrama Putra (Subuh & Malam).');
 
@@ -2444,7 +2528,18 @@
         dateSet.add(currentDateISO);
       }
 
-      const allDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+      const allDatesRaw = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+      const activePeriod = currentPeriodKartu || `sem:${getNormalizedSemesterConfig().activeSemesterId}`;
+      const cfg = getNormalizedSemesterConfig();
+      const todayISO = getSantriTodayISO();
+      const resAsr = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+        ? window.PPNUStorageAdapter.resolvePeriodDateRange(activePeriod, 'asrama', cfg, todayISO, true)
+        : { ranges: [] };
+      const resMdn = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+        ? window.PPNUStorageAdapter.resolvePeriodDateRange(activePeriod, 'mdnu', cfg, todayISO, true)
+        : { ranges: [] };
+      const activeRanges = [...(resAsr.ranges || []), ...(resMdn.ranges || [])];
+      const allDates = allDatesRaw.filter(d => activeRanges.some(r => d >= r.startISO && d <= r.endISO));
 
       // Populasikan dropdown filter bulan pada Modal Detail Santri
       const selMonthEl = document.getElementById('selectModalTimelineMonth');
