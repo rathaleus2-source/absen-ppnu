@@ -28,6 +28,7 @@
   <!-- Firebase Compat SDK v9 -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <style>
     .touch-target {
@@ -615,10 +616,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.4.0"></script>
-  <script src="js/session-rules.js?v=2.4.0"></script>
-  <script src="js/storage-adapter.js?v=2.4.0"></script>
-  <script src="js/santri-store.js?v=2.4.0"></script>
+  <script src="js/config.js?v=2.5.0"></script>
+  <script src="js/session-rules.js?v=2.5.0"></script>
+  <script src="js/storage-adapter.js?v=2.5.0"></script>
+  <script src="js/santri-store.js?v=2.5.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -729,21 +730,27 @@
       return hashPassword(validHash + '::PPNU_PENGURUS_SESSION::' + todayISO);
     }
 
-    async function checkAuthSession() {
-      const token = sessionStorage.getItem('ppnu_pengurus_session_token');
-      const valid = getValidPassword();
-      let isLogged = false;
+    let auth = null;
+    let pengurusListenersStarted = false;
 
-      if (token && valid) {
-        const expected = await getExpectedPengurusSessionToken(valid);
-        isLogged = (token === expected);
-      }
-
-      if (isLogged) {
-        showWorkspace();
-      } else {
+    function checkAuthSession() {
+      if (!auth) {
         showAuthGate();
+        return;
       }
+      auth.onAuthStateChanged(user => {
+        const pengurusUid = (window.PPNUConfig && window.PPNUConfig.PENGURUS_UID) || '';
+        const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+        if (user && (user.uid === pengurusUid || user.uid === adminUid)) {
+          if (!pengurusListenersStarted) {
+            pengurusListenersStarted = true;
+            startPengurusDataListeners();
+          }
+          showWorkspace();
+        } else {
+          showAuthGate();
+        }
+      });
     }
 
     function showAuthGate() {
@@ -769,41 +776,29 @@
       e.preventDefault();
       const input = document.getElementById('inputPasswordPengurus');
       const val = (input.value || '').trim();
-      let valid = getValidPassword();
       const err = document.getElementById('authErrorMsg');
+      if (err) err.classList.add('hidden');
+      if (!auth || !val) return;
 
-      if (!valid && db) {
-        try {
-          const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-          const snapPengurus = await db.ref(`${root}/pengurusPassword`).once('value');
-          pengurusPasswordChecked = true;
-          if (snapPengurus.exists() && snapPengurus.val()) {
-            valid = String(snapPengurus.val()).trim();
-            cloudPengurusPassword = valid;
-            try { localStorage.setItem('ppnu_pengurus_password', valid); } catch (e) {}
-          } else {
-            const snap = await db.ref(`${root}/adminPassword`).once('value');
-            if (snap.exists() && snap.val()) {
-              valid = String(snap.val()).trim();
-              cloudAdminFallbackPassword = valid;
-              try { localStorage.setItem('ppnu_admin_password', valid); } catch (e) {}
-            }
-          }
-        } catch (err) {}
-      }
+      const pengurusEmail = (window.PPNUConfig && window.PPNUConfig.PENGURUS_EMAIL) || 'pengurus@ppnu.internal';
+      const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
 
-      const isMatch = await verifyPassword(val, valid);
-      if (isMatch) {
-        const sessionToken = await getExpectedPengurusSessionToken(valid);
-        sessionStorage.setItem('ppnu_pengurus_session_token', sessionToken);
-        err.classList.add('hidden');
+      try {
+        await auth.signInWithEmailAndPassword(pengurusEmail, val);
         input.value = '';
-        showWorkspace();
         showToast('🔓 Pos Keamanan dibuka! Selamat bertugas.', '🛡️');
-      } else {
-        err.innerText = 'Kata sandi tidak sesuai! Silakan periksa kembali.';
-        err.classList.remove('hidden');
-        input.select();
+      } catch (e1) {
+        try {
+          await auth.signInWithEmailAndPassword(adminEmail, val);
+          input.value = '';
+          showToast('🔓 Pos Keamanan dibuka (Mode Admin)!', '🛡️');
+        } catch (e2) {
+          err.innerText = (e2 && e2.code === 'auth/too-many-requests')
+            ? 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.'
+            : 'Kata sandi tidak sesuai! Silakan periksa kembali.';
+          err.classList.remove('hidden');
+          input.select();
+        }
       }
     }
 
@@ -812,10 +807,13 @@
       inPass.type = inPass.type === 'password' ? 'text' : 'password';
     }
 
-    function logoutPengurus() {
+    async function logoutPengurus() {
       if (confirm('Kunci pos jaga dan keluar dari mode pengurus?')) {
         sessionStorage.removeItem('ppnu_pengurus_session_token');
         sessionStorage.removeItem('ppnu_pengurus_logged');
+        if (auth) {
+          try { await auth.signOut(); } catch (e) {}
+        }
         showAuthGate();
         showToast('🔒 Pos Keamanan dikunci.', '🛡️');
       }
@@ -893,12 +891,21 @@
           firebase.initializeApp(PPNUConfig.firebaseConfig);
         }
         db = firebase.database();
+        auth = firebase.auth();
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
         const root = PPNUConfig.ROOT_PATH;
 
         // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
         firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
+      } catch (e) {}
+    }
+
+    function startPengurusDataListeners() {
+      if (!db) return;
+      const root = PPNUConfig.ROOT_PATH;
+      try {
 
         // Sinkronisasi Batas Gembok Klarifikasi Semester & Periode Semester
         db.ref(`${root}/semesterConfig`).on('value', snap => {
@@ -931,23 +938,7 @@
           schedulePengurusRender();
         });
 
-        // Sandi Khusus Pengurus (utamakan pengurusPassword jika tersedia, fallback adminPassword)
-        db.ref(`${root}/pengurusPassword`).on('value', snap => {
-          pengurusPasswordChecked = true;
-          if (snap.exists() && snap.val()) {
-            cloudPengurusPassword = String(snap.val()).trim();
-            try { localStorage.setItem('ppnu_pengurus_password', cloudPengurusPassword); } catch (e) {}
-          } else {
-            cloudPengurusPassword = null;
-          }
-        });
-
-        db.ref(`${root}/adminPassword`).on('value', snap => {
-          if (snap.exists() && snap.val()) {
-            cloudAdminFallbackPassword = String(snap.val()).trim();
-            try { localStorage.setItem('ppnu_admin_password', cloudAdminFallbackPassword); } catch (e) {}
-          }
-        });
+        // Sandi dikelola penuh via Firebase Auth
 
         // Santri Master (dataSantriInduk & santriList)
         db.ref(`${root}/dataSantriInduk`).on('value', snap => {

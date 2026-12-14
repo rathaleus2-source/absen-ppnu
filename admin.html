@@ -31,6 +31,7 @@
   <!-- Firebase Compat SDK v9 -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <style>
     :root {
@@ -1046,6 +1047,33 @@
           </form>
         </div>
 
+        <!-- KELOLA AKUN USTADZ (FIREBASE AUTH) -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3 lg:col-span-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-slate-800">
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center font-bold text-sm">
+                👨‍🏫
+              </div>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Kelola Akun Ustadz (<span id="countUstadzAccounts">0</span>)</h2>
+                <p class="text-[11px] text-slate-500">Aktifkan/nonaktifkan akses portal ustadz atau tambah akun baru.</p>
+              </div>
+            </div>
+            <input type="text" id="searchUstadzAccount" oninput="renderUstadzAccountsList()" placeholder="Cari nama atau ID ustadz..." class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs w-full sm:w-56">
+          </div>
+
+          <form onsubmit="handleTambahAkunUstadz(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <input type="text" id="newUstNama" placeholder="Nama Lengkap (Ust. ...)" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs" required>
+            <input type="text" id="newUstId" placeholder="ID Panggilan (mis: zaid)" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-mono lowercase" required>
+            <input type="password" id="newUstPin" placeholder="PIN (min 6 digit)" minlength="6" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-mono" required>
+            <button type="submit" id="btnTambahAkunUst" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition">+ Tambah Akun</button>
+          </form>
+
+          <div id="listUstadzAccounts" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white text-xs">
+            <div class="p-3 text-slate-400 text-center">Memuat daftar akun ustadz...</div>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -1210,11 +1238,11 @@
   </div>
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.4.0"></script>
-  <script src="js/session-rules.js?v=2.4.0"></script>
+  <script src="js/config.js?v=2.5.0"></script>
+  <script src="js/session-rules.js?v=2.5.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.4.0"></script>
-  <script src="js/storage-adapter.js?v=2.4.0"></script>
+  <script src="js/santri-store.js?v=2.5.0"></script>
+  <script src="js/storage-adapter.js?v=2.5.0"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -1524,71 +1552,64 @@
       return cleanInput === cleanStored;
     }
 
-    function getValidAdminPassword() {
-      return cloudAdminPassword || localStorage.getItem('ppnu_admin_password') || null;
-    }
+    let auth = null;
+    let adminDataLoaded = false;
+    let ustadzAccountsMap = {};
 
-    async function getExpectedAdminSessionToken(validHash) {
-      if (!validHash) return '';
-      const todayISO = new Date().toISOString().slice(0, 10);
-      return hashPassword(validHash + '::PPNU_ADMIN_SESSION::' + todayISO);
-    }
-
-    async function checkAuthSession() {
-      const token = sessionStorage.getItem('ppnu_admin_session_token');
-      const valid = getValidAdminPassword();
-      let isSessionAuth = false;
-
-      if (token && valid) {
-        const expected = await getExpectedAdminSessionToken(valid);
-        isSessionAuth = (token === expected);
-      }
-
+    function checkAuthSession() {
       const overlay = document.getElementById('authGateOverlay');
-      if (isSessionAuth) {
-        if (overlay) overlay.classList.add('hidden');
-        loadAllAdminData();
-        const urlParams = new URLSearchParams(window.location.search);
-        const tabParam = urlParams.get('tab');
-        if (tabParam) switchAdminTab(tabParam);
-      } else {
+      if (!auth) {
         if (overlay) overlay.classList.remove('hidden');
+        return;
       }
+      auth.onAuthStateChanged(user => {
+        const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+        if (user && user.uid === adminUid) {
+          if (overlay) overlay.classList.add('hidden');
+          if (!adminDataLoaded) {
+            adminDataLoaded = true;
+            loadAllAdminData();
+          }
+          const urlParams = new URLSearchParams(window.location.search);
+          const tabParam = urlParams.get('tab');
+          if (tabParam) switchAdminTab(tabParam);
+        } else {
+          if (overlay) overlay.classList.remove('hidden');
+        }
+      });
     }
 
     async function handleAdminLogin(e) {
       e.preventDefault();
       const input = (document.getElementById('inputAdminPassword').value || '').trim();
-      let valid = getValidAdminPassword();
-
-      if (!valid && db) {
-        try {
-          const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-          const snap = await db.ref(`${root}/adminPassword`).once('value');
-          if (snap.exists()) {
-            valid = String(snap.val()).trim();
-            cloudAdminPassword = valid;
-            try { localStorage.setItem('ppnu_admin_password', valid); } catch (e) {}
-          }
-        } catch (err) {}
+      const err = document.getElementById('authErrorMsg');
+      if (err) err.classList.add('hidden');
+      if (!auth) {
+        alert('Koneksi Firebase Auth belum siap.');
+        return;
       }
-
-      const isMatch = await verifyPassword(input, valid);
-      if (isMatch) {
-        const sessionToken = await getExpectedAdminSessionToken(valid);
-        sessionStorage.setItem('ppnu_admin_session_token', sessionToken);
-        const overlay = document.getElementById('authGateOverlay');
-        if (overlay) overlay.classList.add('hidden');
-        loadAllAdminData();
-      } else {
-        const err = document.getElementById('authErrorMsg');
-        if (err) err.classList.remove('hidden');
+      const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
+      try {
+        await auth.signInWithEmailAndPassword(adminEmail, input);
+        document.getElementById('inputAdminPassword').value = '';
+      } catch (error) {
+        if (err) {
+          if (error.code === 'auth/too-many-requests') {
+            err.textContent = 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.';
+          } else {
+            err.textContent = 'Kata sandi Admin salah!';
+          }
+          err.classList.remove('hidden');
+        }
       }
     }
 
-    function lockAdminSession() {
+    async function lockAdminSession() {
       sessionStorage.removeItem('ppnu_admin_session_token');
       sessionStorage.removeItem('ppnu_admin_auth');
+      if (auth) {
+        try { await auth.signOut(); } catch (e) {}
+      }
       window.location.reload();
     }
 
@@ -1614,6 +1635,8 @@
         if (!firebase.apps.length) return;
 
         db = firebase.database();
+        auth = firebase.auth();
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
         const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
 
         // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
@@ -1621,12 +1644,10 @@
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
 
-        // 1. Listen Admin Password & Frozen Until Date
-        db.ref(`${root}/adminPassword`).on('value', snap => {
-          if (snap.exists()) {
-            cloudAdminPassword = String(snap.val()).trim();
-            try { localStorage.setItem('ppnu_admin_password', cloudAdminPassword); } catch (e) {}
-          }
+        // 1. Listen Frozen Until Date (sandi dikelola via Firebase Auth)
+        db.ref(`${root}/ustadzAccounts`).on('value', snap => {
+          ustadzAccountsMap = snap.exists() ? (snap.val() || {}) : {};
+          renderUstadzAccountsList();
         });
         db.ref(`${root}/frozenUntilDate`).on('value', snap => {
           const val = snap.exists() ? String(snap.val() || '').trim() : '';
@@ -4038,41 +4059,133 @@
       const baru = document.getElementById('inputPassBaru').value.trim();
       const konfirm = document.getElementById('inputPassBaruConfirm').value.trim();
 
-      const validLama = getValidAdminPassword();
-      const isOldValid = await verifyPassword(lama, validLama);
-      if (!isOldValid) {
-        alert("Kata sandi lama salah!");
-        return;
-      }
-
       if (baru.length < 6) {
         alert("Kata sandi baru minimal 6 karakter!");
         return;
       }
-
       if (baru !== konfirm) {
         alert("Konfirmasi kata sandi baru tidak cocok!");
         return;
       }
+      const user = auth && auth.currentUser;
+      if (!user) {
+        alert("Sesi Admin tidak ditemukan. Silakan login ulang.");
+        return;
+      }
 
       try {
-        const newHash = await hashPassword(baru);
-        cloudAdminPassword = newHash;
-        try { localStorage.setItem('ppnu_admin_password', newHash); } catch (e) {}
-
-        const root = getDbRoot();
-        if (db) {
-          await db.ref(`${root}/adminPassword`).set(newHash);
-        } else if (firebase.apps.length) {
-          await firebase.database().ref(`${root}/adminPassword`).set(newHash);
-        }
-
-        alert("Kata sandi Admin berhasil diperbarui dan disinkronkan ke Cloud (Terenkripsi SHA-256)!");
+        const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
+        const cred = firebase.auth.EmailAuthProvider.credential(adminEmail, lama);
+        await user.reauthenticateWithCredential(cred);
+        await user.updatePassword(baru);
+        alert("Kata sandi Admin berhasil diperbarui di Firebase Auth!");
         document.getElementById('inputPassLama').value = '';
         document.getElementById('inputPassBaru').value = '';
         document.getElementById('inputPassBaruConfirm').value = '';
       } catch (err) {
-        alert("Gagal memperbarui kata sandi: " + err.message);
+        if (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')) {
+          alert("Kata sandi lama salah!");
+        } else {
+          alert("Gagal memperbarui kata sandi: " + err.message);
+        }
+      }
+    }
+
+    function renderUstadzAccountsList() {
+      const box = document.getElementById('listUstadzAccounts');
+      const countEl = document.getElementById('countUstadzAccounts');
+      if (!box) return;
+      const q = (document.getElementById('searchUstadzAccount')?.value || '').toLowerCase().trim();
+      const entries = Object.entries(ustadzAccountsMap || {})
+        .map(([uid, info]) => ({ uid, ...(info || {}) }))
+        .filter(item => !q || (item.nama || '').toLowerCase().includes(q) || (item.username || '').toLowerCase().includes(q))
+        .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id'));
+
+      if (countEl) countEl.textContent = String(Object.keys(ustadzAccountsMap || {}).length);
+      if (!entries.length) {
+        box.innerHTML = '<div class="p-3 text-slate-400 text-center">Tidak ada akun ustadz yang cocok.</div>';
+        return;
+      }
+
+      box.innerHTML = entries.map(item => {
+        const isActive = item.active !== false;
+        const badge = isActive
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Aktif</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">Nonaktif</span>';
+        const btnCls = isActive
+          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200';
+        const btnLabel = isActive ? 'Nonaktifkan' : 'Aktifkan';
+        return `<div class="flex items-center justify-between gap-2 px-3 py-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-800 truncate">${escapeHtml(item.nama || '-')}</div>
+            <div class="text-[11px] font-mono text-slate-500">ID: <b>${escapeHtml(item.username || '-')}</b></div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${badge}
+            <button type="button" onclick="toggleUstadzAccountActive('${escapeHtml(item.uid)}', ${!isActive})" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${btnCls}">${btnLabel}</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function toggleUstadzAccountActive(uid, nextActive) {
+      if (!db || !uid) return;
+      const root = getDbRoot();
+      try {
+        await db.ref(`${root}/ustadzAccounts/${uid}/active`).set(Boolean(nextActive));
+      } catch (err) {
+        alert('Gagal mengubah status akun: ' + err.message);
+      }
+    }
+
+    async function handleTambahAkunUstadz(e) {
+      e.preventDefault();
+      const nama = (document.getElementById('newUstNama').value || '').trim();
+      const rawId = (document.getElementById('newUstId').value || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+      const pin = (document.getElementById('newUstPin').value || '').trim();
+      const btn = document.getElementById('btnTambahAkunUst');
+
+      if (!nama || rawId.length < 3 || pin.length < 6) {
+        alert('Nama wajib diisi, ID minimal 3 huruf/angka, dan PIN minimal 6 karakter.');
+        return;
+      }
+      if (['admin', 'pengurus', 'santri', 'sync'].includes(rawId)) {
+        alert('ID tersebut dicadangkan sistem. Gunakan ID lain.');
+        return;
+      }
+
+      const domain = (window.PPNUConfig && window.PPNUConfig.USTADZ_DOMAIN) || 'ustadz.ppnu.internal';
+      const email = `${rawId}@${domain}`;
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+      let secondaryApp = null;
+      try {
+        secondaryApp = firebase.initializeApp(window.PPNUConfig.firebaseConfig, 'ustadzCreator_' + Date.now());
+        const cred = await secondaryApp.auth().createUserWithEmailAndPassword(email, pin);
+        const newUid = cred.user.uid;
+        await secondaryApp.auth().signOut();
+
+        const root = getDbRoot();
+        await db.ref(`${root}/ustadzAccounts/${newUid}`).set({
+          nama,
+          username: rawId,
+          email,
+          active: true,
+          createdAt: new Date().toISOString()
+        });
+
+        document.getElementById('newUstNama').value = '';
+        document.getElementById('newUstId').value = '';
+        document.getElementById('newUstPin').value = '';
+        alert(`Akun ${nama} (ID: ${rawId}) berhasil dibuat!`);
+      } catch (err) {
+        alert('Gagal membuat akun ustadz: ' + (err.message || err));
+      } finally {
+        if (secondaryApp) {
+          try { await secondaryApp.delete(); } catch (_) {}
+        }
+        if (btn) { btn.disabled = false; btn.textContent = '+ Tambah Akun'; }
       }
     }
 

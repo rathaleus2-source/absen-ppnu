@@ -31,6 +31,7 @@
   <!-- Firebase Compat SDK v9 -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <style>
     .touch-target {
@@ -69,6 +70,10 @@
           <div id="liveClockWIB" class="text-xs font-mono font-bold text-emerald-400 leading-tight">--:--:-- WIB</div>
           <div id="sessionBadgeTop" class="text-[10px] text-slate-300 font-medium">Memuat sesi...</div>
         </div>
+        <span id="ustadzNameChip" class="hidden sm:inline-flex items-center px-2 py-1 rounded-lg bg-emerald-950/80 border border-emerald-700/60 text-[11px] font-semibold text-emerald-200 max-w-[140px] truncate"></span>
+        <button type="button" id="btnGantiPinUstadz" onclick="openModalGantiPinUstadz()" class="hidden min-h-[34px] px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition items-center gap-1" title="Ganti PIN Pribadi">
+          <span>🔑</span>
+        </button>
         <button type="button" id="btnTogglePiketMode" onclick="handlePiketModeButton()" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition flex items-center gap-1" title="Buka / Kunci Mode Piket Pengelola">
           <span>🔒</span>
           <span class="hidden sm:inline">Piket</span>
@@ -559,6 +564,22 @@
     </div>
   </div>
 
+  <!-- ================= MODAL GANTI PIN USTADZ ================= -->
+  <div id="modalGantiPinUstadz" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border border-slate-100 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">🔑 Ganti PIN Pribadi</h3>
+        <button type="button" onclick="closeModalGantiPinUstadz()" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <form onsubmit="handleGantiPinUstadz(event)" class="space-y-2.5">
+        <input type="password" id="inputPinLamaUstadz" inputmode="numeric" placeholder="PIN saat ini..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
+        <input type="password" id="inputPinBaruUstadz" inputmode="numeric" minlength="6" placeholder="PIN baru (min 6 karakter)..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
+        <input type="password" id="inputPinKonfirmUstadz" inputmode="numeric" minlength="6" placeholder="Ulangi PIN baru..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
+        <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs">Simpan PIN Baru</button>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= MODAL LOGIN ASATIDZ (RAMAH SEPUH) ================= -->
   <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4">
@@ -567,13 +588,18 @@
       </div>
       <div>
         <h3 class="text-base font-extrabold text-slate-900">Gerbang Presensi Asatidz</h3>
-        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Masukkan kata sandi Asatidz untuk membuka absen santri dan absen kehadiran asatidz.</p>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Cukup masuk sekali di HP ini &mdash; selanjutnya otomatis tersimpan.</p>
       </div>
 
-      <form onsubmit="verifikasiLoginAsatidz(event)" class="space-y-3">
+      <form onsubmit="verifikasiLoginAsatidz(event)" class="space-y-2.5 text-left">
         <div>
-          <input type="password" id="inputPinUstadz" placeholder="Kata Sandi Asatidz..." class="touch-target w-full px-4 py-3 text-center text-sm font-bold tracking-wider rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-mono" autocomplete="current-password" autofocus required>
-          <div id="loginError" class="text-[11px] text-rose-600 font-semibold mt-1.5 hidden">Kata sandi tidak sesuai. Silakan coba lagi.</div>
+          <label for="inputIdUstadz" class="block text-[11px] font-bold text-slate-600 mb-1">ID Panggilan Ustadz</label>
+          <input type="text" id="inputIdUstadz" placeholder="contoh: shidiq, oki, jeihan" autocapitalize="none" autocomplete="username" class="touch-target w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-mono lowercase" autofocus required>
+        </div>
+        <div>
+          <label for="inputPinUstadz" class="block text-[11px] font-bold text-slate-600 mb-1">PIN 6 Angka</label>
+          <input type="password" id="inputPinUstadz" inputmode="numeric" placeholder="Masukkan PIN 6 angka..." class="touch-target w-full px-3.5 py-2.5 text-sm font-bold tracking-wider rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-mono" autocomplete="current-password" required>
+          <div id="loginError" class="text-[11px] text-rose-600 font-semibold mt-1.5 hidden">ID atau PIN tidak sesuai. Silakan coba lagi.</div>
         </div>
 
         <button type="submit" class="touch-target w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-1.5">
@@ -586,7 +612,7 @@
         <a href="portal.html" class="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
           &larr; Kembali ke Gerbang Portal
         </a>
-        <span class="text-[10px] text-slate-400 font-mono">PPNU v2.3</span>
+        <span class="text-[10px] text-slate-400 font-mono">PPNU v2.5</span>
       </div>
     </div>
   </div>
@@ -599,11 +625,11 @@
   </div>
 
   <!-- ================= MODUL LOGIKA BISNIS ================= -->
-  <script src="js/config.js?v=2.4.0"></script>
-  <script src="js/session-rules.js?v=2.4.0"></script>
-  <script src="js/storage-adapter.js?v=2.4.0"></script>
-  <script src="js/santri-store.js?v=2.4.0"></script>
-  <script src="js/asatidz-schedule.js?v=2.4.0"></script>
+  <script src="js/config.js?v=2.5.0"></script>
+  <script src="js/session-rules.js?v=2.5.0"></script>
+  <script src="js/storage-adapter.js?v=2.5.0"></script>
+  <script src="js/santri-store.js?v=2.5.0"></script>
+  <script src="js/asatidz-schedule.js?v=2.5.0"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= APLIKASI UTAMA PORTAL USTADZ & ASATIDZ ================= -->
@@ -712,28 +738,12 @@
           firebase.initializeApp(PPNUConfig.firebaseConfig);
         }
         db = firebase.database();
-        const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+        auth = firebase.auth();
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
         firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
-
-        db.ref(`${root}/ustadzPassword`).on('value', snap => {
-          if (snap.exists() && snap.val()) {
-            hasPrimaryUstadzPassword = true;
-            cloudUstadzPassword = String(snap.val()).trim();
-            try { localStorage.setItem('ppnu_ustadz_password', cloudUstadzPassword); } catch (e) {}
-          }
-        });
-
-        db.ref(`${root}/adminPassword`).on('value', snap => {
-          if (snap.exists() && snap.val()) {
-            cloudAdminPassword = String(snap.val()).trim();
-            try { localStorage.setItem('ppnu_admin_password', cloudAdminPassword); } catch (e) {}
-          }
-        });
-
-        loadAllMasterData();
       } catch (err) {
         console.error('Firebase init error:', err);
         tampilkanToast('Gagal terhubung ke database. Cek koneksi internet.');
@@ -741,70 +751,82 @@
     }
 
     // ================= AUTENTIKASI ASATIDZ & MODE PIKET =================
-    const PPNU_SALT = 'PPNU_SECURE_SALT_2026_';
+    let auth = null;
+    let masterDataLoaded = false;
+    let currentUstadzProfile = null;
 
-    async function hashPassword(plainText) {
-      if (!plainText) return '';
-      const msgUint8 = new TextEncoder().encode(PPNU_SALT + plainText.trim());
-      if (window.crypto && window.crypto.subtle) {
-        const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    function updateUstadzIdentityUI() {
+      const chip = document.getElementById('ustadzNameChip');
+      const btnPin = document.getElementById('btnGantiPinUstadz');
+      if (chip) {
+        if (currentUstadzProfile && currentUstadzProfile.nama) {
+          chip.textContent = '👤 ' + currentUstadzProfile.nama;
+          chip.classList.remove('hidden');
+        } else {
+          chip.classList.add('hidden');
+        }
       }
-      return plainText.trim();
-    }
-
-    async function verifyPassword(inputPassword, storedHashOrPlain) {
-      if (!inputPassword || !storedHashOrPlain) return false;
-      const cleanInput = inputPassword.trim();
-      const cleanStored = storedHashOrPlain.trim();
-      if (cleanStored.length === 64) {
-        const computedHash = await hashPassword(cleanInput);
-        return computedHash === cleanStored;
+      if (btnPin) {
+        const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+        const showPinBtn = Boolean(auth && auth.currentUser && auth.currentUser.uid !== adminUid);
+        btnPin.classList.toggle('hidden', !showPinBtn);
+        btnPin.classList.toggle('inline-flex', showPinBtn);
       }
-      return cleanInput === cleanStored;
     }
 
-    function getValidAsatidzPassword() {
-      return cloudUstadzPassword || localStorage.getItem('ppnu_ustadz_password') || null;
-    }
-
-    function getValidAdminPassword() {
-      return cloudAdminPassword || localStorage.getItem('ppnu_admin_password') || null;
-    }
-
-    async function getExpectedAsatidzSessionToken(validHash) {
-      if (!validHash) return '';
-      const todayISO = new Date().toISOString().slice(0, 10);
-      return hashPassword(validHash + '::PPNU_USTADZ_SESSION::' + todayISO);
-    }
-
-    async function getExpectedPiketToken(validHash) {
-      if (!validHash) return '';
-      const todayISO = new Date().toISOString().slice(0, 10);
-      return hashPassword(validHash + '::PPNU_PIKET_SESSION::' + todayISO);
-    }
-
-    async function checkAsatidzAuth() {
-      const token = sessionStorage.getItem('ppnu_ustadz_session_token');
-      const validPin = getValidAsatidzPassword();
-      let isAuth = false;
-
-      if (token && validPin) {
-        const expected = await getExpectedAsatidzSessionToken(validPin);
-        isAuth = (token === expected);
+    function checkAsatidzAuth() {
+      if (!auth) {
+        setAuthUI(false);
+        return;
       }
+      auth.onAuthStateChanged(async user => {
+        if (!user) {
+          currentUstadzProfile = null;
+          isPiketModeUnlocked = false;
+          updateUstadzIdentityUI();
+          setAuthUI(false);
+          return;
+        }
+        const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+        if (user.uid === adminUid) {
+          currentUstadzProfile = { uid: user.uid, nama: 'Admin / Piket', username: 'admin' };
+          isPiketModeUnlocked = true;
+          updateUstadzIdentityUI();
+          if (!masterDataLoaded) {
+            masterDataLoaded = true;
+            loadAllMasterData();
+          }
+          setAuthUI(true);
+          return;
+        }
 
-      const piketToken = sessionStorage.getItem('ppnu_piket_mode_token');
-      const validAdmin = getValidAdminPassword();
-      if (isAuth && piketToken && validAdmin) {
-        const expectedPiket = await getExpectedPiketToken(validAdmin);
-        isPiketModeUnlocked = (piketToken === expectedPiket);
-      } else {
-        isPiketModeUnlocked = false;
-      }
-
-      setAuthUI(isAuth);
+        try {
+          const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+          const snap = await db.ref(`${root}/ustadzAccounts/${user.uid}`).once('value');
+          const info = snap.exists() ? snap.val() : null;
+          if (!info || info.active !== true) {
+            await auth.signOut();
+            const err = document.getElementById('loginError');
+            if (err) {
+              err.innerText = 'Akun ini tidak aktif atau tidak terdaftar sebagai Asatidz.';
+              err.classList.remove('hidden');
+            }
+            setAuthUI(false);
+            return;
+          }
+          currentUstadzProfile = { uid: user.uid, nama: info.nama || info.username, username: info.username || '' };
+          isPiketModeUnlocked = false;
+          updateUstadzIdentityUI();
+          if (!masterDataLoaded) {
+            masterDataLoaded = true;
+            loadAllMasterData();
+          }
+          setAuthUI(true);
+        } catch (e) {
+          await auth.signOut();
+          setAuthUI(false);
+        }
+      });
     }
 
     function setAuthUI(isAuth) {
@@ -836,59 +858,83 @@
 
     async function verifikasiLoginAsatidz(e) {
       if (e) e.preventDefault();
-      const input = document.getElementById('inputPinUstadz');
+      const idInput = document.getElementById('inputIdUstadz');
+      const pinInput = document.getElementById('inputPinUstadz');
       const err = document.getElementById('loginError');
-      const entered = (input ? input.value : '').trim();
+      if (err) err.classList.add('hidden');
 
-      let validPin = getValidAsatidzPassword();
+      const cleanId = (idInput ? idInput.value : '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+      const enteredPin = (pinInput ? pinInput.value : '').trim();
+      if (!auth || !cleanId || !enteredPin) return;
 
-      if (!validPin && db) {
-        try {
-          const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-          const snap = await db.ref(`${root}/ustadzPassword`).once('value');
-          if (snap.exists() && snap.val()) {
-            hasPrimaryUstadzPassword = true;
-            validPin = String(snap.val()).trim();
-            cloudUstadzPassword = validPin;
-            try { localStorage.setItem('ppnu_ustadz_password', validPin); } catch (e) {}
-          } else {
-            const secSnap = await db.ref(`${root}/security/ustadzPassword`).once('value');
-            if (secSnap.exists() && secSnap.val()) {
-              validPin = String(secSnap.val()).trim();
-              cloudUstadzPassword = validPin;
-              try { localStorage.setItem('ppnu_ustadz_password', validPin); } catch (e) {}
-            }
-          }
-        } catch (err) {}
-      }
+      const domain = (window.PPNUConfig && window.PPNUConfig.USTADZ_DOMAIN) || 'ustadz.ppnu.internal';
+      const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
+      const email = (cleanId === 'admin') ? adminEmail : `${cleanId}@${domain}`;
 
-      const isMatch = await verifyPassword(entered, validPin);
-      if (isMatch) {
-        const sessionToken = await getExpectedAsatidzSessionToken(validPin);
-        sessionStorage.setItem('ppnu_ustadz_session_token', sessionToken);
-        setAuthUI(true);
+      try {
+        await auth.signInWithEmailAndPassword(email, enteredPin);
+        if (pinInput) pinInput.value = '';
         tampilkanToast('✅ Selamat bertugas, Ustadz!');
-      } else {
+      } catch (error) {
         if (err) {
+          err.innerText = (error && error.code === 'auth/too-many-requests')
+            ? 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.'
+            : 'ID atau PIN tidak sesuai. Silakan coba lagi.';
           err.classList.remove('hidden');
-          err.innerText = 'Kata sandi tidak sesuai. Silakan coba lagi.';
         }
-        if (input) {
-          input.value = '';
-          input.focus();
+        if (pinInput) {
+          pinInput.value = '';
+          pinInput.focus();
         }
       }
     }
 
-    function logoutAsatidz() {
+    async function logoutAsatidz() {
       sessionStorage.removeItem('ppnu_ustadz_session_token');
       sessionStorage.removeItem('ppnu_ustadz_auth');
       sessionStorage.removeItem('ppnu_piket_mode_token');
       isPiketModeUnlocked = false;
+      currentUstadzProfile = null;
+      if (auth) {
+        try { await auth.signOut(); } catch (e) {}
+      }
       const input = document.getElementById('inputPinUstadz');
       if (input) input.value = '';
       setAuthUI(false);
       tampilkanToast('🔒 Sesi ustadz terkunci.');
+    }
+
+    function openModalGantiPinUstadz() {
+      const m = document.getElementById('modalGantiPinUstadz');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function closeModalGantiPinUstadz() {
+      const m = document.getElementById('modalGantiPinUstadz');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    async function handleGantiPinUstadz(e) {
+      e.preventDefault();
+      const lama = document.getElementById('inputPinLamaUstadz').value.trim();
+      const baru = document.getElementById('inputPinBaruUstadz').value.trim();
+      const konfirm = document.getElementById('inputPinKonfirmUstadz').value.trim();
+      if (baru.length < 6) { alert('PIN baru minimal 6 karakter!'); return; }
+      if (baru !== konfirm) { alert('Konfirmasi PIN baru tidak cocok!'); return; }
+      const user = auth && auth.currentUser;
+      if (!user || !user.email) { alert('Sesi tidak valid.'); return; }
+      try {
+        const cred = firebase.auth.EmailAuthProvider.credential(user.email, lama);
+        await user.reauthenticateWithCredential(cred);
+        await user.updatePassword(baru);
+        document.getElementById('inputPinLamaUstadz').value = '';
+        document.getElementById('inputPinBaruUstadz').value = '';
+        document.getElementById('inputPinKonfirmUstadz').value = '';
+        closeModalGantiPinUstadz();
+        tampilkanToast('✅ PIN pribadi berhasil diperbarui!');
+      } catch (err) {
+        alert('Gagal mengganti PIN: ' + (err.message || err));
+      }
     }
 
     function handlePiketModeButton() {
@@ -918,40 +964,34 @@
       if (e) e.preventDefault();
       const inp = document.getElementById('inputPinPiket');
       const err = document.getElementById('piketAuthError');
+      if (err) err.classList.add('hidden');
       const entered = (inp ? inp.value : '').trim();
+      if (!auth || !entered) return;
 
-      let validAdmin = getValidAdminPassword();
-      if (!validAdmin && db) {
-        try {
-          const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-          const snap = await db.ref(`${root}/adminPassword`).once('value');
-          if (snap.exists() && snap.val()) {
-            validAdmin = String(snap.val()).trim();
-            cloudAdminPassword = validAdmin;
-            try { localStorage.setItem('ppnu_admin_password', validAdmin); } catch (e) {}
-          }
-        } catch (err) {}
-      }
-
-      const ok = await verifyPassword(entered, validAdmin);
-      if (ok) {
-        const token = await getExpectedPiketToken(validAdmin);
-        sessionStorage.setItem('ppnu_piket_mode_token', token);
+      const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
+      try {
+        await auth.signInWithEmailAndPassword(adminEmail, entered);
         isPiketModeUnlocked = true;
         closeModalPiketAuth();
         syncPiketModeUI();
         if (activePortalTab === 'rekap') renderCurrentRekapView();
         else if (activePortalTab === 'asatidz') renderAsatidzList();
         tampilkanToast('🔓 Mode Piket / Pengelola dibuka!');
-      } else {
+      } catch (error) {
         if (err) err.classList.remove('hidden');
         if (inp) inp.select();
       }
     }
 
-    function lockPiketMode() {
+    async function lockPiketMode() {
       sessionStorage.removeItem('ppnu_piket_mode_token');
       isPiketModeUnlocked = false;
+      const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+      if (auth && auth.currentUser && auth.currentUser.uid === adminUid) {
+        try { await auth.signOut(); } catch (e) {}
+        tampilkanToast('🔒 Mode Piket dikunci. Silakan login kembali.');
+        return;
+      }
       const wibToday = PPNURules.getWIBTime().dateISO;
       if (asatidzDateISO !== wibToday) {
         asatidzDateISO = wibToday;
@@ -1317,12 +1357,7 @@
         });
       });
 
-      db.ref(`${root}/security/ustadzPassword`).on('value', snap => {
-        if (!hasPrimaryUstadzPassword && snap.exists() && snap.val()) {
-          cloudUstadzPassword = String(snap.val()).trim();
-          try { localStorage.setItem('ppnu_ustadz_password', cloudUstadzPassword); } catch (e) {}
-        }
-      });
+      // Sandi dikelola penuh via Firebase Auth
 
       // Listener khusus modul Absen & Jadwal Asatidz
       db.ref(`${root}/asatidzSchedule`).on('value', snap => {

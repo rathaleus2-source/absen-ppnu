@@ -25,11 +25,15 @@ const PPNUConfig = {
   // Daftar 5 Kelas Resmi MDNU PPNU
   OFFICIAL_CLASSES: ['2AA', '1WA', '2WA', '1UA', '2UA'],
 
-  // Password Bersama Asatidz (Disinkronkan langsung via Cloud Firebase)
-  DEFAULT_USTADZ_PIN: null,
+  // Konfigurasi Firebase Auth Peran Resmi
+  ADMIN_UID: 'fnGSKvtMhka8BAK0PEtlPoGKnYO2',
+  PENGURUS_UID: 'lgktFt3sqRQ0fwEY0vSzWfXK0w32',
+  ADMIN_EMAIL: 'admin@ppnu.internal',
+  PENGURUS_EMAIL: 'pengurus@ppnu.internal',
+  USTADZ_DOMAIN: 'ustadz.ppnu.internal',
 
   // Versi Sistem
-  VERSION: '2.4.0',
+  VERSION: '2.5.0',
 };
 
 // Ekspor Browser & Node.js
