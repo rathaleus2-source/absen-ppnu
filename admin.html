@@ -285,154 +285,216 @@
       background-color: #0284c7;
       border: 1px solid #ffffff;
     }
+
+    /* Keyboard focus & collapsible sidebar utilities */
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #047857;
+      outline-offset: 2px;
+    }
+    @media (min-width: 1024px) {
+      #adminSidebar.is-collapsed {
+        width: 72px;
+      }
+      #adminSidebar.is-collapsed .sidebar-text,
+      #adminSidebar.is-collapsed .sidebar-section-label,
+      #adminSidebar.is-collapsed .sidebar-meta-card {
+        display: none;
+      }
+      #adminSidebar.is-collapsed .sidebar-nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+    }
+    .thin-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-24 md:pb-16 overflow-x-hidden select-none">
+<body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen select-none">
 
-  <!-- ================= TOP HEADER APLIKASI ================= -->
-  <header class="sticky top-0 z-50 bg-slate-900 text-white shadow-md border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <a href="portal.html" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition" title="Kembali ke Gerbang Portal">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        </a>
-        <div class="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center font-bold text-sm text-emerald-100 shadow-xs border border-emerald-600">
+  <div class="min-h-screen flex w-full">
+
+    <!-- ================= MOBILE SIDEBAR BACKDROP (<1024px) ================= -->
+    <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
+
+    <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
+    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+      <!-- Brand Block -->
+      <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
           NU
         </div>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-sm font-extrabold tracking-tight leading-tight">Spreadsheet Master & Admin</h1>
-            <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">v2.0</span>
+        <div class="sidebar-text min-w-0">
+          <div class="text-sm font-extrabold text-white tracking-tight truncate">PP. Nurul Ummah</div>
+          <div class="text-[11px] font-medium text-slate-400 truncate">Portal Superadmin</div>
+        </div>
+        <button type="button" id="btnCloseMobileSidebar" onclick="toggleMobileSidebar(false)" aria-label="Tutup menu sidebar" class="lg:hidden ml-auto min-h-[40px] min-w-[40px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Context Strip -->
+      <div class="sidebar-meta-card px-3 pt-3 shrink-0">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-slate-300 truncate">Tahun Ajaran 2026/2027</span>
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-emerald-300 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Firebase Live</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav aria-label="Menu Admin Desktop" class="flex-1 overflow-y-auto thin-scrollbar px-3 py-4 space-y-5">
+        <div class="space-y-1">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Presensi Harian
           </div>
-          <p class="text-[11px] text-slate-400 font-medium">Pondok Pesantren Nurul Ummah Putra</p>
+          <button type="button" onclick="switchAdminTab('asrama')" id="tabNavAsrama" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="sidebar-text truncate">Master Asrama</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('mdnu')" id="tabNavMDNU" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span class="sidebar-text truncate">Master MDNU</span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Kesantrian &amp; Jadwal
+          </div>
+          <button type="button" onclick="switchAdminTab('santri')" id="tabNavSantri" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="sidebar-text truncate">Kelola Santri</span>
+            <span id="badgeTotalSantri" class="sidebar-text ml-auto text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-200">0</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('malamSabtu')" id="tabNavMalamSabtu" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <span class="sidebar-text truncate">Malam Sabtu</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('libur')" id="tabNavLibur" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span class="sidebar-text truncate">Jadwal Libur</span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Sistem &amp; Keamanan
+          </div>
+          <button type="button" onclick="switchAdminTab('security')" id="tabNavSecurity" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <span class="sidebar-text truncate">Reset &amp; Keamanan</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-slate-800 space-y-1 shrink-0">
+        <a href="portal.html" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          <span class="sidebar-text truncate">Gerbang Portal</span>
+        </a>
+        <button type="button" onclick="lockAdminSession()" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-rose-950/70 hover:text-rose-200">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span class="sidebar-text truncate">Kunci Sesi</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= RIGHT MAIN COLUMN ================= -->
+    <div class="flex-1 flex flex-col min-w-0 pb-8">
+
+      <!-- CLEAN WHITE STICKY TOP BAR -->
+      <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <!-- Mobile/Tablet (<1024px) Menu Button -->
+          <button type="button" id="btnOpenMobileSidebar" onclick="toggleMobileSidebar(true)" aria-label="Buka menu navigasi" aria-controls="adminSidebar" aria-expanded="false"
+            class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Menu</span>
+          </button>
+
+          <!-- Desktop (>=1024px) Sidebar Collapse Toggle -->
+          <button type="button" id="btnToggleSidebar" onclick="toggleAdminSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </button>
+
+          <!-- Dynamic Breadcrumb & Title -->
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 leading-none">Portal Admin</div>
+            <h1 id="topbarPageTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate mt-0.5">Master Asrama</h1>
+          </div>
+        </div>
+
+        <!-- Right: Live WIB Clock & Lock -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="bg-slate-100 border border-slate-200 rounded-lg px-2 sm:px-3 py-1.5 flex items-center gap-1.5 sm:gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+            <span id="liveClockAdmin" class="text-[11px] sm:text-xs font-mono font-bold text-slate-800">00:00:00 WIB</span>
+          </div>
+          <button type="button" onclick="lockAdminSession()" id="btnLogoutAdmin" class="min-h-[40px] px-3 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-xs font-semibold flex items-center gap-1.5 transition" title="Kunci Sesi Admin">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span class="hidden sm:inline">Kunci</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================= AUTH GATE OVERLAY ================= -->
+      <div id="authGateOverlay" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl border border-slate-200 text-center space-y-4">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Akses Superadmin</h2>
+            <p class="text-xs text-slate-600 mt-1">Masukkan kata sandi Superadmin untuk membuka spreadsheet dan pengaturan.</p>
+          </div>
+          <form onsubmit="handleAdminLogin(event)" class="space-y-3 pt-1">
+            <label for="inputAdminPassword" class="sr-only">Kata Sandi Superadmin</label>
+            <input type="password" id="inputAdminPassword" name="password" autocomplete="current-password" aria-label="Kata Sandi Superadmin" title="Kata Sandi Superadmin" placeholder="Kata sandi admin..." class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-sm font-mono tracking-wider focus:outline-hidden focus:ring-2 focus:ring-emerald-700" autofocus required>
+            <div id="authErrorMsg" class="text-xs text-rose-700 font-bold hidden">
+              Kata sandi salah. Silakan coba lagi.
+            </div>
+            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-xs transition active:scale-[0.99]">
+              Buka Spreadsheet Master
+            </button>
+          </form>
+          <div class="pt-1 text-center">
+            <a href="portal.html" class="inline-flex items-center min-h-[36px] text-xs font-medium text-slate-600 hover:text-slate-900">&laquo; Kembali ke Gerbang Portal</a>
+          </div>
         </div>
       </div>
 
-      <!-- JAM WIB LIVE & KONTROL ADMIN -->
-      <div class="flex items-center gap-2">
-        <div class="text-right hidden sm:block">
-          <div id="liveClockAdmin" class="text-xs font-mono font-bold text-emerald-400">00:00:00 WIB</div>
-          <div class="text-[10px] text-slate-400">Superadmin Mode</div>
-        </div>
-        <button type="button" onclick="lockAdminSession()" id="btnLogoutAdmin" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-200 border border-slate-700 hover:border-rose-800 text-xs font-semibold flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-          <span class="hidden sm:inline">Kunci</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- ================= AUTH GATE OVERLAY ================= -->
-  <div id="authGateOverlay" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-900 text-white flex items-center justify-center text-3xl shadow-md border border-slate-700">
-        📊
-      </div>
-      <div>
-        <h2 class="text-base font-extrabold text-slate-900">Akses Superadmin</h2>
-        <p class="text-xs text-slate-500 mt-1">Masukkan kata sandi Superadmin untuk membuka spreadsheet dan pengaturan.</p>
-      </div>
-      <form onsubmit="handleAdminLogin(event)" class="space-y-3 pt-1">
-        <label for="inputAdminPassword" class="sr-only">Kata Sandi Superadmin</label>
-        <input type="password" id="inputAdminPassword" name="password" autocomplete="current-password" aria-label="Kata Sandi Superadmin" title="Kata Sandi Superadmin" placeholder="Kata sandi admin..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-center text-sm font-mono tracking-wider focus:outline-hidden focus:ring-2 focus:ring-slate-800" autofocus required>
-        <div id="authErrorMsg" class="text-xs text-rose-600 font-bold hidden">
-          Kata sandi salah. Silakan coba lagi.
-        </div>
-        <button type="submit" class="touch-target w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition active:scale-[0.99]">
-          Buka Spreadsheet Master
-        </button>
-      </form>
-      <div class="pt-2 text-center">
-        <a href="portal.html" class="text-xs text-slate-400 hover:text-slate-600">« Kembali ke Gerbang Portal</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= WORKSPACE SUPERADMIN ================= -->
-  <main id="adminWorkspace" class="max-w-7xl mx-auto px-2 sm:px-4 pt-3 space-y-3">
-
-    <!-- MASTER TAB NAVIGATION (DESKTOP) -->
-    <nav class="hidden md:flex bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px] font-bold">
-      <button type="button" onclick="switchAdminTab('asrama')" id="tabNavAsrama" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs">
-        <span>🛏️</span> Master Asrama
-      </button>
-      <button type="button" onclick="switchAdminTab('mdnu')" id="tabNavMDNU" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-        <span>📖</span> Master MDNU
-      </button>
-      <button type="button" onclick="switchAdminTab('santri')" id="tabNavSantri" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-        <span>👥</span> Kelola Santri (<span id="badgeTotalSantri">0</span>)
-      </button>
-      <button type="button" onclick="switchAdminTab('malamSabtu')" id="tabNavMalamSabtu" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-        <span>🌙</span> Malam Sabtu
-      </button>
-      <button type="button" onclick="switchAdminTab('libur')" id="tabNavLibur" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-        <span>🏖️</span> Jadwal Libur
-      </button>
-      <button type="button" onclick="switchAdminTab('security')" id="tabNavSecurity" class="px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-        <span>🛡️</span> Reset &amp; Password
-      </button>
-    </nav>
-
-    <!-- MENU BAWAH KHUSUS HP (GAYA APP MODERN) -->
-    <nav id="mobileBottomNavAdmin" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
-      <div class="grid grid-cols-4 gap-1 px-1.5 py-1.5">
-        <button type="button" onclick="switchAdminTab('asrama')" id="mobAdminTabAsrama" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
-          <span class="text-lg leading-none">🏠</span>
-          <span class="text-[11px] mt-1 leading-tight">Asrama</span>
-        </button>
-        <button type="button" onclick="switchAdminTab('mdnu')" id="mobAdminTabMDNU" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">📖</span>
-          <span class="text-[11px] mt-1 leading-tight">MDNU</span>
-        </button>
-        <button type="button" onclick="switchAdminTab('santri')" id="mobAdminTabSantri" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">👥</span>
-          <span class="text-[11px] mt-1 leading-tight">Santri</span>
-        </button>
-        <button type="button" onclick="toggleAdminMoreSheet()" id="mobAdminTabMore" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">⚙️</span>
-          <span class="text-[11px] mt-1 leading-tight">Lainnya</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- BOTTOM SHEET MENU LAINNYA KHUSUS HP -->
-    <div id="mobileAdminMoreSheet" class="md:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-end justify-center" onclick="toggleAdminMoreSheet(true)">
-      <div class="w-full bg-white rounded-t-3xl p-4 pb-6 shadow-2xl border-t border-slate-200 space-y-2.5" onclick="event.stopPropagation()">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Menu Admin Lainnya</span>
-          <button type="button" onclick="toggleAdminMoreSheet(true)" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold">✕</button>
-        </div>
-        <button type="button" onclick="selectAdminMoreTab('malamSabtu')" id="sheetBtnMalamSabtu" class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left text-sm font-bold text-slate-800 flex items-center gap-3 active:scale-[0.99] transition">
-          <span class="text-lg">🌙</span>
-          <span>Alokasi Malam Sabtu</span>
-        </button>
-        <button type="button" onclick="selectAdminMoreTab('libur')" id="sheetBtnLibur" class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left text-sm font-bold text-slate-800 flex items-center gap-3 active:scale-[0.99] transition">
-          <span class="text-lg">🏖️</span>
-          <span>Jadwal Hari Libur</span>
-        </button>
-        <button type="button" onclick="selectAdminMoreTab('security')" id="sheetBtnSecurity" class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left text-sm font-bold text-slate-800 flex items-center gap-3 active:scale-[0.99] transition">
-          <span class="text-lg">🛡️</span>
-          <span>Reset Data, Gembok &amp; Password</span>
-        </button>
-      </div>
-    </div>
+      <!-- ================= WORKSPACE SUPERADMIN ================= -->
+      <main id="adminWorkspace" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4">
 
     <!-- ================= TAB 1: MASTER SPREADSHEET ASRAMA ================= -->
     <section id="panelAsrama" class="space-y-3">
       <!-- TOOLBAR KONTROL SPREADSHEET ASRAMA -->
-      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+      <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
             <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Rekap Asrama Putra (Subuh &amp; Malam)</h2>
           </div>
 
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="toggleExtraFilterPanel('asrama')" id="btnToggleFilterAsrama" class="sm:hidden min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1 transition">
-              <span>⚙️</span>
+            <button type="button" onclick="toggleExtraFilterPanel('asrama')" id="btnToggleFilterAsrama" class="sm:hidden min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
               <span>Filter &amp; Cari</span>
             </button>
-            <button type="button" onclick="exportToExcel('asrama')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
+            <button type="button" onclick="exportToExcel('asrama')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Excel</span>
             </button>
@@ -440,27 +502,36 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs items-end">
-          <div class="min-w-0">
-            <label for="selectMonthAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Bulan &amp; Tahun</label>
-            <select id="selectMonthAsrama" name="selectMonthAsrama" onchange="userSelectedAsramaMonth = true; renderAsramaSpreadsheet()" title="Pilih Bulan & Tahun Asrama" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+          <div class="min-w-0 relative" data-period-picker="asrama">
+            <label for="selectMonthAsrama" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode / Bulan</label>
+            <select id="selectMonthAsrama" name="selectMonthAsrama" tabindex="-1" aria-hidden="true" class="sr-only">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
-              <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
-              <option value="2026-10">Oktober 2026</option>
-              <option value="2026-09">September 2026 (Terkunci)</option>
-              <option value="2026-08">Agustus 2026 (Terkunci)</option>
-              <option value="2026-07">Juli 2026 (Terkunci)</option>
             </select>
+            <button type="button" id="periodBtnAsrama" onclick="togglePeriodPicker('asrama')" aria-haspopup="listbox" aria-expanded="false"
+              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span id="periodBtnLabelAsrama" class="truncate">Semester 1</span>
+              </span>
+              <svg id="periodBtnChevronAsrama" class="w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="periodMenuAsrama" role="listbox" aria-label="Pilih Periode Asrama"
+              class="hidden absolute left-0 top-full mt-1.5 z-50 w-[min(320px,calc(100vw-2.5rem))] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 max-h-[340px] overflow-y-auto thin-scrollbar">
+            </div>
           </div>
           <div class="min-w-0">
-            <label for="selectKelasAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Filter Kelas</label>
-            <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-              <option value="all" selected>Semua Kelas</option>
-              <option value="1UA">Kelas 1UA</option>
-              <option value="2UA">Kelas 2UA</option>
-              <option value="1WA">Kelas 1WA</option>
-              <option value="2WA">Kelas 2WA</option>
-              <option value="2AA">Kelas 2AA</option>
-            </select>
+            <label for="selectKelasAsrama" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Filter Kelas</label>
+            <div class="relative">
+              <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" class="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800">
+                <option value="all" selected>Semua Kelas</option>
+                <option value="1UA">Kelas 1UA</option>
+                <option value="2UA">Kelas 2UA</option>
+                <option value="1WA">Kelas 1WA</option>
+                <option value="2WA">Kelas 2WA</option>
+                <option value="2AA">Kelas 2AA</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
           </div>
           <div class="col-span-2 sm:col-span-1 grid grid-cols-3 gap-1.5">
             <button type="button" onclick="scrollTableTo('tableContainerAsrama', 'start')" class="min-h-[40px] py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-200 active:scale-95 transition" title="Geser ke Awal Bulan">
@@ -484,11 +555,14 @@
             </div>
           </div>
           <div>
-            <label for="selectStatusAsrama" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Filter Santri</label>
-            <select id="selectStatusAsrama" name="selectStatusAsrama" onchange="renderAsramaSpreadsheet()" title="Filter Status Santri Asrama" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-              <option value="mukim" selected>Santri Mukim Saja</option>
-              <option value="all">Semua Termasuk Laju</option>
-            </select>
+            <label for="selectStatusAsrama" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Filter Santri</label>
+            <div class="relative">
+              <select id="selectStatusAsrama" name="selectStatusAsrama" onchange="renderAsramaSpreadsheet()" title="Filter Status Santri Asrama" class="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800">
+                <option value="mukim" selected>Santri Mukim Saja</option>
+                <option value="all">Semua Termasuk Laju</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
           </div>
           <div>
             <label class="flex items-center gap-2 cursor-pointer min-h-[40px] py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl w-full">
@@ -499,39 +573,40 @@
         </div>
       </div>
 
-      <!-- HEADER BANNER ASRAMA (IDENTIK WEB UTAMA) -->
-      <div id="bannerAsrama" class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 text-white font-extrabold px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-1">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <span class="text-xs sm:text-sm tracking-wide" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA</span>
+      <!-- SPREADSHEET ASRAMA CARD -->
+      <div>
+        <div id="bannerAsrama" class="bg-slate-900 text-white font-extrabold px-4 py-2.5 rounded-t-xl border border-b-0 border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span class="text-xs sm:text-sm tracking-wide" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA</span>
+          </div>
+          <span class="text-[11px] bg-slate-800 text-emerald-300 border border-slate-700 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerAsramaSub">Subuh &amp; Malam</span>
         </div>
-        <span class="text-[11px] bg-white/20 text-emerald-100 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerAsramaSub">Subuh & Malam</span>
-      </div>
 
-      <!-- SPREADSHEET CONTAINER DENGAN HARDWARE ACCELERATED HORIZONTAL SCROLL -->
-      <div id="tableContainerAsrama" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-x-auto max-h-[75vh] relative">
-        <table id="tableAsrama" class="app-table text-xs text-left">
-          <!-- Rendered dynamically by JS -->
-        </table>
+        <div id="tableContainerAsrama" class="bg-white rounded-b-xl border border-slate-200 shadow-2xs overflow-x-auto max-h-[75vh] relative">
+          <table id="tableAsrama" class="app-table text-xs text-left">
+            <!-- Rendered dynamically by JS -->
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- ================= TAB 2: MASTER SPREADSHEET MDNU ================= -->
     <section id="panelMDNU" class="space-y-3 hidden">
       <!-- TOOLBAR KONTROL SPREADSHEET MDNU -->
-      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+      <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-3 h-3 rounded-full bg-teal-500 shrink-0"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-600 shrink-0"></span>
             <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Rekap MDNU Putra (Sore &amp; Pel 1-3)</h2>
           </div>
 
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="toggleExtraFilterPanel('mdnu')" id="btnToggleFilterMDNU" class="sm:hidden min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1 transition">
-              <span>⚙️</span>
+            <button type="button" onclick="toggleExtraFilterPanel('mdnu')" id="btnToggleFilterMDNU" class="sm:hidden min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
               <span>Filter &amp; Cari</span>
             </button>
-            <button type="button" onclick="exportToExcel('mdnu')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
+            <button type="button" onclick="exportToExcel('mdnu')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Excel</span>
             </button>
@@ -539,27 +614,36 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs items-end">
-          <div class="min-w-0">
-            <label for="selectMonthMDNU" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Bulan &amp; Tahun</label>
-            <select id="selectMonthMDNU" name="selectMonthMDNU" onchange="userSelectedMDNUMonth = true; renderMDNUSpreadsheet()" title="Pilih Bulan & Tahun MDNU" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+          <div class="min-w-0 relative" data-period-picker="mdnu">
+            <label for="selectMonthMDNU" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode / Bulan</label>
+            <select id="selectMonthMDNU" name="selectMonthMDNU" tabindex="-1" aria-hidden="true" class="sr-only">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
-              <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
-              <option value="2026-10">Oktober 2026</option>
-              <option value="2026-09">September 2026 (Terkunci)</option>
-              <option value="2026-08">Agustus 2026 (Terkunci)</option>
-              <option value="2026-07">Juli 2026 (Terkunci)</option>
             </select>
+            <button type="button" id="periodBtnMDNU" onclick="togglePeriodPicker('mdnu')" aria-haspopup="listbox" aria-expanded="false"
+              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-teal-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span id="periodBtnLabelMDNU" class="truncate">Semester 1</span>
+              </span>
+              <svg id="periodBtnChevronMDNU" class="w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="periodMenuMDNU" role="listbox" aria-label="Pilih Periode MDNU"
+              class="hidden absolute left-0 top-full mt-1.5 z-50 w-[min(320px,calc(100vw-2.5rem))] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 max-h-[340px] overflow-y-auto thin-scrollbar">
+            </div>
           </div>
           <div class="min-w-0">
-            <label for="selectKelasMDNU" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Filter Kelas</label>
-            <select id="selectKelasMDNU" name="selectKelasMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Kelas MDNU" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-              <option value="1UA" selected>Kelas 1UA</option>
-              <option value="2UA">Kelas 2UA</option>
-              <option value="1WA">Kelas 1WA</option>
-              <option value="2WA">Kelas 2WA</option>
-              <option value="2AA">Kelas 2AA</option>
-              <option value="all">Semua Kelas</option>
-            </select>
+            <label for="selectKelasMDNU" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Filter Kelas</label>
+            <div class="relative">
+              <select id="selectKelasMDNU" name="selectKelasMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Kelas MDNU" class="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800">
+                <option value="1UA" selected>Kelas 1UA</option>
+                <option value="2UA">Kelas 2UA</option>
+                <option value="1WA">Kelas 1WA</option>
+                <option value="2WA">Kelas 2WA</option>
+                <option value="2AA">Kelas 2AA</option>
+                <option value="all">Semua Kelas</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
           </div>
           <div class="col-span-2 sm:col-span-1 grid grid-cols-3 gap-1.5">
             <button type="button" onclick="scrollTableTo('tableContainerMDNU', 'start')" class="min-h-[40px] py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-200 active:scale-95 transition" title="Geser ke Awal Bulan">
@@ -591,33 +675,34 @@
         </div>
       </div>
 
-      <!-- HEADER BANNER MDNU (IDENTIK WEB UTAMA) -->
-      <div id="bannerMDNU" class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-slate-900 text-white font-extrabold px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-1">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
-          <span class="text-xs sm:text-sm tracking-wide" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA</span>
+      <!-- SPREADSHEET MDNU CARD -->
+      <div>
+        <div id="bannerMDNU" class="bg-slate-900 text-white font-extrabold px-4 py-2.5 rounded-t-xl border border-b-0 border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+            <span class="text-xs sm:text-sm tracking-wide" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA</span>
+          </div>
+          <span class="text-[11px] bg-slate-800 text-indigo-200 border border-slate-700 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerMDNUSub">Sore &amp; Pel 1-3</span>
         </div>
-        <span class="text-[11px] bg-white/20 text-indigo-100 px-2.5 py-0.5 rounded-full font-mono font-bold" id="bannerMDNUSub">Sore & Pel 1-3</span>
-      </div>
 
-      <!-- SPREADSHEET CONTAINER MDNU -->
-      <div id="tableContainerMDNU" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-x-auto max-h-[75vh] relative">
-        <table id="tableMDNU" class="app-table text-xs text-left">
-          <!-- Rendered dynamically by JS -->
-        </table>
+        <div id="tableContainerMDNU" class="bg-white rounded-b-xl border border-slate-200 shadow-2xs overflow-x-auto max-h-[75vh] relative">
+          <table id="tableMDNU" class="app-table text-xs text-left">
+            <!-- Rendered dynamically by JS -->
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- ================= TAB 3: KELOLA STATUS SANTRI ================= -->
     <section id="panelSantri" class="space-y-3 hidden">
-      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-slate-900">Database Status Santri Induk</h2>
-            <p class="text-xs text-slate-500">Atur status Mukim, Laju, Kantin, Cuti, dan Boyong sesuai hukum absensi pesantren.</p>
+            <p class="text-xs text-slate-600">Atur status Mukim, Laju, Kantin, Cuti, dan Boyong sesuai hukum absensi pesantren.</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="openModalTambahSantri()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
+            <button type="button" onclick="openModalTambahSantri()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1 shadow-2xs transition">
               <span>+ Tambah Santri</span>
             </button>
           </div>
@@ -685,25 +770,25 @@
     <!-- ================= TAB: ALOKASI JAM ASRAMA MALAM SABTU ================= -->
     <section id="panelMalamSabtu" class="space-y-3 hidden">
       <!-- HEADER CARD MALAM SABTU -->
-      <div class="bg-amber-950 text-white p-4 rounded-2xl shadow-xs border border-amber-900/60 flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-slate-900 text-white p-4 rounded-xl shadow-xs border border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-xl shrink-0">
-            🌙
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h2 class="text-sm font-black tracking-tight uppercase">Alokasi Jam Belajar Asrama Malam Sabtu</h2>
-              <span class="bg-amber-500 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Fleksibel</span>
+              <h2 class="text-sm font-extrabold tracking-tight uppercase">Alokasi Jam Belajar Asrama Malam Sabtu</h2>
+              <span class="bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">Fleksibel</span>
             </div>
-            <p class="text-xs text-amber-200/90 mt-0.5">
+            <p class="text-xs text-slate-300 mt-0.5">
               Setiap Jumat malam (Malam Sabtu), Asrama meminjam 1 sesi pelajaran MDNU. Dua sesi sisanya tetap aktif di MDNU.
             </p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
-          <label for="selectBulanMalamSabtu" class="text-[11px] font-bold text-amber-200">Pilih Bulan:</label>
-          <select id="selectBulanMalamSabtu" onchange="renderAdminPanelMalamSabtu()" class="text-xs font-bold bg-amber-900/80 border border-amber-400/40 rounded-xl px-2.5 py-1.5 text-white focus:ring-1 focus:ring-amber-300 cursor-pointer">
+          <label for="selectBulanMalamSabtu" class="text-[11px] font-bold text-slate-300">Pilih Bulan:</label>
+          <select id="selectBulanMalamSabtu" onchange="renderAdminPanelMalamSabtu()" class="text-xs font-bold bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white focus:ring-1 focus:ring-emerald-400 cursor-pointer">
             <option value="2026-11" selected>November 2026 (Aktif)</option>
             <option value="2026-10">Oktober 2026</option>
             <option value="2026-09">September 2026</option>
@@ -723,11 +808,12 @@
     <section id="panelLibur" class="space-y-3 hidden">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <!-- FORM TAMBAH LIBUR -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-          <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-            <span>🏖️</span> Tambah Hari Libur Khusus
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Tambah Hari Libur Khusus</span>
           </h2>
-          <p class="text-xs text-slate-500 leading-relaxed">
+          <p class="text-xs text-slate-600 leading-relaxed">
             Menandai tanggal tertentu sebagai hari libur pesantren. Kegiatan presensi pada tanggal tersebut otomatis ditiadakan.
           </p>
 
@@ -827,7 +913,7 @@
         </div>
 
         <!-- DAFTAR LIBUR TERDAFTAR -->
-        <div class="md:col-span-2 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+        <div class="md:col-span-2 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-extrabold text-slate-900">Daftar Hari Libur Terjadwal</h2>
             <div class="flex items-center gap-2">
@@ -879,60 +965,43 @@
     </section>
 
     <!-- ================= TAB 5: RESET DATA & KEAMANAN ================= -->
-    <section id="panelSecurity" class="space-y-3 hidden">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <section id="panelSecurity" class="space-y-4 hidden">
+      <!-- Segmented Sub-Tab Navigation -->
+      <div class="bg-white p-1.5 rounded-xl border border-slate-200 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Sub-menu Reset dan Keamanan">
+        <button type="button" id="secSubTabSemester" onclick="switchSecuritySubTab('semester')" role="tab" aria-selected="true"
+          class="min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1.5 transition">
+          <svg class="w-4 h-4 shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Semester &amp; Arsip</span>
+        </button>
+        <button type="button" id="secSubTabAkun" onclick="switchSecuritySubTab('akun')" role="tab" aria-selected="false"
+          class="min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition">
+          <svg class="w-4 h-4 shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          <span>Akun &amp; Sandi</span>
+        </button>
+        <button type="button" id="secSubTabHapus" onclick="switchSecuritySubTab('hapus')" role="tab" aria-selected="false"
+          class="min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition">
+          <svg class="w-4 h-4 shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          <span>Hapus Data</span>
+        </button>
+      </div>
 
-        <!-- GEMBOK KLARIFIKASI SEMESTER FLEKSIBEL -->
-        <div id="cardFrozenControl" class="md:col-span-2 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center font-bold text-sm">
-                🔓
-              </div>
-              <div>
-                <h2 class="text-sm font-extrabold text-slate-900">Gembok Klarifikasi Semester (Arsip Historis)</h2>
-                <p class="text-[11px] text-slate-500">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Surat Izin Pengurus.</p>
-              </div>
-            </div>
-            <span id="badgeFrozenStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              🧊 Terkunci s.d. 2026-11-30
-            </span>
-          </div>
-
-          <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-[11px] text-slate-700 leading-relaxed">
-            Mengubah batas ini hanya membuka edit sel Admin &amp; Surat Izin Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-11-30</span>.
-          </div>
-
-          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
-            <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition">
-              🔓 Buka Mulai Awal Semester (14 Jul 2026)
-            </button>
-            <button type="button" onclick="setQuickFrozenDate('2026-11-30')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
-              🧊 Kunci Semester 1 (s.d. 30 Nov 2026)
-            </button>
-          </div>
-
-          <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-col sm:flex-row sm:items-end gap-2 pt-2 border-t border-slate-100">
-            <div class="w-full sm:w-auto">
-              <label for="inputFrozenUntilDate" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Terkunci Sampai Tanggal (Custom)</label>
-              <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="w-full sm:w-auto min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
-            </div>
-            <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
-              Simpan Tanggal Gembok
-            </button>
-          </form>
+      <!-- SUB-TAB 1: SEMESTER & ARSIP -->
+      <div id="secGroupSemester" class="space-y-4">
+        <div class="px-1">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Periode Semester &amp; Arsip Historis</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Atur pembagian Semester 1 &amp; 2, perbarui snapshot arsip, dan kendalikan gembok klarifikasi.</p>
         </div>
 
         <!-- PENGATURAN PERIODE SEMESTER 1 & 2 -->
-        <div id="cardSemesterControl" class="md:col-span-2 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+        <div id="cardSemesterControl" class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center font-bold text-sm">
-                📅
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
               </div>
               <div>
                 <h2 class="text-sm font-extrabold text-slate-900">Pengaturan Periode Semester (Sem 1 &amp; Sem 2)</h2>
-                <p class="text-[11px] text-slate-500">Pisahkan rapor Semester 1, Semester 2, dan Gabungan 1 Tahun serta perbarui Snapshot Arsip.</p>
+                <p class="text-[11px] text-slate-600">Pisahkan rapor Semester 1, Semester 2, dan Gabungan 1 Tahun serta perbarui Snapshot Arsip.</p>
               </div>
             </div>
             <span id="badgeSemesterActiveStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -942,30 +1011,30 @@
 
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div class="space-y-0.5 text-[11px] text-slate-700">
-              <div class="font-extrabold text-slate-900">📦 Arsip Final Semester 1 (2026/2027)</div>
+              <div class="font-extrabold text-slate-900">Arsip Final Semester 1 (2026/2027)</div>
               <div id="infoSem1SnapshotStatus" class="font-mono text-[10.5px] text-slate-600">Memeriksa snapshot arsip...</div>
             </div>
             <button type="button" onclick="handleRefreshSem1Snapshot()" id="btnRefreshSem1Snap" class="w-full sm:w-auto min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-2xs shrink-0">
-              📸 Perbarui Snapshot Semester 1
+              Perbarui Snapshot Semester 1
             </button>
           </div>
 
-          <form onsubmit="handleSimpanSemesterConfig(event)" class="space-y-3 pt-1">
+          <form onsubmit="handleSimpanSemesterConfig(event)" class="space-y-3 pt-2 border-t border-slate-100">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div>
-                <label for="inputSem2AsramaStart" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mulai Asrama Sem 2</label>
+                <label for="inputSem2AsramaStart" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mulai Asrama Sem 2</label>
                 <input type="date" id="inputSem2AsramaStart" title="Tanggal Mulai Asrama Semester 2" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
               </div>
               <div>
-                <label for="inputSem2MdnuStart" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mulai MDNU Sem 2</label>
+                <label for="inputSem2MdnuStart" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mulai MDNU Sem 2</label>
                 <input type="date" id="inputSem2MdnuStart" title="Tanggal Mulai MDNU Semester 2" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
               </div>
               <div>
-                <label for="inputSem2EndDate" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Akhir Sem 2 (Opsional)</label>
+                <label for="inputSem2EndDate" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Akhir Sem 2 (Opsional)</label>
                 <input type="date" id="inputSem2EndDate" title="Tanggal Akhir Semester 2 (Kosongkan jika berjalan)" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800">
               </div>
               <div>
-                <label for="selectActiveSemesterDefault" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester Aktif Default</label>
+                <label for="selectActiveSemesterDefault" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Semester Aktif Default</label>
                 <select id="selectActiveSemesterDefault" title="Pilih Semester Aktif Default di Portal" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
                   <option value="sem1_2026">Semester 1 (Arsip Final)</option>
                   <option value="sem2_2026">Semester 2 (Aktif Berjalan)</option>
@@ -973,28 +1042,144 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-[10.5px] text-slate-500">Saat Semester 2 resmi dimulai, ubah <b>Semester Aktif Default</b> ke Semester 2 lalu klik Simpan.</p>
+              <p class="text-[11px] text-slate-600">Saat Semester 2 resmi dimulai, ubah <b>Semester Aktif Default</b> ke Semester 2 lalu klik Simpan.</p>
               <button type="submit" class="w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
-                💾 Simpan Pengaturan Semester
+                Simpan Pengaturan Semester
               </button>
             </div>
           </form>
         </div>
 
-        <!-- GEMBOK FREEZE & HAPUS PER TANGGAL -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-          <div class="flex items-center gap-2 text-rose-800">
-            <div class="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center font-bold text-sm">
-              🗑️
+        <!-- GEMBOK KLARIFIKASI SEMESTER FLEKSIBEL -->
+        <div id="cardFrozenControl" class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              </div>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Gembok Klarifikasi Semester (Arsip Historis)</h2>
+                <p class="text-[11px] text-slate-600">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Surat Izin Pengurus.</p>
+              </div>
             </div>
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">Hapus Data Kehadiran</h2>
-              <p class="text-[11px] text-slate-500">Hapus rekaman absen harian pada bulan aktif.</p>
+            <span id="badgeFrozenStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              Terkunci s.d. 2026-11-30
+            </span>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl text-[11px] text-slate-700 leading-relaxed">
+            Mengubah batas ini hanya membuka edit sel Admin &amp; Surat Izin Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-11-30</span>.
+          </div>
+
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+            <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs shadow-2xs transition">
+              Buka Mulai Awal Semester (14 Jul 2026)
+            </button>
+            <button type="button" onclick="setQuickFrozenDate('2026-11-30')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
+              Kunci Semester 1 (s.d. 30 Nov 2026)
+            </button>
+          </div>
+
+          <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-col sm:flex-row sm:items-end gap-2 pt-2 border-t border-slate-100">
+            <div class="w-full sm:w-auto">
+              <label for="inputFrozenUntilDate" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Terkunci Sampai Tanggal (Custom)</label>
+              <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="w-full sm:w-auto min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+            </div>
+            <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
+              Simpan Tanggal Gembok
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: AKUN & SANDI -->
+      <div id="secGroupAkun" class="hidden space-y-4">
+        <div class="px-1">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Akun Pengurus &amp; Keamanan Sandi</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Kelola akun login Ustadz/Asatidz dan perbarui kata sandi Superadmin.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- KELOLA AKUN USTADZ (FIREBASE AUTH) -->
+          <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 text-slate-800">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <div>
+                  <h2 class="text-sm font-extrabold text-slate-900">Kelola Akun Ustadz (<span id="countUstadzAccounts">0</span>)</h2>
+                  <p class="text-[11px] text-slate-600">Aktifkan/nonaktifkan akses portal ustadz atau tambah akun baru.</p>
+                </div>
+              </div>
+              <input type="text" id="searchUstadzAccount" oninput="renderUstadzAccountsList()" placeholder="Cari nama atau ID ustadz..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs w-full sm:w-56">
+            </div>
+
+            <form onsubmit="handleTambahAkunUstadz(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <input type="text" id="newUstNama" placeholder="Nama Lengkap (Ust. ...)" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs" required>
+              <input type="text" id="newUstId" placeholder="ID Panggilan (mis: zaid)" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-mono lowercase" required>
+              <input type="password" id="newUstPin" placeholder="PIN (min 6 digit)" minlength="6" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-mono" required>
+              <button type="submit" id="btnTambahAkunUst" class="min-h-[38px] px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition">+ Tambah Akun</button>
+            </form>
+
+            <div id="listUstadzAccounts" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white text-xs">
+              <div class="p-3 text-slate-500 text-center">Memuat daftar akun ustadz...</div>
             </div>
           </div>
 
-          <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-xl text-[11px] text-amber-900 leading-relaxed">
-            🧊 <b>Gembok Proteksi Historis:</b> Seluruh data tanggal <span class="font-mono font-bold">≤ 2026-11-30</span> terkunci mutlak dan ditolak sistem demi menjaga integritas arsip pondok.
+          <!-- GANTI KATA SANDI ADMIN -->
+          <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex items-center gap-2.5 text-slate-800">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              </div>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Ganti Password Admin</h2>
+                <p class="text-[11px] text-slate-600">Sinkronisasi langsung ke Cloud Firebase.</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleGantiPasswordAdmin(event)" class="space-y-2.5">
+              <div>
+                <label for="inputPassLama" class="block text-[11px] font-bold text-slate-600 mb-1">Kata Sandi Lama</label>
+                <input type="password" id="inputPassLama" name="oldPassword" autocomplete="current-password" aria-label="Kata Sandi Lama" title="Kata Sandi Lama" placeholder="Kata sandi saat ini..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
+              </div>
+              <div>
+                <label for="inputPassBaru" class="block text-[11px] font-bold text-slate-600 mb-1">Kata Sandi Baru</label>
+                <input type="password" id="inputPassBaru" name="newPassword" autocomplete="new-password" aria-label="Kata Sandi Baru" title="Kata Sandi Baru" placeholder="Kata sandi baru (minimal 6 karakter)..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
+              </div>
+              <div>
+                <label for="inputPassBaruConfirm" class="block text-[11px] font-bold text-slate-600 mb-1">Ulangi Kata Sandi Baru</label>
+                <input type="password" id="inputPassBaruConfirm" name="confirmPassword" autocomplete="new-password" aria-label="Konfirmasi Kata Sandi Baru" title="Konfirmasi Kata Sandi Baru" placeholder="Konfirmasi kata sandi baru..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
+              </div>
+              <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
+                Simpan Password Baru ke Cloud
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3: HAPUS DATA (ZONA BAHAYA) -->
+      <div id="secGroupHapus" class="hidden space-y-4">
+        <div class="bg-white p-4 sm:p-5 rounded-xl border-2 border-rose-200 space-y-3.5 max-w-xl">
+          <div class="bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs font-bold text-rose-900 flex items-center gap-2">
+            <svg class="w-4 h-4 text-rose-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>Zona Bahaya &mdash; Penghapusan Data Kehadiran</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Hapus Data Kehadiran</h2>
+              <p class="text-[11px] text-slate-600">Hapus rekaman absen harian pada bulan aktif.</p>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+            <b>Gembok Proteksi Historis:</b> Seluruh data tanggal <span class="font-mono font-bold">&le; 2026-11-30</span> terkunci mutlak dan ditolak sistem demi menjaga integritas arsip pondok.
           </div>
 
           <form onsubmit="handleHapusPerTanggal(event)" class="space-y-2.5">
@@ -1005,7 +1190,7 @@
             <div>
               <label for="selectHapusTarget" class="block text-[11px] font-bold text-slate-600 mb-1">Target Hapus</label>
               <select id="selectHapusTarget" title="Pilih Target Hapus" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-                <option value="both">Keduanya (Asrama & MDNU)</option>
+                <option value="both">Keduanya (Asrama &amp; MDNU)</option>
                 <option value="asrama">Asrama Saja</option>
                 <option value="mdnu">MDNU Saja</option>
               </select>
@@ -1015,79 +1200,22 @@
             </button>
           </form>
         </div>
-
-        <!-- GANTI KATA SANDI ADMIN -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-          <div class="flex items-center gap-2 text-slate-800">
-            <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-sm">
-              🔑
-            </div>
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">Ganti Password Admin</h2>
-              <p class="text-[11px] text-slate-500">Sinkronisasi langsung ke Cloud Firebase.</p>
-            </div>
-          </div>
-
-          <form onsubmit="handleGantiPasswordAdmin(event)" class="space-y-2.5">
-            <div>
-              <label for="inputPassLama" class="block text-[11px] font-bold text-slate-600 mb-1">Kata Sandi Lama</label>
-              <input type="password" id="inputPassLama" name="oldPassword" autocomplete="current-password" aria-label="Kata Sandi Lama" title="Kata Sandi Lama" placeholder="Kata sandi saat ini..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
-            </div>
-            <div>
-              <label for="inputPassBaru" class="block text-[11px] font-bold text-slate-600 mb-1">Kata Sandi Baru</label>
-              <input type="password" id="inputPassBaru" name="newPassword" autocomplete="new-password" aria-label="Kata Sandi Baru" title="Kata Sandi Baru" placeholder="Kata sandi baru (minimal 6 karakter)..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
-            </div>
-            <div>
-              <label for="inputPassBaruConfirm" class="block text-[11px] font-bold text-slate-600 mb-1">Ulangi Kata Sandi Baru</label>
-              <input type="password" id="inputPassBaruConfirm" name="confirmPassword" autocomplete="new-password" aria-label="Konfirmasi Kata Sandi Baru" title="Konfirmasi Kata Sandi Baru" placeholder="Konfirmasi kata sandi baru..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" required>
-            </div>
-            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
-              Simpan Password Baru ke Cloud
-            </button>
-          </form>
-        </div>
-
-        <!-- KELOLA AKUN USTADZ (FIREBASE AUTH) -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3 lg:col-span-2">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-slate-800">
-              <div class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center font-bold text-sm">
-                👨‍🏫
-              </div>
-              <div>
-                <h2 class="text-sm font-extrabold text-slate-900">Kelola Akun Ustadz (<span id="countUstadzAccounts">0</span>)</h2>
-                <p class="text-[11px] text-slate-500">Aktifkan/nonaktifkan akses portal ustadz atau tambah akun baru.</p>
-              </div>
-            </div>
-            <input type="text" id="searchUstadzAccount" oninput="renderUstadzAccountsList()" placeholder="Cari nama atau ID ustadz..." class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs w-full sm:w-56">
-          </div>
-
-          <form onsubmit="handleTambahAkunUstadz(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-            <input type="text" id="newUstNama" placeholder="Nama Lengkap (Ust. ...)" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs" required>
-            <input type="text" id="newUstId" placeholder="ID Panggilan (mis: zaid)" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-mono lowercase" required>
-            <input type="password" id="newUstPin" placeholder="PIN (min 6 digit)" minlength="6" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-mono" required>
-            <button type="submit" id="btnTambahAkunUst" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition">+ Tambah Akun</button>
-          </form>
-
-          <div id="listUstadzAccounts" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white text-xs">
-            <div class="p-3 text-slate-400 text-center">Memuat daftar akun ustadz...</div>
-          </div>
-        </div>
-
       </div>
     </section>
 
-  </main>
+      </main>
+    </div>
+  </div>
 
   <!-- ================= MODAL EDIT STATUS SANTRI ================= -->
-  <div id="modalEditSantri" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4">
+  <div id="modalEditSantri" class="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl p-5 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900" id="editSantriNama">-</h3>
-          <p class="text-xs font-mono text-slate-500" id="editSantriPin">-</p>
+          <p class="text-xs font-mono text-slate-600" id="editSantriPin">-</p>
         </div>
-        <button type="button" onclick="closeModalEditSantri()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">✕</button>
+        <button type="button" onclick="closeModalEditSantri()" aria-label="Tutup modal edit santri" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">✕</button>
       </div>
 
       <form onsubmit="handleSimpanStatusSantri(event)" class="space-y-3">
@@ -1151,14 +1279,14 @@
   </div>
 
   <!-- ================= MODAL QUICK EDIT CELL PRESENSI ================= -->
-  <div id="modalEditCell" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3.5 text-center">
-      <div class="w-10 h-10 mx-auto rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg font-bold">
-        ✏️
+  <div id="modalEditCell" class="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl p-5 shadow-2xl border border-slate-200 space-y-3.5 text-center">
+      <div class="w-10 h-10 mx-auto rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
       </div>
       <div>
         <h3 class="text-sm font-extrabold text-slate-900" id="cellModalSantriNama">-</h3>
-        <p class="text-[11px] font-mono text-slate-500" id="cellModalDetail">-</p>
+        <p class="text-[11px] font-mono text-slate-600" id="cellModalDetail">-</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2 text-xs font-bold font-mono">
@@ -1166,13 +1294,13 @@
           ✓ Hadir (H)
         </button>
         <button type="button" onclick="applyCellStatus('I')" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300">
-          📄 Izin (I)
+          Izin (I)
         </button>
         <button type="button" onclick="applyCellStatus('A')" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300">
           ✗ Alpha (A)
         </button>
         <button type="button" onclick="applyCellStatus('T')" class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300">
-          ⚖️ Takzir (T)
+          Takzir (T)
         </button>
       </div>
 
@@ -1187,8 +1315,8 @@
   </div>
 
   <!-- ================= MODAL INPUT MASSAL 1 KOLOM / 1 SESI ================= -->
-  <div id="modalBulkSession" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" onclick="closeModalBulkSession()">
-    <div class="max-w-lg w-full max-h-[90vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden" onclick="event.stopPropagation()">
+  <div id="modalBulkSession" class="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-3 sm:p-4" onclick="closeModalBulkSession()">
+    <div class="max-w-lg w-full max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden" onclick="event.stopPropagation()">
       <!-- Header -->
       <div class="bg-slate-900 text-white px-4 py-3.5 flex items-start justify-between gap-2 shrink-0">
         <div class="min-w-0">
@@ -1453,6 +1581,163 @@
       return false;
     }
 
+    // ================= CUSTOM PERIOD PICKER (SCHOLEDU STYLE) =================
+    const _periodOptionsCache = { asrama: [], mdnu: [] };
+
+    function parsePeriodOptionMeta(opt) {
+      const raw = String(opt?.label || opt?.value || '').trim();
+      const cleaned = raw
+        .replace(/[\u2B50\u{1F4C5}\u{1F4CA}\u{1F4D8}\u{1F512}\uFE0F]/gu, '')
+        .replace(/\s*\u2014\s*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      let badgeText = '';
+      let badgeTone = 'slate';
+      let body = cleaned;
+
+      if (/\(Bulan Berjalan\)/i.test(body)) {
+        badgeText = 'Berjalan';
+        badgeTone = 'emerald';
+        body = body.replace(/\(Bulan Berjalan\)/gi, '').trim();
+      } else if (/\(Belum Mulai\)/i.test(body)) {
+        badgeText = 'Belum Mulai';
+        badgeTone = 'slate';
+        body = body.replace(/\(Belum Mulai\)/gi, '').trim();
+      } else if (/\(Terkunci\)/i.test(body)) {
+        badgeText = 'Terkunci';
+        badgeTone = 'locked';
+        body = body.replace(/\(Terkunci\)/gi, '').trim();
+      } else if (/\bAktif\b/i.test(body)) {
+        badgeText = 'Aktif';
+        badgeTone = 'emerald';
+        body = body.replace(/\bAktif\b/gi, '').trim();
+      }
+
+      const rangeMatch = body.match(/\(([^)]+)\)\s*$/);
+      const subtitle = rangeMatch ? rangeMatch[1].trim() : '';
+      const shortTitle = rangeMatch ? body.replace(/\s*\([^)]+\)\s*$/, '').trim() : body;
+
+      const section = (opt?.group === 'semester' || opt?.group === 'combined') ? 'semester' : 'month';
+      return {
+        value: opt?.value || '',
+        shortTitle: shortTitle || body || opt?.value || '',
+        subtitle,
+        badgeText,
+        badgeTone,
+        section
+      };
+    }
+
+    function renderCustomPeriodPicker(cat, options, selectedVal) {
+      const isAsr = (cat === 'asrama');
+      const menuEl = document.getElementById(isAsr ? 'periodMenuAsrama' : 'periodMenuMDNU');
+      const labelEl = document.getElementById(isAsr ? 'periodBtnLabelAsrama' : 'periodBtnLabelMDNU');
+      if (!menuEl) return;
+
+      _periodOptionsCache[cat] = Array.isArray(options) ? options : [];
+      const parsed = _periodOptionsCache[cat].map(parsePeriodOptionMeta);
+      const activeItem = parsed.find(p => p.value === selectedVal) || parsed[0];
+      if (labelEl && activeItem) {
+        labelEl.textContent = activeItem.shortTitle;
+      }
+
+      const renderBadge = (item) => {
+        if (!item.badgeText) return '';
+        if (item.badgeTone === 'emerald') {
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">${item.badgeText}</span>`;
+        }
+        if (item.badgeTone === 'locked') {
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>${item.badgeText}</span>`;
+        }
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">${item.badgeText}</span>`;
+      };
+
+      const renderRow = (item) => {
+        const isSelected = (item.value === selectedVal);
+        const rowCls = isSelected
+          ? 'bg-emerald-50 text-emerald-950'
+          : 'hover:bg-slate-50 text-slate-800';
+        const checkSvg = isSelected
+          ? `<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`
+          : `<span class="w-4 shrink-0"></span>`;
+        const subHtml = item.subtitle
+          ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${item.subtitle}</span>`
+          : '';
+        return `
+          <button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}"
+            onclick="selectPeriodOption('${cat}', '${item.value}')"
+            class="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left transition ${rowCls}">
+            <span class="flex items-center gap-2 min-w-0">
+              ${checkSvg}
+              <span class="min-w-0">
+                <span class="block text-xs font-bold truncate">${item.shortTitle}</span>
+                ${subHtml}
+              </span>
+            </span>
+            ${renderBadge(item)}
+          </button>`;
+      };
+
+      const semItems = parsed.filter(p => p.section === 'semester');
+      const monthItems = parsed.filter(p => p.section === 'month');
+
+      let html = '';
+      if (semItems.length > 0) {
+        html += `<div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Rekap Semester</div>`;
+        html += semItems.map(renderRow).join('');
+      }
+      if (semItems.length > 0 && monthItems.length > 0) {
+        html += `<div class="border-t border-slate-100 my-1.5"></div>`;
+      }
+      if (monthItems.length > 0) {
+        html += `<div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Per Bulan</div>`;
+        html += monthItems.map(renderRow).join('');
+      }
+      menuEl.innerHTML = html;
+    }
+
+    function togglePeriodPicker(cat, forceClose) {
+      const other = (cat === 'asrama') ? 'mdnu' : 'asrama';
+      if (!forceClose) togglePeriodPicker(other, true);
+
+      const isAsr = (cat === 'asrama');
+      const menuEl = document.getElementById(isAsr ? 'periodMenuAsrama' : 'periodMenuMDNU');
+      const btnEl = document.getElementById(isAsr ? 'periodBtnAsrama' : 'periodBtnMDNU');
+      const chevEl = document.getElementById(isAsr ? 'periodBtnChevronAsrama' : 'periodBtnChevronMDNU');
+      if (!menuEl || !btnEl) return;
+
+      const isHidden = menuEl.classList.contains('hidden');
+      const shouldOpen = forceClose ? false : isHidden;
+
+      menuEl.classList.toggle('hidden', !shouldOpen);
+      btnEl.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (chevEl) chevEl.classList.toggle('rotate-180', shouldOpen);
+    }
+
+    function selectPeriodOption(cat, value) {
+      const isAsr = (cat === 'asrama');
+      const selEl = document.getElementById(isAsr ? 'selectMonthAsrama' : 'selectMonthMDNU');
+      if (selEl) selEl.value = value;
+      if (isAsr) {
+        userSelectedAsramaMonth = true;
+      } else {
+        userSelectedMDNUMonth = true;
+      }
+      togglePeriodPicker(cat, true);
+      renderCustomPeriodPicker(cat, _periodOptionsCache[cat], value);
+      if (isAsr) {
+        renderAsramaSpreadsheet();
+      } else {
+        renderMDNUSpreadsheet();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-period-picker="asrama"]')) togglePeriodPicker('asrama', true);
+      if (!e.target.closest('[data-period-picker="mdnu"]')) togglePeriodPicker('mdnu', true);
+    });
+
     // ================= OTOMATISASI GENERATOR PILIHAN BULAN & SEMESTER =================
     function populateMonthDropdowns() {
       const selAsr = document.getElementById('selectMonthAsrama');
@@ -1482,15 +1767,16 @@
       const html = options.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
 
       [
-        { sel: selAsr, manual: userSelectedAsramaMonth, matrix: asramaMatrixData },
-        { sel: selMdn, manual: userSelectedMDNUMonth, matrix: mdnuMatrixData },
-      ].forEach(({ sel, manual, matrix }) => {
+        { sel: selAsr, cat: 'asrama', manual: userSelectedAsramaMonth, matrix: asramaMatrixData },
+        { sel: selMdn, cat: 'mdnu', manual: userSelectedMDNUMonth, matrix: mdnuMatrixData },
+      ].forEach(({ sel, cat, manual, matrix }) => {
         if (!sel) return;
         const prevVal = sel.value;
         sel.innerHTML = html;
 
         if (manual && prevVal && options.some(o => o.value === prevVal)) {
           sel.value = prevVal;
+          renderCustomPeriodPicker(cat, options, sel.value);
           return;
         }
         const monthHasData = hasAdminMatrixDataForMonth(matrix, activeMonthKey);
@@ -1501,6 +1787,7 @@
         } else {
           sel.value = defaultSemVal;
         }
+        renderCustomPeriodPicker(cat, options, sel.value);
       });
 
       if (selSabtu) {
@@ -1832,68 +2119,122 @@
       if (el) el.classList.toggle('hidden');
     }
 
-    function toggleAdminMoreSheet(forceClose) {
-      const sheet = document.getElementById('mobileAdminMoreSheet');
-      if (!sheet) return;
-      if (forceClose) {
-        sheet.classList.add('hidden');
-        sheet.classList.remove('flex');
-        return;
-      }
-      const isHidden = sheet.classList.contains('hidden');
-      if (isHidden) {
-        sheet.classList.remove('hidden');
-        sheet.classList.add('flex');
+    function toggleMobileSidebar(forceOpen) {
+      const sidebar = document.getElementById('adminSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdrop');
+      const openBtn = document.getElementById('btnOpenMobileSidebar');
+      if (!sidebar || !backdrop) return;
+
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !isCurrentlyOpen;
+
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0');
+        backdrop.classList.remove('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+        if (window.innerWidth < 1024) document.body.style.overflow = 'hidden';
       } else {
-        sheet.classList.add('hidden');
-        sheet.classList.remove('flex');
+        sidebar.classList.add('-translate-x-full');
+        sidebar.classList.remove('translate-x-0');
+        backdrop.classList.add('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
       }
     }
 
-    function selectAdminMoreTab(tab) {
-      toggleAdminMoreSheet(true);
-      switchAdminTab(tab);
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        const backdrop = document.getElementById('mobileSidebarBackdrop');
+        if (backdrop) backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+
+    function toggleAdminSidebar() {
+      const sidebar = document.getElementById('adminSidebar');
+      if (!sidebar) return;
+      const isCollapsed = sidebar.classList.toggle('is-collapsed');
+      try {
+        localStorage.setItem('ppnu_admin_sidebar_collapsed', isCollapsed ? '1' : '0');
+      } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem('ppnu_admin_sidebar_collapsed') === '1') {
+          const sidebar = document.getElementById('adminSidebar');
+          if (sidebar) sidebar.classList.add('is-collapsed');
+        }
+      } catch (e) {}
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (typeof closeModalEditSantri === 'function') closeModalEditSantri();
+      if (typeof closeModalEditCell === 'function') closeModalEditCell();
+      if (typeof closeModalBulkSession === 'function') closeModalBulkSession();
+      togglePeriodPicker('asrama', true);
+      togglePeriodPicker('mdnu', true);
+      toggleMobileSidebar(false);
+    });
+
+    function switchSecuritySubTab(sub) {
+      const groups = {
+        semester: { el: document.getElementById('secGroupSemester'), btn: document.getElementById('secSubTabSemester') },
+        akun: { el: document.getElementById('secGroupAkun'), btn: document.getElementById('secSubTabAkun') },
+        hapus: { el: document.getElementById('secGroupHapus'), btn: document.getElementById('secSubTabHapus') }
+      };
+      Object.keys(groups).forEach(k => {
+        const g = groups[k];
+        if (!g.el || !g.btn) return;
+        const isActive = (k === sub);
+        g.el.classList.toggle('hidden', !isActive);
+        g.btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (k === 'hapus') {
+          g.btn.className = isActive
+            ? "min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold bg-rose-700 text-white shadow-xs flex items-center justify-center gap-1.5 transition"
+            : "min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition";
+        } else {
+          g.btn.className = isActive
+            ? "min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1.5 transition"
+            : "min-h-[44px] px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
+        }
+      });
+      if (sub === 'semester') {
+        if (typeof updateFrozenControlUI === 'function') updateFrozenControlUI();
+        if (typeof updateSemesterControlUI === 'function') updateSemesterControlUI();
+      }
     }
 
     function switchAdminTab(tab) {
       currentAdminTab = tab;
-      toggleAdminMoreSheet(true);
+      toggleMobileSidebar(false);
       const tabConfig = {
-        asrama: { btn: document.getElementById('tabNavAsrama'), panel: document.getElementById('panelAsrama') },
-        mdnu: { btn: document.getElementById('tabNavMDNU'), panel: document.getElementById('panelMDNU') },
-        santri: { btn: document.getElementById('tabNavSantri'), panel: document.getElementById('panelSantri') },
-        malamSabtu: { btn: document.getElementById('tabNavMalamSabtu'), panel: document.getElementById('panelMalamSabtu') },
-        libur: { btn: document.getElementById('tabNavLibur'), panel: document.getElementById('panelLibur') },
-        security: { btn: document.getElementById('tabNavSecurity'), panel: document.getElementById('panelSecurity') }
+        asrama: { btn: document.getElementById('tabNavAsrama'), panel: document.getElementById('panelAsrama'), title: 'Master Asrama' },
+        mdnu: { btn: document.getElementById('tabNavMDNU'), panel: document.getElementById('panelMDNU'), title: 'Master MDNU' },
+        santri: { btn: document.getElementById('tabNavSantri'), panel: document.getElementById('panelSantri'), title: 'Kelola Santri' },
+        malamSabtu: { btn: document.getElementById('tabNavMalamSabtu'), panel: document.getElementById('panelMalamSabtu'), title: 'Alokasi Malam Sabtu' },
+        libur: { btn: document.getElementById('tabNavLibur'), panel: document.getElementById('panelLibur'), title: 'Jadwal Hari Libur' },
+        security: { btn: document.getElementById('tabNavSecurity'), panel: document.getElementById('panelSecurity'), title: 'Reset Data & Keamanan' }
       };
+
+      const topbarTitle = document.getElementById('topbarPageTitle');
+      if (topbarTitle && tabConfig[tab]) {
+        topbarTitle.textContent = tabConfig[tab].title;
+      }
 
       Object.keys(tabConfig).forEach(t => {
         const { btn, panel } = tabConfig[t];
         if (!btn || !panel) return;
         if (t === tab) {
-          btn.className = "px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs";
+          btn.className = "sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs";
           panel.classList.remove('hidden');
         } else {
-          btn.className = "px-4 py-2.5 min-h-[44px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100";
+          btn.className = "sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white";
           panel.classList.add('hidden');
         }
       });
-
-      const mobAsr = document.getElementById('mobAdminTabAsrama');
-      const mobMdn = document.getElementById('mobAdminTabMDNU');
-      const mobSan = document.getElementById('mobAdminTabSantri');
-      const mobMore = document.getElementById('mobAdminTabMore');
-      const mobActiveMap = {
-        asrama: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80",
-        mdnu: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80",
-        santri: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-slate-900 text-white font-extrabold shadow-xs",
-        more: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-amber-50 text-amber-900 font-extrabold border border-amber-200/80"
-      };
-      const mobInactive = "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold";
-      if (mobAsr) mobAsr.className = (tab === 'asrama') ? mobActiveMap.asrama : mobInactive;
-      if (mobMdn) mobMdn.className = (tab === 'mdnu') ? mobActiveMap.mdnu : mobInactive;
-      if (mobSan) mobSan.className = (tab === 'santri') ? mobActiveMap.santri : mobInactive;
-      if (mobMore) mobMore.className = (tab === 'malamSabtu' || tab === 'libur' || tab === 'security') ? mobActiveMap.more : mobInactive;
 
       if (tab === 'asrama') renderAsramaSpreadsheet();
       if (tab === 'mdnu') renderMDNUSpreadsheet();
@@ -3777,10 +4118,10 @@
       if (badge) {
         if (frozenDate <= '2026-07-13') {
           badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
-          badge.textContent = '🔓 Klarifikasi Terbuka (Mulai 14 Jul 2026)';
+          badge.textContent = 'Klarifikasi Terbuka (Mulai 14 Jul 2026)';
         } else {
           badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
-          badge.textContent = `🧊 Terkunci s.d. ${frozenDate}`;
+          badge.textContent = `Terkunci s.d. ${frozenDate}`;
         }
       }
     }
