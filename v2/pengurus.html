@@ -616,10 +616,10 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.5.0"></script>
-  <script src="js/session-rules.js?v=2.5.0"></script>
-  <script src="js/storage-adapter.js?v=2.5.0"></script>
-  <script src="js/santri-store.js?v=2.5.0"></script>
+  <script src="js/config.js?v=2.5.1"></script>
+  <script src="js/session-rules.js?v=2.5.1"></script>
+  <script src="js/storage-adapter.js?v=2.5.1"></script>
+  <script src="js/santri-store.js?v=2.5.1"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
 
   <!-- ================= LOGIKA POS KEAMANAN ================= -->
@@ -677,9 +677,9 @@
       startLiveClock();
       populateKontrolPeriodeOptions();
       populateIzinMonthOptions();
-      checkAuthSession();
       loadOfflineFirstData();
       initFirebase();
+      checkAuthSession();
     });
 
     function startLiveClock() {
@@ -786,11 +786,21 @@
       try {
         await auth.signInWithEmailAndPassword(pengurusEmail, val);
         input.value = '';
+        if (!pengurusListenersStarted) {
+          pengurusListenersStarted = true;
+          startPengurusDataListeners();
+        }
+        showWorkspace();
         showToast('🔓 Pos Keamanan dibuka! Selamat bertugas.', '🛡️');
       } catch (e1) {
         try {
           await auth.signInWithEmailAndPassword(adminEmail, val);
           input.value = '';
+          if (!pengurusListenersStarted) {
+            pengurusListenersStarted = true;
+            startPengurusDataListeners();
+          }
+          showWorkspace();
           showToast('🔓 Pos Keamanan dibuka (Mode Admin)!', '🛡️');
         } catch (e2) {
           err.innerText = (e2 && e2.code === 'auth/too-many-requests')

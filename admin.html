@@ -1238,11 +1238,11 @@
   </div>
 
   <!-- SCRIPT LOGIKA CORE PPNU -->
-  <script src="js/config.js?v=2.5.0"></script>
-  <script src="js/session-rules.js?v=2.5.0"></script>
+  <script src="js/config.js?v=2.5.1"></script>
+  <script src="js/session-rules.js?v=2.5.1"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.5.0"></script>
-  <script src="js/storage-adapter.js?v=2.5.0"></script>
+  <script src="js/santri-store.js?v=2.5.1"></script>
+  <script src="js/storage-adapter.js?v=2.5.1"></script>
 
   <script>
     // ================= STATE SUPERADMIN =================
@@ -1645,10 +1645,6 @@
         });
 
         // 1. Listen Frozen Until Date (sandi dikelola via Firebase Auth)
-        db.ref(`${root}/ustadzAccounts`).on('value', snap => {
-          ustadzAccountsMap = snap.exists() ? (snap.val() || {}) : {};
-          renderUstadzAccountsList();
-        });
         db.ref(`${root}/frozenUntilDate`).on('value', snap => {
           const val = snap.exists() ? String(snap.val() || '').trim() : '';
           if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
@@ -1814,7 +1810,16 @@
       }
     }
 
+    let ustadzAccountsListenerAttached = false;
     function loadAllAdminData() {
+      if (db && !ustadzAccountsListenerAttached) {
+        ustadzAccountsListenerAttached = true;
+        const root = getDbRoot();
+        db.ref(`${root}/ustadzAccounts`).on('value', snap => {
+          ustadzAccountsMap = snap.exists() ? (snap.val() || {}) : {};
+          renderUstadzAccountsList();
+        });
+      }
       renderAsramaSpreadsheet();
       renderSantriIndukList();
       renderLiburTable();
