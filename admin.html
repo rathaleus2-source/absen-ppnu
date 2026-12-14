@@ -1587,7 +1587,7 @@
     function parsePeriodOptionMeta(opt) {
       const raw = String(opt?.label || opt?.value || '').trim();
       const cleaned = raw
-        .replace(/[\u2B50\u{1F4C5}\u{1F4CA}\u{1F4D8}\u{1F512}\uFE0F]/gu, '')
+        .replace(/[\u2B50\u{1F300}-\u{1FAFF}\uFE0F]/gu, '')
         .replace(/\s*\u2014\s*/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();

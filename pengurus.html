@@ -48,118 +48,182 @@
         scrollbar-width: none;
       }
     }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #047857;
+      outline-offset: 2px;
+    }
+    @media (min-width: 1024px) {
+      #pengurusSidebar.is-collapsed {
+        width: 72px;
+      }
+      #pengurusSidebar.is-collapsed .sidebar-text,
+      #pengurusSidebar.is-collapsed .sidebar-section-label,
+      #pengurusSidebar.is-collapsed .sidebar-meta-card {
+        display: none;
+      }
+      #pengurusSidebar.is-collapsed .sidebar-nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+    }
+    .thin-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-24 overflow-x-hidden">
+<body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen select-none">
 
-  <!-- ================= TOP HEADER ================= -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <a href="portal.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition" title="Kembali ke Gerbang Portal">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        </a>
-        <div>
-          <h1 class="text-sm font-extrabold tracking-tight leading-tight flex items-center gap-1.5">
-            <span>🛡️ Pos Keamanan & Takzir</span>
-          </h1>
-          <p class="text-[11px] text-slate-400 font-medium">PP. Nurul Ummah Putra</p>
+  <div class="min-h-screen flex w-full">
+
+    <!-- ================= MOBILE SIDEBAR BACKDROP (<1024px) ================= -->
+    <div id="mobileSidebarBackdropPengurus" onclick="toggleMobileSidebarPengurus(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
+
+    <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
+    <aside id="pengurusSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+      <!-- Brand Block -->
+      <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+          NU
         </div>
-      </div>
-      
-      <div class="flex items-center gap-2">
-        <div class="text-right">
-          <div id="liveClockWIB" class="text-xs font-mono font-bold text-emerald-400 leading-tight">--:--:-- WIB</div>
-          <div class="text-[9px] text-slate-400">Pos Keamanan Jaga</div>
+        <div class="sidebar-text min-w-0">
+          <div class="text-sm font-extrabold text-white tracking-tight truncate">PP. Nurul Ummah</div>
+          <div class="text-[11px] font-medium text-slate-400 truncate">Pos Keamanan</div>
         </div>
-        <button type="button" id="btnLogout" onclick="logoutPengurus()" class="hidden w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-900/60 border border-slate-700 hover:border-rose-600 text-slate-300 hover:text-rose-200 flex items-center justify-center text-xs transition" title="Kunci Pos Jaga">
-          🔒
+        <button type="button" id="btnCloseMobileSidebarPengurus" onclick="toggleMobileSidebarPengurus(false)" aria-label="Tutup menu sidebar" class="lg:hidden ml-auto min-h-[40px] min-w-[40px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
-    </div>
-  </header>
 
-  <!-- ================= 1. GERBANG SANDI KEAMANAN (PASSWORD GATE) ================= -->
-  <div id="authGateSection" class="max-w-md mx-auto p-4 pt-12 space-y-4">
-    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center text-3xl shadow-sm">
-        🛡️
-      </div>
-      <div class="space-y-1">
-        <h2 class="text-base font-extrabold text-slate-900">Gerbang Pos Keamanan</h2>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          Ruang kerja khusus divisi keamanan pondok untuk input surat izin santri, kontrol batas 15% alpha, meja nakal, dan buku takzir.
-        </p>
+      <!-- Context Strip -->
+      <div class="sidebar-meta-card px-3 pt-3 shrink-0">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-slate-300 truncate">Divisi Keamanan</span>
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-emerald-300 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Firebase Live</span>
+          </span>
+        </div>
       </div>
 
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-3 pt-2 text-left">
-        <div>
-          <label for="inputPasswordPengurus" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Pengurus</label>
-          <div class="relative">
-            <input type="password" id="inputPasswordPengurus" autocomplete="current-password" aria-label="Kata Sandi Pengurus" placeholder="Masukkan kata sandi..." class="touch-target w-full pl-3 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white" required>
-            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1" title="Lihat/Sembunyikan Kata Sandi">
-              👁️
-            </button>
+      <!-- Navigation -->
+      <nav aria-label="Menu Pos Keamanan" class="flex-1 overflow-y-auto thin-scrollbar px-3 py-4 space-y-5">
+        <div class="space-y-1">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Operasional Pos
           </div>
-          <p id="authErrorMsg" class="text-[11px] text-rose-600 font-semibold mt-1 hidden"></p>
+          <button type="button" onclick="switchTab('izin')" id="tabBtnIzin" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span class="sidebar-text truncate">Surat Izin</span>
+            <span id="badgeIzinLateCount" class="sidebar-text ml-auto text-[10px] bg-rose-600 text-white px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
+          </button>
+          <button type="button" onclick="switchTab('kontrol')" id="tabBtnKontrol" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span class="sidebar-text truncate">Kontrol &ge;15%</span>
+            <span id="badgeKontrolCount" class="sidebar-text ml-auto text-[10px] bg-rose-600 text-white px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
+          </button>
+          <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span class="sidebar-text truncate">Meja Nakal</span>
+            <span id="badgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 ml-auto shrink-0"></span>
+          </button>
+          <button type="button" onclick="switchTab('takzir')" id="tabBtnTakzir" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+            <span class="sidebar-text truncate">Buku Takzir</span>
+            <span id="badgeTakzirCount" class="sidebar-text ml-auto text-[10px] bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded-full font-mono font-bold">0</span>
+          </button>
         </div>
+      </nav>
 
-        <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-xs active:scale-[0.99] flex items-center justify-center gap-1.5">
-          <span>Buka Meja Pos Keamanan</span>
-          <span>&rarr;</span>
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ================= 2. MEJA KERJA UTAMA PENGURUS (LOGGED IN) ================= -->
-  <main id="mainWorkspaceSection" class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-3.5 space-y-3.5 hidden">
-
-    <!-- 4-TAB NAVIGATION BAR (DESKTOP & TABLET) -->
-    <nav id="desktopTopNavPengurus" class="hidden md:flex bg-white rounded-2xl p-1.5 border border-slate-200 shadow-2xs items-center gap-1.5 overflow-x-auto no-scrollbar text-[13px]">
-      <button type="button" onclick="switchTab('izin')" id="tabBtnIzin" class="touch-target flex-1 min-w-[125px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0">
-        <span>📄 Surat Izin</span>
-        <span id="badgeIzinLateCount" class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
-      </button>
-      <button type="button" onclick="switchTab('kontrol')" id="tabBtnKontrol" class="touch-target flex-1 min-w-[125px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
-        <span>📊 Kontrol &ge;15%</span>
-        <span id="badgeKontrolCount" class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full font-mono font-extrabold hidden">0</span>
-      </button>
-      <button type="button" onclick="switchTab('nakal')" id="tabBtnNakal" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative">
-        <span>🚨 Meja Nakal</span>
-        <span id="badgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2 animate-ping"></span>
-      </button>
-      <button type="button" onclick="switchTab('takzir')" id="tabBtnTakzir" class="touch-target flex-1 min-w-[115px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0">
-        <span>⚖️ Buku Takzir</span>
-        <span id="badgeTakzirCount" class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-mono">0</span>
-      </button>
-    </nav>
-
-    <!-- MENU BAWAH 4-TAB KHUSUS HP (GAYA APP MODERN) -->
-    <nav id="mobileBottomNavPengurus" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
-      <div class="grid grid-cols-4 gap-1 px-1.5 py-1.5">
-        <button type="button" onclick="switchTab('izin')" id="mobTabBtnIzin" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
-          <span class="text-lg leading-none">📄</span>
-          <span class="text-[11px] mt-1 leading-tight">Izin</span>
-          <span id="mobBadgeIzinLateCount" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
-        </button>
-        <button type="button" onclick="switchTab('kontrol')" id="mobTabBtnKontrol" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">📊</span>
-          <span class="text-[11px] mt-1 leading-tight">&ge;15%</span>
-          <span id="mobBadgeKontrolCount" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
-        </button>
-        <button type="button" onclick="switchTab('nakal')" id="mobTabBtnNakal" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">🚨</span>
-          <span class="text-[11px] mt-1 leading-tight">Nakal</span>
-          <span id="mobBadgeNakalCount" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-3 animate-ping"></span>
-        </button>
-        <button type="button" onclick="switchTab('takzir')" id="mobTabBtnTakzir" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-          <span class="text-lg leading-none">⚖️</span>
-          <span class="text-[11px] mt-1 leading-tight">Takzir</span>
-          <span id="mobBadgeTakzirCount" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-slate-800 space-y-1 shrink-0">
+        <a href="portal.html" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          <span class="sidebar-text truncate">Gerbang Portal</span>
+        </a>
+        <button type="button" onclick="logoutPengurus()" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-rose-950/70 hover:text-rose-200">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span class="sidebar-text truncate">Kunci Pos</span>
         </button>
       </div>
-    </nav>
+    </aside>
+
+    <!-- ================= RIGHT MAIN COLUMN ================= -->
+    <div class="flex-1 flex flex-col min-w-0 pb-8">
+
+      <!-- CLEAN WHITE STICKY TOP BAR -->
+      <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button type="button" id="btnOpenMobileSidebarPengurus" onclick="toggleMobileSidebarPengurus(true)" aria-label="Buka menu navigasi" aria-controls="pengurusSidebar" aria-expanded="false"
+            class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Menu</span>
+          </button>
+
+          <button type="button" id="btnToggleSidebarPengurus" onclick="togglePengurusSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </button>
+
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 leading-none">Pos Keamanan</div>
+            <h1 id="topbarPageTitlePengurus" class="text-sm sm:text-base font-extrabold text-slate-900 truncate mt-0.5">Surat Izin</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="bg-slate-100 border border-slate-200 rounded-lg px-2 sm:px-3 py-1.5 flex items-center gap-1.5 sm:gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+            <span id="liveClockWIB" class="text-[11px] sm:text-xs font-mono font-bold text-slate-800 whitespace-nowrap">--:--:-- WIB</span>
+          </div>
+          <button type="button" id="btnLogout" onclick="logoutPengurus()" class="hidden min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-xs font-semibold items-center gap-1.5 transition" title="Kunci Pos Jaga">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <span class="hidden sm:inline">Kunci</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================= 1. GERBANG SANDI KEAMANAN (PASSWORD GATE) ================= -->
+      <div id="authGateSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-4">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-base font-extrabold text-slate-900">Gerbang Pos Keamanan</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Ruang kerja khusus divisi keamanan pondok untuk input surat izin santri, kontrol batas 15% alpha, meja nakal, dan buku takzir.
+            </p>
+          </div>
+
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-3 pt-2 text-left">
+            <div>
+              <label for="inputPasswordPengurus" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Pengurus</label>
+              <div class="relative">
+                <input type="password" id="inputPasswordPengurus" autocomplete="current-password" aria-label="Kata Sandi Pengurus" placeholder="Masukkan kata sandi..." class="touch-target w-full pl-3 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-700 focus:bg-white" required>
+                <button type="button" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 text-xs p-1" title="Lihat/Sembunyikan Kata Sandi" aria-label="Lihat atau sembunyikan kata sandi">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+              </div>
+              <p id="authErrorMsg" class="text-[11px] text-rose-700 font-semibold mt-1 hidden"></p>
+            </div>
+
+            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-xs active:scale-[0.99] flex items-center justify-center gap-1.5">
+              <span>Buka Meja Pos Keamanan</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ================= 2. MEJA KERJA UTAMA PENGURUS (LOGGED IN) ================= -->
+      <main id="mainWorkspaceSection" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4 hidden">
 
     <!-- ================= TAB 1: SURAT IZIN SANTRI & PANTAUAN KEMBALI ================= -->
     <section id="panelIzin" class="space-y-3">
@@ -312,11 +376,22 @@
       <!-- TOOLBAR FILTER KONTROL >= 15% -->
       <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-2xs space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 text-xs">
-          <div>
-            <label for="selectKontrolPeriode" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Periode Hitung</label>
-            <select id="selectKontrolPeriode" onchange="userSelectedKontrolPeriode = true; renderKontrolList()" title="Pilih Periode Kontrol" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-              <option value="sem:sem1_2026" selected>⭐ Semester 1 (Jul–Nov 2026)</option>
+          <div class="relative" data-period-picker="kontrol">
+            <label for="selectKontrolPeriode" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode Hitung</label>
+            <select id="selectKontrolPeriode" tabindex="-1" aria-hidden="true" class="sr-only">
+              <option value="sem:sem1_2026" selected>Semester 1 (Jul–Nov 2026)</option>
             </select>
+            <button type="button" id="periodBtnKontrol" onclick="toggleKontrolPeriodPicker()" aria-haspopup="listbox" aria-expanded="false"
+              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span id="periodBtnLabelKontrol" class="truncate">Semester 1</span>
+              </span>
+              <svg id="periodBtnChevronKontrol" class="w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="periodMenuKontrol" role="listbox" aria-label="Pilih Periode Kontrol"
+              class="hidden absolute left-0 top-full mt-1.5 z-50 w-[min(320px,calc(100vw-2.5rem))] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 max-h-[340px] overflow-y-auto thin-scrollbar">
+            </div>
           </div>
           <div>
             <label for="selectKontrolJalur" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Jalur Absensi</label>
@@ -375,6 +450,8 @@
     </section>
 
   </main>
+    </div>
+  </div>
 
   <!-- ================= MODAL TINDAK LANJUT PEMBINAAN (>= 15%) ================= -->
   <div id="modalTindakLanjut" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeModalTindakLanjut()">
@@ -1099,45 +1176,82 @@
       }
     }
 
+    function toggleMobileSidebarPengurus(forceOpen) {
+      const sidebar = document.getElementById('pengurusSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdropPengurus');
+      const openBtn = document.getElementById('btnOpenMobileSidebarPengurus');
+      if (!sidebar || !backdrop) return;
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !isCurrentlyOpen;
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0');
+        backdrop.classList.remove('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+        if (window.innerWidth < 1024) document.body.style.overflow = 'hidden';
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        sidebar.classList.remove('translate-x-0');
+        backdrop.classList.add('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function togglePengurusSidebar() {
+      const sidebar = document.getElementById('pengurusSidebar');
+      if (!sidebar) return;
+      const isCollapsed = sidebar.classList.toggle('is-collapsed');
+      try { localStorage.setItem('ppnu_pengurus_sidebar_collapsed', isCollapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem('ppnu_pengurus_sidebar_collapsed') === '1') {
+          const sidebar = document.getElementById('pengurusSidebar');
+          if (sidebar) sidebar.classList.add('is-collapsed');
+        }
+      } catch (e) {}
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        const backdrop = document.getElementById('mobileSidebarBackdropPengurus');
+        if (backdrop) backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (typeof toggleKontrolPeriodPicker === 'function') toggleKontrolPeriodPicker(true);
+      toggleMobileSidebarPengurus(false);
+    });
+
     // ================= TAB NAVIGATION (4 TAB UTAMA) =================
     function switchTab(tab) {
       activeTab = tab;
+      toggleMobileSidebarPengurus(false);
       const tabs = {
-        izin: { btn: document.getElementById('tabBtnIzin'), panel: document.getElementById('panelIzin') },
-        kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol') },
-        nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal') },
-        takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir') },
+        izin: { btn: document.getElementById('tabBtnIzin'), panel: document.getElementById('panelIzin'), title: 'Surat Izin' },
+        kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol'), title: 'Kontrol >= 15%' },
+        nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal'), title: 'Meja Nakal' },
+        takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir'), title: 'Buku Takzir' },
       };
+
+      const titleEl = document.getElementById('topbarPageTitlePengurus');
+      if (titleEl && tabs[tab]) titleEl.textContent = tabs[tab].title;
 
       Object.keys(tabs).forEach(t => {
         const item = tabs[t];
         if (!item || !item.btn || !item.panel) return;
         if (t === tab) {
-          item.btn.className = 'touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-xs shrink-0 relative';
+          item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs';
           item.panel.classList.remove('hidden');
-          if (item.btn.scrollIntoView) item.btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         } else {
-          item.btn.className = 'touch-target flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 shrink-0 relative';
+          item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
           item.panel.classList.add('hidden');
         }
-      });
-
-      const mobTabs = {
-        izin: document.getElementById('mobTabBtnIzin'),
-        kontrol: document.getElementById('mobTabBtnKontrol'),
-        nakal: document.getElementById('mobTabBtnNakal'),
-        takzir: document.getElementById('mobTabBtnTakzir'),
-      };
-      const mobActiveStyles = {
-        izin: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80',
-        kontrol: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-rose-50 text-rose-800 font-extrabold border border-rose-200/80',
-        nakal: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-rose-50 text-rose-800 font-extrabold border border-rose-200/80',
-        takzir: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80',
-      };
-      const mobInactiveStyle = 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold';
-      Object.keys(mobTabs).forEach(t => {
-        const mobBtn = mobTabs[t];
-        if (mobBtn) mobBtn.className = (t === tab) ? mobActiveStyles[t] : mobInactiveStyle;
       });
 
       renderCurrentTab();
@@ -2614,6 +2728,80 @@
     // ================= TAB 5: KONTROL SANTRI >= 15% ALPHA =================
     const BULAN_INDO_KONTROL = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
+    let _kontrolPeriodOptionsCache = [];
+
+    function parseKontrolPeriodMeta(opt) {
+      const raw = String(opt?.label || opt?.value || '').trim();
+      const cleaned = raw.replace(/[\u2B50\u{1F300}-\u{1FAFF}\uFE0F]/gu, '').replace(/\s*\u2014\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      let badgeText = '';
+      let badgeTone = 'slate';
+      let body = cleaned;
+      if (/\(Bulan Berjalan\)/i.test(body)) { badgeText = 'Berjalan'; badgeTone = 'emerald'; body = body.replace(/\(Bulan Berjalan\)/gi, '').trim(); }
+      else if (/\(Belum Mulai\)/i.test(body)) { badgeText = 'Belum Mulai'; badgeTone = 'slate'; body = body.replace(/\(Belum Mulai\)/gi, '').trim(); }
+      else if (/\(Terkunci\)/i.test(body)) { badgeText = 'Terkunci'; badgeTone = 'locked'; body = body.replace(/\(Terkunci\)/gi, '').trim(); }
+      else if (/\bAktif\b/i.test(body)) { badgeText = 'Aktif'; badgeTone = 'emerald'; body = body.replace(/\bAktif\b/gi, '').trim(); }
+      const rangeMatch = body.match(/\(([^)]+)\)\s*$/);
+      const subtitle = rangeMatch ? rangeMatch[1].trim() : '';
+      const shortTitle = rangeMatch ? body.replace(/\s*\([^)]+\)\s*$/, '').trim() : body;
+      const section = (opt?.group === 'semester' || opt?.group === 'combined') ? 'semester' : 'month';
+      return { value: opt?.value || '', shortTitle: shortTitle || body || opt?.value || '', subtitle, badgeText, badgeTone, section };
+    }
+
+    function renderKontrolPeriodPicker(options, selectedVal) {
+      const menuEl = document.getElementById('periodMenuKontrol');
+      const labelEl = document.getElementById('periodBtnLabelKontrol');
+      if (!menuEl) return;
+      _kontrolPeriodOptionsCache = Array.isArray(options) ? options : [];
+      const parsed = _kontrolPeriodOptionsCache.map(parseKontrolPeriodMeta);
+      const activeItem = parsed.find(p => p.value === selectedVal) || parsed[0];
+      if (labelEl && activeItem) labelEl.textContent = activeItem.shortTitle;
+
+      const renderRow = (item) => {
+        const isSelected = (item.value === selectedVal);
+        const rowCls = isSelected ? 'bg-emerald-50 text-emerald-950' : 'hover:bg-slate-50 text-slate-800';
+        const checkSvg = isSelected
+          ? `<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`
+          : `<span class="w-4 shrink-0"></span>`;
+        const badgeHtml = item.badgeText
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${item.badgeTone === 'emerald' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'} shrink-0">${item.badgeText}</span>`
+          : '';
+        const subHtml = item.subtitle ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${item.subtitle}</span>` : '';
+        return `<button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}" onclick="selectKontrolPeriodOption('${item.value}')" class="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left transition ${rowCls}"><span class="flex items-center gap-2 min-w-0">${checkSvg}<span class="min-w-0"><span class="block text-xs font-bold truncate">${item.shortTitle}</span>${subHtml}</span></span>${badgeHtml}</button>`;
+      };
+
+      const semItems = parsed.filter(p => p.section === 'semester');
+      const monthItems = parsed.filter(p => p.section === 'month');
+      let html = '';
+      if (semItems.length > 0) html += `<div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Rekap Semester</div>` + semItems.map(renderRow).join('');
+      if (semItems.length > 0 && monthItems.length > 0) html += `<div class="border-t border-slate-100 my-1.5"></div>`;
+      if (monthItems.length > 0) html += `<div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Per Bulan</div>` + monthItems.map(renderRow).join('');
+      menuEl.innerHTML = html;
+    }
+
+    function toggleKontrolPeriodPicker(forceClose) {
+      const menuEl = document.getElementById('periodMenuKontrol');
+      const btnEl = document.getElementById('periodBtnKontrol');
+      const chevEl = document.getElementById('periodBtnChevronKontrol');
+      if (!menuEl || !btnEl) return;
+      const shouldOpen = forceClose ? false : menuEl.classList.contains('hidden');
+      menuEl.classList.toggle('hidden', !shouldOpen);
+      btnEl.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (chevEl) chevEl.classList.toggle('rotate-180', shouldOpen);
+    }
+
+    function selectKontrolPeriodOption(value) {
+      const selEl = document.getElementById('selectKontrolPeriode');
+      if (selEl) selEl.value = value;
+      userSelectedKontrolPeriode = true;
+      toggleKontrolPeriodPicker(true);
+      renderKontrolPeriodPicker(_kontrolPeriodOptionsCache, value);
+      renderKontrolList();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-period-picker="kontrol"]')) toggleKontrolPeriodPicker(true);
+    });
+
     function populateKontrolPeriodeOptions() {
       const sel = document.getElementById('selectKontrolPeriode');
       if (!sel) return;
@@ -2649,6 +2837,7 @@
       } else {
         sel.value = defaultVal;
       }
+      renderKontrolPeriodPicker(prioritized, sel.value);
     }
 
     function getPeriodeLabelKontrol(periode) {

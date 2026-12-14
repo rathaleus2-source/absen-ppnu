@@ -289,115 +289,178 @@
       background-color: #0284c7;
       border: 1px solid #ffffff;
     }
+
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #047857;
+      outline-offset: 2px;
+    }
+    @media (min-width: 1024px) {
+      #santriSidebar.is-collapsed {
+        width: 72px;
+      }
+      #santriSidebar.is-collapsed .sidebar-text,
+      #santriSidebar.is-collapsed .sidebar-section-label,
+      #santriSidebar.is-collapsed .sidebar-meta-card {
+        display: none;
+      }
+      #santriSidebar.is-collapsed .sidebar-nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+    }
+    .thin-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-24 md:pb-16">
+<body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen select-none">
 
-  <!-- ================= TOP HEADER TRANSPARAN MADING ================= -->
-  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-md border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-7 h-7 rounded-lg bg-emerald-600 flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs">
+  <div class="min-h-screen flex w-full">
+
+    <!-- ================= MOBILE SIDEBAR BACKDROP (<1024px) ================= -->
+    <div id="mobileSidebarBackdropSantri" onclick="toggleMobileSidebarSantri(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
+
+    <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
+    <aside id="santriSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+      <!-- Brand Block -->
+      <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
           NU
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight truncate">Mading Kehadiran Santri</h1>
-            <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold border border-emerald-500/30">v2.0</span>
+        <div class="sidebar-text min-w-0">
+          <div class="text-sm font-extrabold text-white tracking-tight truncate">PP. Nurul Ummah</div>
+          <div class="text-[11px] font-medium text-slate-400 truncate">Mading Santri</div>
+        </div>
+        <button type="button" id="btnCloseMobileSidebarSantri" onclick="toggleMobileSidebarSantri(false)" aria-label="Tutup menu sidebar" class="lg:hidden ml-auto min-h-[40px] min-w-[40px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Context Strip -->
+      <div class="sidebar-meta-card px-3 pt-3 shrink-0">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-slate-300 truncate">Portal Publik</span>
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-emerald-300 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Data Live</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav aria-label="Menu Mading Santri" class="flex-1 overflow-y-auto thin-scrollbar px-3 py-4 space-y-5">
+        <div class="space-y-1">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Mading Presensi
           </div>
-          <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate">Pondok Pesantren Nurul Ummah Putra</p>
+          <button type="button" onclick="switchSantriTab('asrama')" id="tabBtnAsrama" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="sidebar-text truncate">Master Asrama</span>
+          </button>
+          <button type="button" onclick="switchSantriTab('mdnu')" id="tabBtnMDNU" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span class="sidebar-text truncate">Master MDNU</span>
+          </button>
+          <button type="button" onclick="switchSantriTab('kartu')" id="tabBtnKartu" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+            <span class="sidebar-text truncate">Kartu Santri</span>
+          </button>
         </div>
-      </div>
+      </nav>
 
-      <!-- Jam WIB Live -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <div class="text-right">
-          <div id="liveClockSantri" class="text-[11px] sm:text-xs font-mono font-bold text-emerald-400 leading-tight whitespace-nowrap">--:--:-- WIB</div>
-          <div class="text-[10px] text-slate-400 hidden sm:block">Portal Santri (Live)</div>
+      <!-- Sidebar Footer (Isolated: Static info only, NO portal links) -->
+      <div class="sidebar-text p-4 border-t border-slate-800 text-[11px] text-slate-400 shrink-0">
+        PP. Nurul Ummah Putra &bull; Yogyakarta
+      </div>
+    </aside>
+
+    <!-- ================= RIGHT MAIN COLUMN ================= -->
+    <div class="flex-1 flex flex-col min-w-0 pb-8">
+
+      <!-- CLEAN WHITE STICKY TOP BAR -->
+      <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button type="button" id="btnOpenMobileSidebarSantri" onclick="toggleMobileSidebarSantri(true)" aria-label="Buka menu navigasi" aria-controls="santriSidebar" aria-expanded="false"
+            class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Menu</span>
+          </button>
+
+          <button type="button" id="btnToggleSidebarSantri" onclick="toggleSantriSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </button>
+
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 leading-none">Mading Santri</div>
+            <h1 id="topbarPageTitleSantri" class="text-sm sm:text-base font-extrabold text-slate-900 truncate mt-0.5">Master Asrama</h1>
+          </div>
         </div>
-      </div>
-    </div>
-  </header>
 
-  <!-- ================= NAVIGASI DESKTOP + SEARCH BAR SANTRI ================= -->
-  <nav class="bg-white border-b border-slate-200/90 shadow-2xs sticky top-[49px] sm:top-[53px] z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 flex flex-col md:flex-row md:items-center md:justify-between gap-2 py-2 text-xs font-bold">
-      <div class="hidden md:flex items-center gap-1.5 shrink-0">
-        <!-- TAB 1: ASRAMA -->
-        <button type="button" onclick="switchSantriTab('asrama')" id="tabBtnAsrama" class="px-4 py-2.5 min-h-[42px] rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs">
-          <span>🏠</span>
-          <span>Master Asrama</span>
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="bg-slate-100 border border-slate-200 rounded-lg px-2 sm:px-3 py-1.5 flex items-center gap-1.5 sm:gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+            <span id="liveClockSantri" class="text-[11px] sm:text-xs font-mono font-bold text-slate-800 whitespace-nowrap">--:--:-- WIB</span>
+          </div>
+        </div>
+      </header>
 
-        <!-- TAB 2: MDNU -->
-        <button type="button" onclick="switchSantriTab('mdnu')" id="tabBtnMDNU" class="px-4 py-2.5 min-h-[42px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-          <span>📖</span>
-          <span>Master MDNU</span>
-        </button>
+      <!-- ================= KONTEN UTAMA SPREADSHEET ================= -->
+      <main class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4">
 
-        <!-- TAB 3: KARTU SANTRI -->
-        <button type="button" onclick="switchSantriTab('kartu')" id="tabBtnKartu" class="px-4 py-2.5 min-h-[42px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100">
-          <span>💳</span>
-          <span>Kartu Santri</span>
-        </button>
-      </div>
-
-      <!-- SEARCH BAR SANTRI CEPAT -->
-      <div class="w-full md:w-72 relative shrink-0">
-        <input type="text" id="inputSearchSantri" oninput="handleSearchFilter()" placeholder="Cari nama atau PIN santri..." class="w-full pl-8 pr-3 py-2 min-h-[42px] rounded-xl bg-slate-50 border border-slate-200 text-[13px] md:text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-700">
-        <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-      </div>
-    </div>
-  </nav>
-
-  <!-- ================= MENU BAWAH KHUSUS HP (GAYA APP MODERN) ================= -->
-  <nav id="mobileBottomNavSantri" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
-    <div class="grid grid-cols-3 gap-1 px-2 py-1.5">
-      <button type="button" onclick="switchSantriTab('asrama')" id="mobTabBtnAsrama" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
-        <span class="text-lg leading-none">🏠</span>
-        <span class="text-[11px] mt-1 leading-tight">Asrama</span>
-      </button>
-      <button type="button" onclick="switchSantriTab('mdnu')" id="mobTabBtnMDNU" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-        <span class="text-lg leading-none">📖</span>
-        <span class="text-[11px] mt-1 leading-tight">MDNU</span>
-      </button>
-      <button type="button" onclick="switchSantriTab('kartu')" id="mobTabBtnKartu" class="flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-        <span class="text-lg leading-none">💳</span>
-        <span class="text-[11px] mt-1 leading-tight">Kartu</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- ================= KONTEN UTAMA SPREADSHEET ================= -->
-  <main class="max-w-7xl mx-auto px-2 sm:px-4 py-3 space-y-3">
+        <!-- SEARCH BAR SANTRI CEPAT -->
+        <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-2">
+          <div class="w-full relative">
+            <label for="inputSearchSantri" class="sr-only">Cari nama atau PIN santri</label>
+            <input type="text" id="inputSearchSantri" oninput="handleSearchFilter()" placeholder="Cari nama atau PIN santri..." class="w-full pl-9 pr-3 py-2 min-h-[42px] rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-700">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+        </div>
 
     <!-- ================= TAB 1: SPREADSHEET ASRAMA PUTRA ================= -->
     <section id="panelAsrama" class="space-y-3">
       <!-- CONTROL TOOLBAR ASRAMA (SESUAI ANOTASI: TANPA DOWNLOAD EXCEL & AUTO-HIDE LIBUR) -->
       <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div class="min-w-0">
-            <label for="selectMonthAsrama" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">BULAN & TAHUN</label>
-            <select id="selectMonthAsrama" name="selectMonthAsrama" onchange="userSelectedAsramaMonth = true; renderAsramaSpreadsheet()" title="Pilih Bulan & Tahun Asrama" aria-label="Pilih Bulan & Tahun Asrama" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+          <div class="min-w-0 relative" data-period-picker="asrama">
+            <label for="selectMonthAsrama" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode / Bulan</label>
+            <select id="selectMonthAsrama" name="selectMonthAsrama" tabindex="-1" aria-hidden="true" class="sr-only">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
-              <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
-              <option value="2026-10">Oktober 2026</option>
-              <option value="2026-09">September 2026</option>
-              <option value="2026-08">Agustus 2026</option>
-              <option value="2026-07">Juli 2026</option>
             </select>
+            <button type="button" id="periodBtnAsrama" onclick="togglePeriodPicker('asrama')" aria-haspopup="listbox" aria-expanded="false"
+              class="w-full sm:min-w-[180px] min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span id="periodBtnLabelAsrama" class="truncate">Semester 1</span>
+              </span>
+              <svg id="periodBtnChevronAsrama" class="w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="periodMenuAsrama" role="listbox" aria-label="Pilih Periode Asrama"
+              class="hidden absolute left-0 top-full mt-1.5 z-50 w-[min(320px,calc(100vw-2.5rem))] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 max-h-[340px] overflow-y-auto thin-scrollbar">
+            </div>
           </div>
 
           <div class="min-w-0">
-            <label for="selectKelasAsrama" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">FILTER KELAS</label>
-            <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" aria-label="Pilih Jenjang Kelas Asrama" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-emerald-500 cursor-pointer">
-              <option value="all" selected>Semua Kelas</option>
-              <option value="1UA">Kelas 1UA</option>
-              <option value="2UA">Kelas 2UA</option>
-              <option value="1WA">Kelas 1WA</option>
-              <option value="2WA">Kelas 2WA</option>
-              <option value="2AA">Kelas 2AA</option>
-            </select>
+            <label for="selectKelasAsrama" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Filter Kelas</label>
+            <div class="relative">
+              <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" aria-label="Pilih Jenjang Kelas Asrama" class="appearance-none w-full sm:w-auto min-h-[42px] text-xs font-bold bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-slate-800 cursor-pointer">
+                <option value="all" selected>Semua Kelas</option>
+                <option value="1UA">Kelas 1UA</option>
+                <option value="2UA">Kelas 2UA</option>
+                <option value="1WA">Kelas 1WA</option>
+                <option value="2WA">Kelas 2WA</option>
+                <option value="2AA">Kelas 2AA</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
           </div>
         </div>
 
@@ -411,20 +474,21 @@
         </div>
       </div>
 
-      <!-- BANNER STATUS ASRAMA -->
-      <div class="rounded-xl bg-emerald-900 text-white px-3 py-1.5 sm:px-3.5 sm:py-2 flex flex-wrap items-center justify-between gap-1 shadow-2xs">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-[11px] sm:text-xs font-extrabold tracking-tight uppercase" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA - OKTOBER 2026</span>
+      <!-- BANNER STATUS ASRAMA + TABEL -->
+      <div>
+        <div class="rounded-t-xl bg-slate-900 text-white px-4 py-2.5 border border-b-0 border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span class="text-xs font-extrabold tracking-wide uppercase" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA - OKTOBER 2026</span>
+          </div>
+          <div class="text-[11px] font-mono text-emerald-300 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-full font-bold" id="bannerAsramaSub">Memuat tanggal...</div>
         </div>
-        <div class="text-[10.5px] sm:text-[11px] font-mono text-emerald-200" id="bannerAsramaSub">Memuat tanggal...</div>
-      </div>
 
-      <!-- SPREADSHEET TABLE ASRAMA CONTAINER -->
-      <div id="containerTableAsrama" class="overflow-x-auto bg-white border border-slate-300 rounded-2xl shadow-xs max-h-[75vh]">
-        <table id="tableAsrama" class="app-table">
-          <!-- Rendered dynamically by JS -->
-        </table>
+        <div id="containerTableAsrama" class="overflow-x-auto bg-white border border-slate-300 rounded-b-xl shadow-2xs max-h-[75vh]">
+          <table id="tableAsrama" class="app-table">
+            <!-- Rendered dynamically by JS -->
+          </table>
+        </div>
       </div>
     </section>
 
@@ -433,28 +497,37 @@
       <!-- CONTROL TOOLBAR MDNU (SESUAI ANOTASI: TANPA DOWNLOAD EXCEL & AUTO-HIDE LIBUR) -->
       <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div class="min-w-0">
-            <label for="selectMonthMDNU" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">BULAN & TAHUN</label>
-            <select id="selectMonthMDNU" name="selectMonthMDNU" onchange="userSelectedMDNUMonth = true; renderMDNUSpreadsheet()" title="Pilih Bulan & Tahun MDNU" aria-label="Pilih Bulan & Tahun MDNU" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-indigo-500 cursor-pointer">
+          <div class="min-w-0 relative" data-period-picker="mdnu">
+            <label for="selectMonthMDNU" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode / Bulan</label>
+            <select id="selectMonthMDNU" name="selectMonthMDNU" tabindex="-1" aria-hidden="true" class="sr-only">
               <option value="2026-11" selected>November 2026 (Aktif)</option>
-              <option value="all">⭐ Rekap Kumulatif (Juli s.d Terbaru)</option>
-              <option value="2026-10">Oktober 2026</option>
-              <option value="2026-09">September 2026</option>
-              <option value="2026-08">Agustus 2026</option>
-              <option value="2026-07">Juli 2026</option>
             </select>
+            <button type="button" id="periodBtnMDNU" onclick="togglePeriodPicker('mdnu')" aria-haspopup="listbox" aria-expanded="false"
+              class="w-full sm:min-w-[180px] min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              <span class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-teal-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span id="periodBtnLabelMDNU" class="truncate">Semester 1</span>
+              </span>
+              <svg id="periodBtnChevronMDNU" class="w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="periodMenuMDNU" role="listbox" aria-label="Pilih Periode MDNU"
+              class="hidden absolute left-0 top-full mt-1.5 z-50 w-[min(320px,calc(100vw-2.5rem))] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 max-h-[340px] overflow-y-auto thin-scrollbar">
+            </div>
           </div>
 
           <div class="min-w-0">
-            <label for="selectKelasMDNU" class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-0.5">FILTER KELAS</label>
-            <select id="selectKelasMDNU" name="selectKelasMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Jenjang Kelas MDNU" aria-label="Pilih Jenjang Kelas MDNU" class="w-full sm:w-auto min-h-[40px] text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 focus:ring-1 focus:ring-indigo-500 cursor-pointer">
-              <option value="1UA" selected>Kelas 1UA</option>
-              <option value="2UA">Kelas 2UA</option>
-              <option value="1WA">Kelas 1WA</option>
-              <option value="2WA">Kelas 2WA</option>
-              <option value="2AA">Kelas 2AA</option>
-              <option value="all">Semua Kelas</option>
-            </select>
+            <label for="selectKelasMDNU" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Filter Kelas</label>
+            <div class="relative">
+              <select id="selectKelasMDNU" name="selectKelasMDNU" onchange="renderMDNUSpreadsheet()" title="Pilih Jenjang Kelas MDNU" aria-label="Pilih Jenjang Kelas MDNU" class="appearance-none w-full sm:w-auto min-h-[42px] text-xs font-bold bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-slate-800 cursor-pointer">
+                <option value="1UA" selected>Kelas 1UA</option>
+                <option value="2UA">Kelas 2UA</option>
+                <option value="1WA">Kelas 1WA</option>
+                <option value="2WA">Kelas 2WA</option>
+                <option value="2AA">Kelas 2AA</option>
+                <option value="all">Semua Kelas</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
           </div>
         </div>
 
@@ -468,20 +541,21 @@
         </div>
       </div>
 
-      <!-- BANNER STATUS MDNU -->
-      <div class="rounded-xl bg-indigo-950 text-white px-3 py-1.5 sm:px-3.5 sm:py-2 flex flex-wrap items-center justify-between gap-1 shadow-2xs">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-          <span class="text-[11px] sm:text-xs font-extrabold tracking-tight uppercase" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA - KELAS 1UA</span>
+      <!-- BANNER STATUS MDNU + TABEL -->
+      <div>
+        <div class="rounded-t-xl bg-slate-900 text-white px-4 py-2.5 border border-b-0 border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+            <span class="text-xs font-extrabold tracking-wide uppercase" id="bannerMDNUTitle">TABEL REKAPITULASI MDNU PUTRA - KELAS 1UA</span>
+          </div>
+          <div class="text-[11px] font-mono text-indigo-200 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-full font-bold" id="bannerMDNUSub">Memuat tanggal...</div>
         </div>
-        <div class="text-[10.5px] sm:text-[11px] font-mono text-indigo-200" id="bannerMDNUSub">Memuat tanggal...</div>
-      </div>
 
-      <!-- SPREADSHEET TABLE MDNU CONTAINER -->
-      <div id="containerTableMDNU" class="overflow-x-auto bg-white border border-slate-300 rounded-2xl shadow-xs max-h-[75vh]">
-        <table id="tableMDNU" class="app-table">
-          <!-- Rendered dynamically by JS -->
-        </table>
+        <div id="containerTableMDNU" class="overflow-x-auto bg-white border border-slate-300 rounded-b-xl shadow-2xs max-h-[75vh]">
+          <table id="tableMDNU" class="app-table">
+            <!-- Rendered dynamically by JS -->
+          </table>
+        </div>
       </div>
     </section>
 
@@ -547,7 +621,9 @@
       </div>
     </section>
 
-  </main>
+      </main>
+    </div>
+  </div>
 
   <!-- ================= MODAL DETAIL SANTRI: DUAL-RAPOR & TIMELINE ================= -->
   <div id="detailModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden" onclick="tutupModalDetail(event)">
@@ -909,6 +985,135 @@
       return false;
     }
 
+    // ================= CUSTOM PERIOD PICKER =================
+    const _periodOptionsCache = { asrama: [], mdnu: [] };
+
+    function parsePeriodOptionMeta(opt) {
+      const raw = String(opt?.label || opt?.value || '').trim();
+      const cleaned = raw
+        .replace(/[\u2B50\u{1F300}-\u{1FAFF}\uFE0F]/gu, '')
+        .replace(/\s*\u2014\s*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      let badgeText = '';
+      let badgeTone = 'slate';
+      let body = cleaned;
+
+      if (/\(Bulan Berjalan\)/i.test(body)) {
+        badgeText = 'Berjalan';
+        badgeTone = 'emerald';
+        body = body.replace(/\(Bulan Berjalan\)/gi, '').trim();
+      } else if (/\(Belum Mulai\)/i.test(body)) {
+        badgeText = 'Belum Mulai';
+        badgeTone = 'slate';
+        body = body.replace(/\(Belum Mulai\)/gi, '').trim();
+      } else if (/\(Terkunci\)/i.test(body)) {
+        badgeText = 'Terkunci';
+        badgeTone = 'locked';
+        body = body.replace(/\(Terkunci\)/gi, '').trim();
+      } else if (/\bAktif\b/i.test(body)) {
+        badgeText = 'Aktif';
+        badgeTone = 'emerald';
+        body = body.replace(/\bAktif\b/gi, '').trim();
+      }
+
+      const rangeMatch = body.match(/\(([^)]+)\)\s*$/);
+      const subtitle = rangeMatch ? rangeMatch[1].trim() : '';
+      const shortTitle = rangeMatch ? body.replace(/\s*\([^)]+\)\s*$/, '').trim() : body;
+      const section = (opt?.group === 'semester' || opt?.group === 'combined') ? 'semester' : 'month';
+
+      return { value: opt?.value || '', shortTitle: shortTitle || body || opt?.value || '', subtitle, badgeText, badgeTone, section };
+    }
+
+    function renderCustomPeriodPicker(cat, options, selectedVal) {
+      const isAsr = (cat === 'asrama');
+      const menuEl = document.getElementById(isAsr ? 'periodMenuAsrama' : 'periodMenuMDNU');
+      const labelEl = document.getElementById(isAsr ? 'periodBtnLabelAsrama' : 'periodBtnLabelMDNU');
+      if (!menuEl) return;
+
+      _periodOptionsCache[cat] = Array.isArray(options) ? options : [];
+      const parsed = _periodOptionsCache[cat].map(parsePeriodOptionMeta);
+      const activeItem = parsed.find(p => p.value === selectedVal) || parsed[0];
+      if (labelEl && activeItem) labelEl.textContent = activeItem.shortTitle;
+
+      const renderBadge = (item) => {
+        if (!item.badgeText) return '';
+        if (item.badgeTone === 'emerald') {
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">${item.badgeText}</span>`;
+        }
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">${item.badgeText}</span>`;
+      };
+
+      const renderRow = (item) => {
+        const isSelected = (item.value === selectedVal);
+        const rowCls = isSelected ? 'bg-emerald-50 text-emerald-950' : 'hover:bg-slate-50 text-slate-800';
+        const checkSvg = isSelected
+          ? `<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`
+          : `<span class="w-4 shrink-0"></span>`;
+        const subHtml = item.subtitle ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${item.subtitle}</span>` : '';
+        return `
+          <button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}"
+            onclick="selectPeriodOption('${cat}', '${item.value}')"
+            class="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left transition ${rowCls}">
+            <span class="flex items-center gap-2 min-w-0">
+              ${checkSvg}
+              <span class="min-w-0">
+                <span class="block text-xs font-bold truncate">${item.shortTitle}</span>
+                ${subHtml}
+              </span>
+            </span>
+            ${renderBadge(item)}
+          </button>`;
+      };
+
+      const semItems = parsed.filter(p => p.section === 'semester');
+      const monthItems = parsed.filter(p => p.section === 'month');
+      let html = '';
+      if (semItems.length > 0) {
+        html += `<div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Rekap Semester</div>` + semItems.map(renderRow).join('');
+      }
+      if (semItems.length > 0 && monthItems.length > 0) html += `<div class="border-t border-slate-100 my-1.5"></div>`;
+      if (monthItems.length > 0) {
+        html += `<div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Per Bulan</div>` + monthItems.map(renderRow).join('');
+      }
+      menuEl.innerHTML = html;
+    }
+
+    function togglePeriodPicker(cat, forceClose) {
+      const other = (cat === 'asrama') ? 'mdnu' : 'asrama';
+      if (!forceClose) togglePeriodPicker(other, true);
+
+      const isAsr = (cat === 'asrama');
+      const menuEl = document.getElementById(isAsr ? 'periodMenuAsrama' : 'periodMenuMDNU');
+      const btnEl = document.getElementById(isAsr ? 'periodBtnAsrama' : 'periodBtnMDNU');
+      const chevEl = document.getElementById(isAsr ? 'periodBtnChevronAsrama' : 'periodBtnChevronMDNU');
+      if (!menuEl || !btnEl) return;
+
+      const isHidden = menuEl.classList.contains('hidden');
+      const shouldOpen = forceClose ? false : isHidden;
+      menuEl.classList.toggle('hidden', !shouldOpen);
+      btnEl.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (chevEl) chevEl.classList.toggle('rotate-180', shouldOpen);
+    }
+
+    function selectPeriodOption(cat, value) {
+      const isAsr = (cat === 'asrama');
+      const selEl = document.getElementById(isAsr ? 'selectMonthAsrama' : 'selectMonthMDNU');
+      if (selEl) selEl.value = value;
+      if (isAsr) userSelectedAsramaMonth = true;
+      else userSelectedMDNUMonth = true;
+      togglePeriodPicker(cat, true);
+      renderCustomPeriodPicker(cat, _periodOptionsCache[cat], value);
+      if (isAsr) renderAsramaSpreadsheet();
+      else renderMDNUSpreadsheet();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-period-picker="asrama"]')) togglePeriodPicker('asrama', true);
+      if (!e.target.closest('[data-period-picker="mdnu"]')) togglePeriodPicker('mdnu', true);
+    });
+
     // ================= OTOMATISASI GENERATOR PILIHAN BULAN & SEMESTER =================
     function populateMonthDropdowns() {
       const selAsr = document.getElementById('selectMonthAsrama');
@@ -935,15 +1140,16 @@
       const html = options.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
 
       [
-        { sel: selAsr, manual: userSelectedAsramaMonth, matrix: asramaMatrixData },
-        { sel: selMdn, manual: userSelectedMDNUMonth, matrix: mdnuMatrixData },
-      ].forEach(({ sel, manual, matrix }) => {
+        { sel: selAsr, cat: 'asrama', manual: userSelectedAsramaMonth, matrix: asramaMatrixData },
+        { sel: selMdn, cat: 'mdnu', manual: userSelectedMDNUMonth, matrix: mdnuMatrixData },
+      ].forEach(({ sel, cat, manual, matrix }) => {
         if (!sel) return;
         const prevVal = sel.value;
         sel.innerHTML = html;
 
         if (manual && prevVal && options.some(o => o.value === prevVal)) {
           sel.value = prevVal;
+          renderCustomPeriodPicker(cat, options, sel.value);
           return;
         }
         const monthHasData = hasMatrixDataForMonth(matrix, activeMonthKey);
@@ -954,6 +1160,7 @@
         } else {
           sel.value = defaultSemVal;
         }
+        renderCustomPeriodPicker(cat, options, sel.value);
       });
     }
 
@@ -1150,35 +1357,81 @@
       }
     }
 
+    function toggleMobileSidebarSantri(forceOpen) {
+      const sidebar = document.getElementById('santriSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdropSantri');
+      const openBtn = document.getElementById('btnOpenMobileSidebarSantri');
+      if (!sidebar || !backdrop) return;
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !isCurrentlyOpen;
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0');
+        backdrop.classList.remove('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+        if (window.innerWidth < 1024) document.body.style.overflow = 'hidden';
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        sidebar.classList.remove('translate-x-0');
+        backdrop.classList.add('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function toggleSantriSidebar() {
+      const sidebar = document.getElementById('santriSidebar');
+      if (!sidebar) return;
+      const isCollapsed = sidebar.classList.toggle('is-collapsed');
+      try { localStorage.setItem('ppnu_santri_sidebar_collapsed', isCollapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem('ppnu_santri_sidebar_collapsed') === '1') {
+          const sidebar = document.getElementById('santriSidebar');
+          if (sidebar) sidebar.classList.add('is-collapsed');
+        }
+      } catch (e) {}
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        const backdrop = document.getElementById('mobileSidebarBackdropSantri');
+        if (backdrop) backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      togglePeriodPicker('asrama', true);
+      togglePeriodPicker('mdnu', true);
+      toggleMobileSidebarSantri(false);
+      if (typeof tutupModalDetail === 'function') tutupModalDetail();
+    });
+
     // ================= TAB SWITCHER (ASRAMA, MDNU, KARTU SANTRI) =================
     function switchSantriTab(tab) {
       currentSantriTab = tab;
+      toggleMobileSidebarSantri(false);
       const btnAsr = document.getElementById('tabBtnAsrama');
       const btnMdn = document.getElementById('tabBtnMDNU');
       const btnKrt = document.getElementById('tabBtnKartu');
       const panelAsr = document.getElementById('panelAsrama');
       const panelMdn = document.getElementById('panelMDNU');
       const panelKrt = document.getElementById('panelKartu');
+      const titleEl = document.getElementById('topbarPageTitleSantri');
 
-      const activeClass = "px-4 py-2.5 min-h-[42px] rounded-xl transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white shadow-2xs";
-      const inactiveClass = "px-4 py-2.5 min-h-[42px] rounded-xl transition flex items-center gap-1.5 shrink-0 text-slate-600 hover:bg-slate-100";
+      const titles = { asrama: 'Master Asrama', mdnu: 'Master MDNU', kartu: 'Kartu Santri' };
+      if (titleEl && titles[tab]) titleEl.textContent = titles[tab];
+
+      const activeClass = "sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs";
+      const inactiveClass = "sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white";
 
       if (btnAsr) btnAsr.className = (tab === 'asrama') ? activeClass : inactiveClass;
       if (btnMdn) btnMdn.className = (tab === 'mdnu') ? activeClass : inactiveClass;
       if (btnKrt) btnKrt.className = (tab === 'kartu') ? activeClass : inactiveClass;
-
-      const mobAsr = document.getElementById('mobTabBtnAsrama');
-      const mobMdn = document.getElementById('mobTabBtnMDNU');
-      const mobKrt = document.getElementById('mobTabBtnKartu');
-      const mobActiveMap = {
-        asrama: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80",
-        mdnu: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80",
-        kartu: "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-slate-900 text-white font-extrabold shadow-xs"
-      };
-      const mobInactive = "flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold";
-      if (mobAsr) mobAsr.className = (tab === 'asrama') ? mobActiveMap.asrama : mobInactive;
-      if (mobMdn) mobMdn.className = (tab === 'mdnu') ? mobActiveMap.mdnu : mobInactive;
-      if (mobKrt) mobKrt.className = (tab === 'kartu') ? mobActiveMap.kartu : mobInactive;
 
       if (tab === 'asrama') {
         if (panelAsr) panelAsr.classList.remove('hidden');

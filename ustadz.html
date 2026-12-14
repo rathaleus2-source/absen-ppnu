@@ -45,79 +45,164 @@
     .no-scrollbar {
       -ms-overflow-style: none;
     }
+    :root {
+      --ustadz-sidebar-w: 256px;
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #047857;
+      outline-offset: 2px;
+    }
+    @media (min-width: 1024px) {
+      #ustadzSidebar.is-collapsed {
+        width: 72px;
+      }
+      #ustadzSidebar.is-collapsed .sidebar-text,
+      #ustadzSidebar.is-collapsed .sidebar-section-label,
+      #ustadzSidebar.is-collapsed .sidebar-meta-card {
+        display: none;
+      }
+      #ustadzSidebar.is-collapsed .sidebar-nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+    }
+    .thin-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased font-sans pb-44 md:pb-24 overflow-x-hidden select-none">
+<body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen select-none">
 
-  <!-- ================= TOP HEADER APLIKASI ================= -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
-    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <a href="portal.html" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition shrink-0" title="Kembali ke Gerbang Portal">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        </a>
-        <div class="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center font-bold text-sm tracking-wider text-emerald-100 shadow-xs border border-emerald-600 shrink-0">
+  <div class="min-h-screen flex w-full">
+
+    <!-- ================= MOBILE SIDEBAR BACKDROP (<1024px) ================= -->
+    <div id="mobileSidebarBackdropUstadz" onclick="toggleMobileSidebarUstadz(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
+
+    <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
+    <aside id="ustadzSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+      <!-- Brand Block -->
+      <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
           NU
         </div>
-        <div class="min-w-0">
-          <h1 class="text-sm font-extrabold tracking-tight leading-tight truncate">Portal Ustadz &amp; Asatidz</h1>
-          <p class="text-[11px] text-slate-400 font-medium truncate">PP. Nurul Ummah Putra &amp; Putri</p>
+        <div class="sidebar-text min-w-0">
+          <div class="text-sm font-extrabold text-white tracking-tight truncate">PP. Nurul Ummah</div>
+          <div class="text-[11px] font-medium text-slate-400 truncate">Portal Ustadz</div>
+        </div>
+        <button type="button" id="btnCloseMobileSidebarUstadz" onclick="toggleMobileSidebarUstadz(false)" aria-label="Tutup menu sidebar" class="lg:hidden ml-auto min-h-[40px] min-w-[40px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Context Strip -->
+      <div class="sidebar-meta-card px-3 pt-3 shrink-0">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span id="sessionBadgeTop" class="text-[11px] font-semibold text-slate-200 truncate">Memuat sesi...</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="text-right hidden xs:block sm:block">
-          <div id="liveClockWIB" class="text-xs font-mono font-bold text-emerald-400 leading-tight">--:--:-- WIB</div>
-          <div id="sessionBadgeTop" class="text-[10px] text-slate-300 font-medium">Memuat sesi...</div>
+      <!-- Navigation -->
+      <nav aria-label="Menu Portal Ustadz" class="flex-1 overflow-y-auto thin-scrollbar px-3 py-4 space-y-5">
+        <div class="space-y-1">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Presensi &amp; Rekap
+          </div>
+          <button type="button" onclick="switchPortalTab('santri')" id="tabBtnSantri" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span class="sidebar-text truncate">Absen Santri</span>
+          </button>
+          <button type="button" onclick="switchPortalTab('asatidz')" id="tabBtnAsatidz" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="sidebar-text truncate">Absen Asatidz</span>
+            <span id="badgeAsatidzPending" class="sidebar-text hidden ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-extrabold leading-5 text-center">0</span>
+          </button>
+          <button type="button" onclick="switchPortalTab('rekap')" id="tabBtnRekap" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span class="sidebar-text truncate">Rekap &amp; Jadwal</span>
+            <span id="iconLockRekap" class="sidebar-text ml-auto text-[10px] font-mono text-slate-400">Kunci</span>
+          </button>
         </div>
-        <span id="ustadzNameChip" class="hidden sm:inline-flex items-center px-2 py-1 rounded-lg bg-emerald-950/80 border border-emerald-700/60 text-[11px] font-semibold text-emerald-200 max-w-[140px] truncate"></span>
-        <button type="button" id="btnGantiPinUstadz" onclick="openModalGantiPinUstadz()" class="hidden min-h-[34px] px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition items-center gap-1" title="Ganti PIN Pribadi">
-          <span>🔑</span>
-        </button>
-        <button type="button" id="btnTogglePiketMode" onclick="handlePiketModeButton()" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition flex items-center gap-1" title="Buka / Kunci Mode Piket Pengelola">
-          <span>🔒</span>
-          <span class="hidden sm:inline">Piket</span>
-        </button>
-        <button type="button" onclick="logoutAsatidz()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-rose-400 transition" title="Kunci / Keluar">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-slate-800 space-y-1 shrink-0">
+        <a href="portal.html" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          <span class="sidebar-text truncate">Gerbang Portal</span>
+        </a>
+        <button type="button" onclick="logoutAsatidz()" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-rose-950/70 hover:text-rose-200">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span class="sidebar-text truncate">Keluar / Kunci</span>
         </button>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- ================= STATUS SESI & GEMBOK KELAS ================= -->
-  <div id="sessionBanner" class="bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-4 py-2 text-xs">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 font-semibold min-w-0">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" id="sessionPulse"></span>
-        <span id="sessionStatusText" class="truncate">Sesi Pelajaran 1 (18:30 - 19:40 WIB)</span>
+    <!-- ================= RIGHT MAIN COLUMN ================= -->
+    <div class="flex-1 flex flex-col min-w-0 pb-24">
+
+      <!-- CLEAN WHITE STICKY TOP BAR -->
+      <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button type="button" id="btnOpenMobileSidebarUstadz" onclick="toggleMobileSidebarUstadz(true)" aria-label="Buka menu navigasi" aria-controls="ustadzSidebar" aria-expanded="false"
+            class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Menu</span>
+          </button>
+
+          <button type="button" id="btnToggleSidebarUstadz" onclick="toggleUstadzSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </button>
+
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 leading-none">Portal Ustadz</div>
+            <h1 id="topbarPageTitleUstadz" class="text-sm sm:text-base font-extrabold text-slate-900 truncate mt-0.5">Absen Santri</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="hidden sm:flex bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+            <span id="liveClockWIB" class="text-xs font-mono font-bold text-slate-800 whitespace-nowrap">--:--:-- WIB</span>
+          </div>
+          <span id="ustadzNameChip" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 max-w-[140px] truncate"></span>
+          <button type="button" id="btnGantiPinUstadz" onclick="openModalGantiPinUstadz()" class="hidden min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold transition items-center gap-1" title="Ganti PIN Pribadi" aria-label="Ganti PIN Pribadi">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          </button>
+          <button type="button" id="btnTogglePiketMode" onclick="handlePiketModeButton()" class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition flex items-center gap-1.5" title="Buka / Kunci Mode Piket Pengelola">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <span class="hidden sm:inline">Piket</span>
+          </button>
+          <button type="button" onclick="logoutAsatidz()" class="min-h-[38px] min-w-[38px] rounded-lg bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 flex items-center justify-center text-slate-700 hover:text-rose-700 transition" title="Kunci / Keluar" aria-label="Kunci atau Keluar">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================= STATUS SESI & GEMBOK KELAS ================= -->
+      <div id="sessionBanner" class="bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-3 sm:px-6 py-2 text-xs">
+        <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-semibold min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0" id="sessionPulse"></span>
+            <span id="sessionStatusText" class="truncate">Sesi Pelajaran 1 (18:30 - 19:40 WIB)</span>
+          </div>
+          <span id="lockBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+            Buka Kelas
+          </span>
+        </div>
       </div>
-      <span id="lockBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
-        Buka Kelas
-      </span>
-    </div>
-  </div>
 
-  <!-- ================= MAIN CONTAINER ================= -->
-  <main id="mainUstadzContent" class="max-w-5xl mx-auto px-3.5 sm:px-5 pt-3.5 space-y-3.5 hidden">
-
-    <!-- NAVIGASI DESKTOP 3 TAB -->
-    <div id="desktopTopNavUstadz" class="hidden md:flex bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs gap-1.5 text-xs">
-      <button type="button" onclick="switchPortalTab('santri')" id="tabBtnSantri" class="touch-target flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 bg-slate-900 text-white shadow-xs">
-        <span>📚</span>
-        <span>Absen Santri</span>
-      </button>
-      <button type="button" onclick="switchPortalTab('asatidz')" id="tabBtnAsatidz" class="touch-target flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-        <span>👨‍🏫</span>
-        <span>Absen Asatidz</span>
-        <span id="badgeAsatidzPending" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-mono font-extrabold leading-5 text-center">0</span>
-      </button>
-      <button type="button" onclick="switchPortalTab('rekap')" id="tabBtnRekap" class="touch-target flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-        <span>📊</span>
-        <span>Rekap &amp; Jadwal</span>
-        <span id="iconLockRekap" class="text-[11px]">🔒</span>
-      </button>
-    </div>
+      <!-- ================= MAIN CONTAINER ================= -->
+      <main id="mainUstadzContent" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4 hidden">
 
     <!-- ================= TAB 1: ABSEN SANTRI (PAGI / SORE / PEL 1-3) ================= -->
     <section id="panelAbsenSantri" class="space-y-3.5">
@@ -383,39 +468,22 @@
       </div>
     </section>
 
-  </main>
+      </main>
 
-  <!-- ================= FLOATING SAVE BAR (KHUSUS TAB ABSEN SANTRI) ================= -->
-  <div id="bottomActionBar" class="fixed bottom-[68px] md:bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 z-30 shadow-lg hidden">
-    <div class="max-w-5xl mx-auto flex items-center md:justify-end gap-2.5">
-      <button type="button" onclick="setSemuaHadir()" id="btnSemuaHadir" class="touch-target px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-[13px] font-bold transition active:scale-95 shrink-0">
-        Semua Hadir
-      </button>
-      <button type="button" onclick="simpanPresensiKelas()" id="btnSimpan" class="touch-target flex-1 md:flex-none md:min-w-[260px] py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 active:scale-[0.98]">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-        <span id="btnSimpanText">Simpan Presensi Kelas</span>
-      </button>
+      <!-- ================= FLOATING SAVE BAR (KHUSUS TAB ABSEN SANTRI) ================= -->
+      <div id="bottomActionBar" class="fixed bottom-0 left-0 right-0 lg:left-[var(--ustadz-sidebar-w,256px)] bg-white border-t border-slate-200 px-4 py-2.5 z-30 shadow-lg hidden">
+        <div class="max-w-[1600px] mx-auto flex items-center md:justify-end gap-2.5">
+          <button type="button" onclick="setSemuaHadir()" id="btnSemuaHadir" class="touch-target px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-[13px] font-bold transition active:scale-95 shrink-0">
+            Semua Hadir
+          </button>
+          <button type="button" onclick="simpanPresensiKelas()" id="btnSimpan" class="touch-target flex-1 md:flex-none md:min-w-[260px] py-2.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 active:scale-[0.98]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span id="btnSimpanText">Simpan Presensi Kelas</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
-
-  <!-- ================= NAVIGASI BAWAH MOBILE (GAYA APP HP 3 TAB) ================= -->
-  <nav id="mobileBottomNavUstadz" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.12)] hidden" aria-label="Menu Utama Mobile Ustadz">
-    <div class="grid grid-cols-3 gap-1 max-w-md mx-auto">
-      <button type="button" onclick="switchPortalTab('santri')" id="mobTabBtnSantri" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80">
-        <span class="text-lg leading-none">📚</span>
-        <span class="text-[11px] mt-1 leading-tight">Santri</span>
-      </button>
-      <button type="button" onclick="switchPortalTab('asatidz')" id="mobTabBtnAsatidz" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-        <span class="text-lg leading-none">👨‍🏫</span>
-        <span class="text-[11px] mt-1 leading-tight">Asatidz</span>
-        <span id="mobBadgeAsatidzPending" class="hidden absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-mono font-extrabold leading-4 text-center">0</span>
-      </button>
-      <button type="button" onclick="switchPortalTab('rekap')" id="mobTabBtnRekap" class="relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold">
-        <span class="text-lg leading-none" id="mobIconLockRekap">🔒</span>
-        <span class="text-[11px] mt-1 leading-tight">Rekap</span>
-      </button>
-    </div>
-  </nav>
 
   <!-- ================= MODAL BADAL / IZIN / KOSONG ASATIDZ ================= -->
   <div id="modalBadalAsatidz" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeModalBadalAsatidz()">
@@ -1046,39 +1114,82 @@
     }
 
     // ================= NAVIGASI 3 TAB UTAMA =================
+    function toggleMobileSidebarUstadz(forceOpen) {
+      const sidebar = document.getElementById('ustadzSidebar');
+      const backdrop = document.getElementById('mobileSidebarBackdropUstadz');
+      const openBtn = document.getElementById('btnOpenMobileSidebarUstadz');
+      if (!sidebar || !backdrop) return;
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !isCurrentlyOpen;
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebar.classList.add('translate-x-0');
+        backdrop.classList.remove('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+        if (window.innerWidth < 1024) document.body.style.overflow = 'hidden';
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        sidebar.classList.remove('translate-x-0');
+        backdrop.classList.add('hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function toggleUstadzSidebar() {
+      const sidebar = document.getElementById('ustadzSidebar');
+      if (!sidebar) return;
+      const isCollapsed = sidebar.classList.toggle('is-collapsed');
+      document.documentElement.style.setProperty('--ustadz-sidebar-w', isCollapsed ? '72px' : '256px');
+      try { localStorage.setItem('ppnu_ustadz_sidebar_collapsed', isCollapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem('ppnu_ustadz_sidebar_collapsed') === '1') {
+          const sidebar = document.getElementById('ustadzSidebar');
+          if (sidebar) sidebar.classList.add('is-collapsed');
+          document.documentElement.style.setProperty('--ustadz-sidebar-w', '72px');
+        }
+      } catch (e) {}
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        const backdrop = document.getElementById('mobileSidebarBackdropUstadz');
+        if (backdrop) backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      toggleMobileSidebarUstadz(false);
+      if (typeof closeModalBadalAsatidz === 'function') closeModalBadalAsatidz();
+    });
+
     function switchPortalTab(tab) {
       activePortalTab = tab;
+      toggleMobileSidebarUstadz(false);
       const desktopTabs = {
-        santri: { btn: document.getElementById('tabBtnSantri'), panel: document.getElementById('panelAbsenSantri') },
-        asatidz: { btn: document.getElementById('tabBtnAsatidz'), panel: document.getElementById('panelAbsenAsatidz') },
-        rekap: { btn: document.getElementById('tabBtnRekap'), panel: document.getElementById('panelRekapAsatidz') },
+        santri: { btn: document.getElementById('tabBtnSantri'), panel: document.getElementById('panelAbsenSantri'), title: 'Absen Santri' },
+        asatidz: { btn: document.getElementById('tabBtnAsatidz'), panel: document.getElementById('panelAbsenAsatidz'), title: 'Absen Asatidz' },
+        rekap: { btn: document.getElementById('tabBtnRekap'), panel: document.getElementById('panelRekapAsatidz'), title: 'Rekap & Jadwal' },
       };
+
+      const titleEl = document.getElementById('topbarPageTitleUstadz');
+      if (titleEl && desktopTabs[tab]) titleEl.textContent = desktopTabs[tab].title;
 
       Object.keys(desktopTabs).forEach(k => {
-        const t = desktopTabs[k];
-        if (!t || !t.btn || !t.panel) return;
+        const item = desktopTabs[k];
+        if (!item || !item.btn || !item.panel) return;
         if (k === tab) {
-          t.btn.className = 'touch-target flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 bg-slate-900 text-white shadow-xs';
-          t.panel.classList.remove('hidden');
+          item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs';
+          item.panel.classList.remove('hidden');
         } else {
-          t.btn.className = 'touch-target flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
-          t.panel.classList.add('hidden');
+          item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
+          item.panel.classList.add('hidden');
         }
-      });
-
-      const mobTabs = {
-        santri: document.getElementById('mobTabBtnSantri'),
-        asatidz: document.getElementById('mobTabBtnAsatidz'),
-        rekap: document.getElementById('mobTabBtnRekap'),
-      };
-      const mobActive = {
-        santri: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/80',
-        asatidz: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-amber-50 text-amber-900 font-extrabold border border-amber-200/80',
-        rekap: 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 bg-slate-100 text-slate-900 font-extrabold border border-slate-300',
-      };
-      const mobIdle = 'relative flex flex-col items-center justify-center min-h-[54px] rounded-xl transition active:scale-95 text-slate-500 hover:bg-slate-50 font-semibold';
-      Object.keys(mobTabs).forEach(k => {
-        if (mobTabs[k]) mobTabs[k].className = (k === tab) ? mobActive[k] : mobIdle;
       });
 
       const bottomSaveBar = document.getElementById('bottomActionBar');
