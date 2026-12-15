@@ -80,7 +80,9 @@ function updateAiConfigUI() {
   if (notice) notice.classList.toggle('hidden', isOnline);
 
   if (metaEl) {
-    const srcLabel = aiAdminConfig.source === 'vps_manual' ? 'VPS Manual' : (aiAdminConfig.source === 'local_tunnel' ? 'Tunnel Lokal' : 'belum tersambung');
+    const srcLabel = url.includes('workers.dev')
+      ? 'Cloudflare Worker'
+      : (aiAdminConfig.source === 'vps_manual' ? 'Cloudflare Worker / VPS' : (aiAdminConfig.source === 'local_tunnel' ? 'Tunnel Lokal' : 'belum tersambung'));
     let timeLabel = '';
     if (aiAdminConfig.updatedAt) {
       try {
@@ -138,7 +140,7 @@ async function testAiConnection() {
   const t0 = performance.now();
   try {
     if (btn) btn.disabled = true;
-    if (fbEl) { fbEl.textContent = 'Menghubungi webhook n8n...'; fbEl.className = 'font-semibold text-slate-600'; }
+    if (fbEl) { fbEl.textContent = 'Menghubungi server Asisten AI...'; fbEl.className = 'font-semibold text-slate-600'; }
     const token = await user.getIdToken();
     const res = await fetch(url, {
       method: 'POST',
@@ -149,12 +151,13 @@ async function testAiConnection() {
     const ms = Math.round(performance.now() - t0);
     const data = await res.json().catch(() => ({}));
     if (res.ok && data && data.ok) {
-      if (fbEl) { fbEl.textContent = `Terhubung (${ms} ms, v${data.version || '2.5.2'}).`; fbEl.className = 'font-semibold text-emerald-700'; }
+      const prov = data.provider ? `${data.provider} • ` : '';
+      if (fbEl) { fbEl.textContent = `Terhubung (${ms} ms, ${prov}v${data.version || '2.6.0'}).`; fbEl.className = 'font-semibold text-emerald-700'; }
     } else {
       if (fbEl) { fbEl.textContent = `Gagal (HTTP ${res.status}): ${data.message || 'cek endpoint'}`; fbEl.className = 'font-semibold text-rose-700'; }
     }
   } catch (e) {
-    const msg = e.name === 'AbortError' ? 'Timeout (>12 detik).' : 'Tidak dapat menjangkau server n8n.';
+    const msg = e.name === 'AbortError' ? 'Timeout (>12 detik).' : 'Tidak dapat menjangkau server Asisten AI.';
     if (fbEl) { fbEl.textContent = msg; fbEl.className = 'font-semibold text-rose-700'; }
   } finally {
     clearTimeout(timer);
@@ -273,7 +276,11 @@ function handleAiChatSubmit(e) {
 async function sendAiPrompt(msg) {
   const url = String(aiAdminConfig.webhookUrl || '').trim();
   if (!url) {
-    aiLastUserPrompt = msg;
+    const history = aiChatMessagesList
+    .filter(m => m && (m.role === 'user' || m.role === 'ai') && m.text)
+    .slice(-6)
+    .map(m => ({ role: m.role, text: m.text }));
+  aiLastUserPrompt = msg;
     aiChatMessagesList.push({ role: 'user', text: msg });
     aiChatMessagesList.push({ role: 'error', text: 'URL Webhook Asisten AI belum diatur. Buka Pengaturan AI untuk menghubungkan ke n8n/VPS.' });
     renderAiChatMessages();
@@ -285,6 +292,10 @@ async function sendAiPrompt(msg) {
     renderAiChatMessages();
     return;
   }
+  const history = aiChatMessagesList
+    .filter(m => m && (m.role === 'user' || m.role === 'ai') && m.text)
+    .slice(-6)
+    .map(m => ({ role: m.role, text: m.text }));
   aiLastUserPrompt = msg;
   aiChatMessagesList.push({ role: 'user', text: msg });
   aiChatBusy = true;
@@ -299,7 +310,7 @@ async function sendAiPrompt(msg) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ action: 'chat', message: msg, sessionId: getAiSessionId() }),
+      body: JSON.stringify({ action: 'chat', message: msg, sessionId: getAiSessionId(), history }),
       signal: ctrl.signal
     });
     const data = await res.json().catch(() => ({}));
@@ -311,7 +322,7 @@ async function sendAiPrompt(msg) {
   } catch (e) {
     const errTxt = e.name === 'AbortError'
       ? 'Permintaan melebihi batas waktu (45 detik). Coba pertanyaan yang lebih spesifik.'
-      : 'Tidak dapat terhubung ke server n8n. Pastikan komputer/tunnel atau VPS aktif.';
+      : 'Tidak dapat terhubung ke server Asisten AI. Pastikan URL Worker / server aktif.';
     aiChatMessagesList.push({ role: 'error', text: errTxt });
   } finally {
     clearTimeout(timer);
