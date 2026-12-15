@@ -1,0 +1,537 @@
+/**
+ * admin-libur.js - Alokasi Malam Sabtu & Manajemen Hari Libur
+ */
+let activeMalamSabtuDate = '';
+
+function setTabMalamSabtuAktif(dateISO) {
+  activeMalamSabtuDate = dateISO;
+  renderAdminPanelMalamSabtu();
+}
+
+function renderAdminPanelMalamSabtu() {
+  const container = document.getElementById('containerMalamSabtuContent');
+  if (!container) return;
+
+  const selectBulan = document.getElementById('selectBulanMalamSabtu');
+  const monthVal = selectBulan ? selectBulan.value : '2026-10';
+  const [yearStr, monthStr] = monthVal.split('-');
+  const year = parseInt(yearStr, 10);
+  const month = parseInt(monthStr, 10);
+  const totalDays = new Date(year, month, 0).getDate();
+
+  // Kumpulkan seluruh tanggal Jumat dalam bulan ini
+  const jumatDates = [];
+  const startDay = (monthVal === '2026-07') ? 14 : 1;
+  for (let day = startDay; day <= totalDays; day++) {
+    const dt = new Date(year, month - 1, day);
+    if (dt.getDay() === 5) { // 5 = Jumat
+      const dd = String(day).padStart(2, '0');
+      const dateISO = `${yearStr}-${monthStr}-${dd}`;
+      jumatDates.push({
+        day,
+        month,
+        dateISO,
+        displayLabel: `${dd}/${monthStr}/${yearStr}`,
+        isFrozen: (dateISO <= getFrozenDate())
+      });
+    }
+  }
+
+  if (jumatDates.length === 0) {
+    container.innerHTML = `<div class="bg-white border border-amber-200 rounded-2xl p-6 text-center text-xs text-amber-800 italic">Tidak ada tanggal Jumat (Malam Sabtu) pada bulan yang dipilih.</div>`;
+    return;
+  }
+
+  if (!activeMalamSabtuDate || !jumatDates.some(d => d.dateISO === activeMalamSabtuDate)) {
+    activeMalamSabtuDate = jumatDates[0].dateISO;
+  }
+
+  const activeObj = jumatDates.find(d => d.dateISO === activeMalamSabtuDate) || jumatDates[0];
+  const curSetting = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[activeObj.dateISO]) || 'pel1';
+  const isFrozen = activeObj.isFrozen;
+
+  // 1. Tab Navigasi Tanggal Jumat
+  let tabsHtml = `<div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-black text-slate-500 uppercase tracking-wider">Pilih Tanggal Jumat Malam:</span>
+      <span class="text-[11px] font-mono font-bold text-amber-800">${jumatDates.length} Tanggal Jumat</span>
+    </div>
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">`;
+
+  jumatDates.forEach(d => {
+    const isSelected = (d.dateISO === activeMalamSabtuDate);
+    const dVal = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[d.dateISO]) || 'pel1';
+    const slotLabel = dVal === 'pel1' ? 'Jam 1' : (dVal === 'pel2' ? 'Jam 2' : 'Jam 3');
+
+    const btnClass = isSelected
+      ? 'bg-amber-600 text-white shadow-xs border-amber-600 font-extrabold ring-2 ring-amber-400/40'
+      : 'bg-slate-50 text-slate-700 hover:bg-amber-50 hover:border-amber-300 border-slate-200 font-semibold';
+    const badgeClass = isSelected
+      ? 'bg-amber-900 text-amber-100'
+      : 'bg-white text-amber-900 border border-amber-200';
+
+    tabsHtml += `
+      <button type="button" onclick="setTabMalamSabtuAktif('${d.dateISO}')"
+        class="touch-target px-3.5 py-2 rounded-xl text-xs border transition flex items-center gap-2 shrink-0 cursor-pointer ${btnClass}">
+        <span>Jumat, ${d.displayLabel}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${badgeClass}">${slotLabel}</span>
+        ${d.isFrozen ? '<span title="Data Historis Terkunci">🧊</span>' : ''}
+      </button>
+    `;
+  });
+
+  tabsHtml += `</div></div>`;
+
+  // 2. Options Card Jam 1, Jam 2, Jam 3
+  const options = [
+    {
+      key: 'pel1',
+      title: 'Jam 1 (Sesi Awal)',
+      jam: '18:30 - 19:40 WIB',
+      asrama: 'Asrama mengambil Jam 1 (Cutoff 19:40 WIB)',
+      mdnu: 'MDNU: Pel 2 (19:40-21:00) & Pel 3 (21:00-22:30) Aktif',
+      mdnuLibur: 'Pel 1 MDNU: Libur (Dipinjam Asrama)'
+    },
+    {
+      key: 'pel2',
+      title: 'Jam 2 (Sesi Tengah)',
+      jam: '19:40 - 21:00 WIB',
+      asrama: 'Asrama mengambil Jam 2 (Cutoff 21:00 WIB)',
+      mdnu: 'MDNU: Pel 1 (18:30-19:40) & Pel 3 (21:00-22:30) Aktif',
+      mdnuLibur: 'Pel 2 MDNU: Libur (Dipinjam Asrama)'
+    },
+    {
+      key: 'pel3',
+      title: 'Jam 3 (Sesi Akhir)',
+      jam: '21:00 - 22:30 WIB',
+      asrama: 'Asrama mengambil Jam 3 (Cutoff 22:30 WIB)',
+      mdnu: 'MDNU: Pel 1 (18:30-19:40) & Pel 2 (19:40-21:00) Aktif',
+      mdnuLibur: 'Pel 3 MDNU: Libur (Dipinjam Asrama)'
+    }
+  ];
+
+  let frozenWarning = '';
+  if (isFrozen) {
+    frozenWarning = `
+      <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900 flex items-center gap-2">
+        <span class="text-base">🧊</span>
+        <div>
+          <b>Gembok Proteksi Historis:</b> Tanggal <span class="font-mono font-bold">${activeObj.dateISO}</span> berada pada periode historis terkunci (≤ ${getFrozenDate()}). Nilai ini terkunci mutlak demi integritas data arsip pesantren dan tidak dapat diubah.
+        </div>
+      </div>
+    `;
+  }
+
+  let cardsHtml = `
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-sm flex items-center justify-center shrink-0">📅</span>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-sm">Pengaturan Tanggal: <span class="text-amber-800 font-mono">${activeObj.dateISO}</span> (Jumat Malam)</h3>
+            <p class="text-[11px] text-slate-500">Pilih alokasi jam belajar Asrama untuk tanggal terpilih di atas:</p>
+          </div>
+        </div>
+        <span class="self-start sm:self-auto text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse"></span>
+          Terpilih: ${curSetting === 'pel1' ? 'Jam 1 (Sesi Awal)' : (curSetting === 'pel2' ? 'Jam 2 (Sesi Tengah)' : 'Jam 3 (Sesi Akhir)')}
+        </span>
+      </div>
+
+      ${frozenWarning}
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+  `;
+
+  options.forEach(opt => {
+    const isSelected = (curSetting === opt.key);
+    const cardClass = isSelected
+      ? 'bg-amber-50/80 border-2 border-amber-500 ring-2 ring-amber-400/30 shadow-xs'
+      : (isFrozen
+          ? 'bg-slate-50 border border-slate-200 opacity-60 cursor-not-allowed'
+          : 'bg-slate-50/70 border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 cursor-pointer');
+
+    const checkIcon = isSelected
+      ? `<span class="w-5 h-5 rounded-full bg-amber-600 text-white text-xs flex items-center justify-center font-black">✓</span>`
+      : `<span class="w-5 h-5 rounded-full border border-slate-300 bg-white"></span>`;
+
+    const clickAction = isFrozen
+      ? `alert('Tanggal ini sudah di-freeze (kunci mutlak) untuk menjaga integritas data historis.')`
+      : `ubahSettingMalamSabtuTanggal('${activeObj.dateISO}', '${opt.key}')`;
+
+    cardsHtml += `
+      <div onclick="${clickAction}"
+        class="p-4 rounded-xl transition flex flex-col justify-between gap-3 ${cardClass}">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="font-extrabold text-xs sm:text-sm text-slate-900 block">${opt.title}</span>
+            <span class="font-mono text-[11px] font-bold text-amber-800 block mt-0.5">${opt.jam}</span>
+          </div>
+          ${checkIcon}
+        </div>
+        <div class="space-y-1.5 pt-2 border-t border-slate-200/60 text-[11px]">
+          <div class="text-slate-800 font-semibold flex items-start gap-1.5">
+            <span class="text-amber-600 font-bold shrink-0">🏠</span>
+            <span>${opt.asrama}</span>
+          </div>
+          <div class="text-emerald-700 font-semibold flex items-start gap-1.5">
+            <span class="text-emerald-600 font-bold shrink-0">📚</span>
+            <span>${opt.mdnu}</span>
+          </div>
+          <div class="text-slate-500 text-[10px] italic flex items-start gap-1.5 pt-0.5">
+            <span class="text-slate-400 font-bold shrink-0">⚪</span>
+            <span>${opt.mdnuLibur}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  cardsHtml += `
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = tabsHtml + cardsHtml;
+}
+
+async function ubahSettingMalamSabtuTanggal(dateISO, sesi) {
+  if (dateISO <= getFrozenDate()) {
+    alert('Tanggal ini sudah di-freeze (kunci mutlak) untuk menjaga integritas data historis.');
+    return;
+  }
+  if (!db) {
+    alert('Koneksi Firebase belum siap.');
+    return;
+  }
+
+  settingMalamSabtuPerTanggal[dateISO] = sesi;
+  try {
+    localStorage.setItem('ppnu_cached_settingMalamSabtu', JSON.stringify(settingMalamSabtuPerTanggal));
+  } catch (e) {}
+
+  const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+
+  // Atomic update multi-path: update setting dan re-distribusikan jam scan yang sudah ada
+  const updates = {};
+  updates[`${root}/settingMalamSabtuPerTanggal/${dateISO}`] = sesi;
+
+  const allPins = Object.keys(rawSantriList.reduce((acc, s) => { acc[s.pin] = true; return acc; }, {}));
+  allPins.forEach(pin => {
+    const a_rec = (asramaMatrixData[pin] && asramaMatrixData[pin][dateISO]) || {};
+    const m_rec = (mdnuMatrixData[pin] && mdnuMatrixData[pin][dateISO]) || {};
+    if (!a_rec.malam_time && !m_rec.pel1_time && !m_rec.pel2_time && !m_rec.pel3_time) return;
+
+    const resolved = (window.PPNURules && window.PPNURules.resolveMalamSabtuScans)
+      ? window.PPNURules.resolveMalamSabtuScans(a_rec, m_rec)
+      : { j1: '', j2: '', j3: '' };
+
+    const newA = Object.assign({}, a_rec);
+    const newM = Object.assign({}, m_rec);
+
+    if (sesi === 'pel1') {
+      if (resolved.j1) { newA.malam = 'H'; newA.malam_time = resolved.j1; }
+      else { newA.malam = 'A'; newA.malam_time = ''; }
+      newM.pel1 = 'LIBUR'; delete newM.pel1_time;
+      if (resolved.j2) { newM.pel2 = 'H'; newM.pel2_time = resolved.j2; }
+      if (resolved.j3) { newM.pel3 = 'H'; newM.pel3_time = resolved.j3; }
+    } else if (sesi === 'pel2') {
+      if (resolved.j2) { newA.malam = 'H'; newA.malam_time = resolved.j2; }
+      else { newA.malam = 'A'; newA.malam_time = ''; }
+      if (resolved.j1) { newM.pel1 = 'H'; newM.pel1_time = resolved.j1; }
+      newM.pel2 = 'LIBUR'; delete newM.pel2_time;
+      if (resolved.j3) { newM.pel3 = 'H'; newM.pel3_time = resolved.j3; }
+    } else if (sesi === 'pel3') {
+      if (resolved.j3) { newA.malam = 'H'; newA.malam_time = resolved.j3; }
+      else { newA.malam = 'A'; newA.malam_time = ''; }
+      if (resolved.j1) { newM.pel1 = 'H'; newM.pel1_time = resolved.j1; }
+      if (resolved.j2) { newM.pel2 = 'H'; newM.pel2_time = resolved.j2; }
+      newM.pel3 = 'LIBUR'; delete newM.pel3_time;
+    }
+
+    if (!asramaMatrixData[pin]) asramaMatrixData[pin] = {};
+    if (!mdnuMatrixData[pin]) mdnuMatrixData[pin] = {};
+    asramaMatrixData[pin][dateISO] = newA;
+    mdnuMatrixData[pin][dateISO] = newM;
+
+    updates[`${root}/asramaMatrix/${pin}/${dateISO}`] = newA;
+    updates[`${root}/mdnuMatrix/${pin}/${dateISO}`] = newM;
+  });
+
+  try {
+    await db.ref().update(updates);
+    renderAdminPanelMalamSabtu();
+    if (typeof renderAsramaSpreadsheet === 'function') renderAsramaSpreadsheet();
+    if (typeof renderMDNUSpreadsheet === 'function') renderMDNUSpreadsheet();
+  } catch (err) {
+    console.error('Gagal menyimpan setting Malam Sabtu:', err);
+    alert('Gagal menyimpan ke Firebase: ' + err.message);
+  }
+}
+
+function toggleLiburScope(scope) {
+  const container = document.getElementById('containerCustomLiburSessions');
+  if (!container) return;
+  if (scope === 'custom') {
+    container.classList.remove('hidden');
+  } else {
+    container.classList.add('hidden');
+  }
+}
+
+function selectAllLiburSess(category) {
+  if (category === 'asrama') {
+    document.querySelectorAll('input[name="liburSess"][value^="asrama_"]').forEach(el => el.checked = true);
+  } else if (category === 'mdnu') {
+    document.querySelectorAll('input[name="liburSess"][value^="mdnu_"]').forEach(el => el.checked = true);
+  } else if (category === 'all') {
+    document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = true);
+  } else if (category === 'none') {
+    document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = false);
+  }
+}
+
+function renderLiburTable() {
+  const tbody = document.getElementById('tbodyLiburKhusus');
+  const countEl = document.getElementById('countLiburLabel');
+  if (!tbody) return;
+
+  const keys = Object.keys(holidaysData).sort();
+  if (countEl) countEl.textContent = `${keys.length} Hari Terjadwal`;
+
+  let html = '';
+  let cardsHtml = '';
+  keys.forEach((dateISO, idx) => {
+    const item = holidaysData[dateISO];
+    let desc = '';
+    let badgeHtml = '';
+
+    if (typeof item === 'string') {
+      desc = item;
+      badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Seharian (Semua Sesi)</span>';
+    } else if (item && typeof item === 'object') {
+      desc = item.desc || '-';
+      if (item.scope === 'all' || !item.sessions || item.sessions.includes('all')) {
+        badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Seharian (Semua Sesi)</span>';
+      } else {
+        const labelMap = {
+          'asrama_subuh': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Subuh</span>',
+          'asrama_malam': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Malam</span>',
+          'mdnu_sore': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Sore</span>',
+          'mdnu_pel1': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 1</span>',
+          'mdnu_pel2': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 2</span>',
+          'mdnu_pel3': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 3</span>',
+        };
+        const sessList = Array.isArray(item.sessions) ? item.sessions : [];
+        const tags = sessList.map(s => labelMap[s] || `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-700">${s}</span>`);
+        badgeHtml = `<div class="flex flex-wrap gap-1">${tags.join('')}</div>`;
+      }
+    }
+
+    html += `<tr class="hover:bg-slate-50 transition">
+      <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${idx + 1}</td>
+      <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${dateISO}</td>
+      <td class="py-2.5 px-3 font-medium text-slate-800">${desc}</td>
+      <td class="py-2.5 px-3">${badgeHtml}</td>
+      <td class="py-2.5 px-3 text-center">
+        <button type="button" onclick="handleHapusLibur('${dateISO}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
+          Hapus
+        </button>
+      </td>
+    </tr>`;
+
+    cardsHtml += `<div class="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${dateISO}</span>
+          <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${desc}</div>
+        </div>
+        <button type="button" onclick="handleHapusLibur('${dateISO}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
+          Hapus
+        </button>
+      </div>
+      <div class="pt-1 border-t border-slate-100">
+        ${badgeHtml}
+      </div>
+    </div>`;
+  });
+
+  if (keys.length === 0) {
+    html = `<tr><td colspan="5" class="p-6 text-center text-slate-400 text-xs">Belum ada hari libur khusus yang didaftarkan.</td></tr>`;
+    cardsHtml = `<div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">Belum ada hari libur khusus yang didaftarkan.</div>`;
+  }
+
+  tbody.innerHTML = html;
+  const mobLiburCards = document.getElementById('mobileLiburKhususCards');
+  if (mobLiburCards) mobLiburCards.innerHTML = cardsHtml;
+}
+
+function buildDateRangeISO(startISO, endISO) {
+  if (!startISO) return [];
+  const end = endISO || startISO;
+  if (end < startISO) return null;
+  const [y1, m1, d1] = startISO.split('-').map(Number);
+  const [y2, m2, d2] = end.split('-').map(Number);
+  let cur = Date.UTC(y1, m1 - 1, d1);
+  const stop = Date.UTC(y2, m2 - 1, d2);
+  const out = [];
+  while (cur <= stop && out.length <= 95) {
+    out.push(new Date(cur).toISOString().slice(0, 10));
+    cur += 86400000;
+  }
+  return out;
+}
+
+function toggleBoxHapusLiburRentang() {
+  const box = document.getElementById('boxHapusLiburRentang');
+  if (box) box.classList.toggle('hidden');
+}
+
+async function handleTambahLibur(e) {
+  e.preventDefault();
+  const tglMulai = document.getElementById('inputTglLibur').value;
+  const tglAkhir = document.getElementById('inputTglLiburAkhir').value || tglMulai;
+  const ket = document.getElementById('inputKetLibur').value.trim();
+  const scopeRadio = document.querySelector('input[name="liburScope"]:checked');
+  const scope = scopeRadio ? scopeRadio.value : 'all';
+
+  if (!tglMulai || !ket) return;
+  if (tglMulai <= getFrozenDate()) {
+    alert(`🔒 Tanggal s.d ${getFrozenDate()} sudah terkunci (Data Historis Freeze).`);
+    return;
+  }
+
+  const dateList = buildDateRangeISO(tglMulai, tglAkhir);
+  if (dateList === null) {
+    alert('⚠️ "Sampai Tanggal" tidak boleh lebih awal dari "Dari Tanggal".');
+    return;
+  }
+  if (dateList.length > 90) {
+    alert('⚠️ Maksimal 90 hari dalam satu kali simpan libur.');
+    return;
+  }
+
+  let basePayload = null;
+  if (scope === 'all') {
+    basePayload = {
+      desc: ket,
+      scope: 'all',
+      sessions: ['all'],
+      updatedAt: Date.now()
+    };
+  } else {
+    const checkedBoxes = Array.from(document.querySelectorAll('input[name="liburSess"]:checked')).map(el => el.value);
+    if (checkedBoxes.length === 0) {
+      alert('⚠️ Silakan pilih minimal 1 sesi/jam yang akan diliburkan!');
+      return;
+    }
+    basePayload = {
+      desc: ket,
+      scope: 'custom',
+      sessions: checkedBoxes,
+      updatedAt: Date.now()
+    };
+  }
+
+  const root = getDbRoot();
+  const updates = {};
+  dateList.forEach(dISO => {
+    const copy = { ...basePayload, sessions: [...basePayload.sessions] };
+    holidaysData[dISO] = copy;
+    updates[`${root}/holidays/${dISO}`] = copy;
+  });
+
+  try {
+    if (db) {
+      await db.ref().update(updates);
+    } else if (adminFirebaseApp) {
+      await adminFirebaseApp.database().ref().update(updates);
+    }
+    const infoRentang = dateList.length > 1
+      ? `${tglMulai} s.d ${tglAkhir} (${dateList.length} hari)`
+      : tglMulai;
+    alert(`Hari libur ${infoRentang} (${ket}) berhasil disimpan!`);
+    document.getElementById('inputTglLiburAkhir').value = '';
+    document.getElementById('inputKetLibur').value = '';
+    document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = false);
+    const allRadio = document.querySelector('input[name="liburScope"][value="all"]');
+    if (allRadio) allRadio.checked = true;
+    toggleLiburScope('all');
+
+    renderLiburTable();
+    if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+    if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
+  } catch (err) {
+    alert("Gagal menyimpan hari libur: " + err.message);
+  }
+}
+
+async function handleHapusLibur(dateISO) {
+  if (dateISO <= getFrozenDate()) {
+    alert(`🔒 Jadwal libur historis s.d ${getFrozenDate()} terkunci.`);
+    return;
+  }
+  if (!confirm(`Hapus jadwal libur pada tanggal ${dateISO}?`)) return;
+
+  delete holidaysData[dateISO];
+
+  try {
+    const root = getDbRoot();
+    if (db) {
+      await db.ref(`${root}/holidays/${dateISO}`).remove();
+    } else if (adminFirebaseApp) {
+      await adminFirebaseApp.database().ref(`${root}/holidays/${dateISO}`).remove();
+    }
+    alert(`Hari libur ${dateISO} berhasil dihapus.`);
+    renderLiburTable();
+    if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+    if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
+  } catch (err) {
+    alert("Gagal menghapus: " + err.message);
+  }
+}
+
+async function handleHapusLiburRentang() {
+  const mulai = document.getElementById('hapusLiburMulai').value;
+  const akhir = document.getElementById('hapusLiburAkhir').value || mulai;
+  if (!mulai) {
+    alert('Pilih tanggal awal rentang yang ingin dihapus.');
+    return;
+  }
+  if (mulai <= getFrozenDate()) {
+    alert(`🔒 Jadwal libur historis s.d ${getFrozenDate()} tidak bisa dihapus.`);
+    return;
+  }
+  const dateList = buildDateRangeISO(mulai, akhir);
+  if (dateList === null) {
+    alert('⚠️ Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+    return;
+  }
+  const matched = dateList.filter(d => Boolean(holidaysData[d]));
+  if (matched.length === 0) {
+    alert('Tidak ada jadwal libur terdaftar pada rentang tanggal tersebut.');
+    return;
+  }
+  if (!confirm(`Hapus ${matched.length} jadwal libur antara ${mulai} s.d ${akhir}?`)) return;
+
+  const root = getDbRoot();
+  const updates = {};
+  matched.forEach(dISO => {
+    delete holidaysData[dISO];
+    updates[`${root}/holidays/${dISO}`] = null;
+  });
+
+  try {
+    if (db) {
+      await db.ref().update(updates);
+    } else if (adminFirebaseApp) {
+      await adminFirebaseApp.database().ref().update(updates);
+    }
+    alert(`${matched.length} jadwal libur berhasil dihapus.`);
+    renderLiburTable();
+    if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
+    if (currentAdminTab === 'mdnu') renderMDNUSpreadsheet();
+  } catch (err) {
+    alert("Gagal menghapus rentang libur: " + err.message);
+  }
+}
