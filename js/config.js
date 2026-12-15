@@ -33,7 +33,7 @@ const PPNUConfig = {
   USTADZ_DOMAIN: 'ustadz.ppnu.internal',
 
   // Versi Sistem
-  VERSION: '2.5.2',
+  VERSION: '2.5.3',
 };
 
 // Ekspor Browser & Node.js

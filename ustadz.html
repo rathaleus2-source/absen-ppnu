@@ -650,13 +650,20 @@
 
   <!-- ================= MODAL LOGIN ASATIDZ (RAMAH SEPUH) ================= -->
   <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4">
+    <div id="ustadzAuthCheckingCard" class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-3">
+      <div class="w-10 h-10 mx-auto rounded-full border-3 border-emerald-200 border-t-emerald-700 animate-spin"></div>
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Memeriksa sesi Asatidz...</h3>
+        <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
+      </div>
+    </div>
+    <div id="ustadzAuthLoginCard" class="hidden bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4">
       <div class="w-14 h-14 bg-emerald-100 text-emerald-800 rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold shadow-xs">
         📖
       </div>
       <div>
         <h3 class="text-base font-extrabold text-slate-900">Gerbang Presensi Asatidz</h3>
-        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Cukup masuk sekali di HP ini &mdash; selanjutnya otomatis tersimpan.</p>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Masukkan ID panggilan dan PIN 6 angka Anda. Sesi otomatis terkunci saat tab ditutup kecuali opsi ingat login dicentang.</p>
       </div>
 
       <form onsubmit="verifikasiLoginAsatidz(event)" class="space-y-2.5 text-left">
@@ -670,6 +677,14 @@
           <div id="loginError" class="text-[11px] text-rose-600 font-semibold mt-1.5 hidden">ID atau PIN tidak sesuai. Silakan coba lagi.</div>
         </div>
 
+        <label for="chkRememberUstadz" class="min-h-[44px] flex items-start gap-2.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+          <input type="checkbox" id="chkRememberUstadz" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 shrink-0">
+          <span class="min-w-0">
+            <span class="block text-xs font-bold text-slate-800">Ingat login di HP pribadi ini</span>
+            <span class="block text-[10px] text-slate-500 leading-snug">Jangan centang jika memakai HP atau komputer bersama.</span>
+          </span>
+        </label>
+
         <button type="submit" class="touch-target w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-1.5">
           <span>Masuk Presensi</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
@@ -680,7 +695,7 @@
         <a href="portal.html" class="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
           &larr; Kembali ke Gerbang Portal
         </a>
-        <span class="text-[10px] text-slate-400 font-mono">PPNU v2.5</span>
+        <span class="text-[10px] text-slate-400 font-mono">PPNU v2.5.3</span>
       </div>
     </div>
   </div>
@@ -693,7 +708,7 @@
   </div>
 
   <!-- ================= MODUL LOGIKA BISNIS ================= -->
-  <script src="js/config.js?v=2.5.0"></script>
+  <script src="js/config.js?v=2.5.3"></script>
   <script src="js/session-rules.js?v=2.5.0"></script>
   <script src="js/storage-adapter.js?v=2.5.0"></script>
   <script src="js/santri-store.js?v=2.5.0"></script>
@@ -703,6 +718,7 @@
   <!-- ================= APLIKASI UTAMA PORTAL USTADZ & ASATIDZ ================= -->
   <script>
     // State Umum Portal
+    let ustadzFirebaseApp = null;
     let db = null;
     let activePortalTab = 'santri'; // 'santri' | 'asatidz' | 'rekap'
     let activeRekapSubTab = 'bulanan'; // 'bulanan' | 'jadwal'
@@ -802,14 +818,12 @@
 
     function initFirebase() {
       try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(PPNUConfig.firebaseConfig);
-        }
-        db = firebase.database();
-        auth = firebase.auth();
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        ustadzFirebaseApp = firebase.apps.find(a => a.name === 'ppnu-ustadz')
+          || firebase.initializeApp(PPNUConfig.firebaseConfig, 'ppnu-ustadz');
+        db = ustadzFirebaseApp.database();
+        auth = ustadzFirebaseApp.auth();
 
-        firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
+        db.ref('.info/serverTimeOffset').on('value', snap => {
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
       } catch (err) {
@@ -900,10 +914,13 @@
     function setAuthUI(isAuth) {
       isUstadzLoggedIn = Boolean(isAuth);
       const modal = document.getElementById('loginModal');
+      const checkingCard = document.getElementById('ustadzAuthCheckingCard');
+      const loginCard = document.getElementById('ustadzAuthLoginCard');
       const main = document.getElementById('mainUstadzContent');
       const mobNav = document.getElementById('mobileBottomNavUstadz');
       const err = document.getElementById('loginError');
       if (err) err.classList.add('hidden');
+      if (checkingCard) checkingCard.classList.add('hidden');
 
       if (isUstadzLoggedIn) {
         if (modal) modal.classList.add('hidden');
@@ -912,14 +929,17 @@
         syncPiketModeUI();
         switchPortalTab(activePortalTab);
       } else {
+        if (loginCard) loginCard.classList.remove('hidden');
         if (modal) modal.classList.remove('hidden');
         if (main) main.classList.add('hidden');
         if (mobNav) mobNav.classList.add('hidden');
         const bottom = document.getElementById('bottomActionBar');
         if (bottom) bottom.classList.add('hidden');
         setTimeout(() => {
-          const input = document.getElementById('inputPinUstadz');
-          if (input) input.focus();
+          const idInp = document.getElementById('inputIdUstadz');
+          const pinInp = document.getElementById('inputPinUstadz');
+          if (idInp && !idInp.value.trim()) idInp.focus();
+          else if (pinInp) pinInp.focus();
         }, 100);
       }
     }
@@ -938,8 +958,13 @@
       const domain = (window.PPNUConfig && window.PPNUConfig.USTADZ_DOMAIN) || 'ustadz.ppnu.internal';
       const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
       const email = (cleanId === 'admin') ? adminEmail : `${cleanId}@${domain}`;
+      const remember = Boolean(document.getElementById('chkRememberUstadz')?.checked);
+      const persistence = (cleanId === 'admin' || !remember)
+        ? firebase.auth.Auth.Persistence.SESSION
+        : firebase.auth.Auth.Persistence.LOCAL;
 
       try {
+        await auth.setPersistence(persistence);
         await auth.signInWithEmailAndPassword(email, enteredPin);
         if (pinInput) pinInput.value = '';
         tampilkanToast('✅ Selamat bertugas, Ustadz!');
@@ -1038,6 +1063,7 @@
 
       const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
       try {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
         await auth.signInWithEmailAndPassword(adminEmail, entered);
         isPiketModeUnlocked = true;
         closeModalPiketAuth();
@@ -1828,6 +1854,10 @@
           records
         );
 
+        if (currentUstadzProfile && currentUstadzProfile.nama) {
+          payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/updatedBy`] =
+            `Portal Ustadz: ${currentUstadzProfile.nama} (${currentUstadzProfile.username || 'ustadz'}) | ${currentClass} ${SESSION_META[currentSessionKey].short}`;
+        }
         await db.ref().update(payload.updates);
 
         const ovrPrefix = `/${PPNUConfig.ROOT_PATH}/manualCellOverrides/`;

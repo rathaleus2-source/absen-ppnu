@@ -191,7 +191,17 @@
       </header>
 
       <!-- ================= 1. GERBANG SANDI KEAMANAN (PASSWORD GATE) ================= -->
-      <div id="authGateSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4">
+      <div id="pengurusAuthCheckingSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-3">
+          <div class="w-10 h-10 mx-auto rounded-full border-3 border-emerald-200 border-t-emerald-700 animate-spin"></div>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Memeriksa sesi Pos Keamanan...</h2>
+            <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="authGateSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4 hidden">
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-4">
           <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -219,6 +229,7 @@
               <span>Buka Meja Pos Keamanan</span>
             </button>
           </form>
+          <p class="text-[11px] text-slate-500">Sesi otomatis terkunci saat tab atau browser ditutup.</p>
         </div>
       </div>
 
@@ -693,7 +704,7 @@
   </div>
 
   <!-- ================= MODUL BISNIS ================= -->
-  <script src="js/config.js?v=2.5.1"></script>
+  <script src="js/config.js?v=2.5.3"></script>
   <script src="js/session-rules.js?v=2.5.1"></script>
   <script src="js/storage-adapter.js?v=2.5.1"></script>
   <script src="js/santri-store.js?v=2.5.1"></script>
@@ -807,6 +818,7 @@
       return hashPassword(validHash + '::PPNU_PENGURUS_SESSION::' + todayISO);
     }
 
+    let pengurusFirebaseApp = null;
     let auth = null;
     let pengurusListenersStarted = false;
 
@@ -832,6 +844,8 @@
 
     function showAuthGate() {
       isPengurusLoggedIn = false;
+      const chk = document.getElementById('pengurusAuthCheckingSection');
+      if (chk) chk.classList.add('hidden');
       document.getElementById('authGateSection').classList.remove('hidden');
       document.getElementById('mainWorkspaceSection').classList.add('hidden');
       document.getElementById('btnLogout').classList.add('hidden');
@@ -839,6 +853,8 @@
 
     function showWorkspace() {
       isPengurusLoggedIn = true;
+      const chk = document.getElementById('pengurusAuthCheckingSection');
+      if (chk) chk.classList.add('hidden');
       document.getElementById('authGateSection').classList.add('hidden');
       document.getElementById('mainWorkspaceSection').classList.remove('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
@@ -861,6 +877,7 @@
       const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
 
       try {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
         await auth.signInWithEmailAndPassword(pengurusEmail, val);
         input.value = '';
         if (!pengurusListenersStarted) {
@@ -974,16 +991,15 @@
 
     function initFirebase() {
       try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(PPNUConfig.firebaseConfig);
-        }
-        db = firebase.database();
-        auth = firebase.auth();
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        pengurusFirebaseApp = firebase.apps.find(a => a.name === 'ppnu-pengurus')
+          || firebase.initializeApp(PPNUConfig.firebaseConfig, 'ppnu-pengurus');
+        db = pengurusFirebaseApp.database();
+        auth = pengurusFirebaseApp.auth();
+        auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
         const root = PPNUConfig.ROOT_PATH;
 
         // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
-        firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
+        db.ref('.info/serverTimeOffset').on('value', snap => {
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
       } catch (e) {}

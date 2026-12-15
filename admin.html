@@ -452,7 +452,14 @@
 
       <!-- ================= AUTH GATE OVERLAY ================= -->
       <div id="authGateOverlay" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl border border-slate-200 text-center space-y-4">
+        <div id="adminAuthCheckingCard" class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl border border-slate-200 text-center space-y-3">
+          <div class="w-10 h-10 mx-auto rounded-full border-3 border-emerald-200 border-t-emerald-700 animate-spin"></div>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Memeriksa sesi Superadmin...</h2>
+            <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
+          </div>
+        </div>
+        <div id="adminAuthLoginCard" class="hidden w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl border border-slate-200 text-center space-y-4">
           <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
           </div>
@@ -470,6 +477,7 @@
               Buka Spreadsheet Master
             </button>
           </form>
+          <p class="text-[11px] text-slate-500">Sesi otomatis terkunci saat tab atau browser ditutup.</p>
           <div class="pt-1 text-center">
             <a href="portal.html" class="inline-flex items-center min-h-[36px] text-xs font-medium text-slate-600 hover:text-slate-900">&laquo; Kembali ke Gerbang Portal</a>
           </div>
@@ -1466,7 +1474,7 @@
     </form>
   </aside>
 
-  <script src="js/config.js?v=2.5.2"></script>
+  <script src="js/config.js?v=2.5.3"></script>
   <script src="js/session-rules.js?v=2.5.2"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.5.2"></script>
@@ -1474,6 +1482,7 @@
 
   <script>
     // ================= STATE SUPERADMIN =================
+    let adminFirebaseApp = null;
     let db = null;
     let currentAdminTab = 'asrama';
     let filterSantriIndukActive = 'all';
@@ -1943,10 +1952,23 @@
     let adminDataLoaded = false;
     let ustadzAccountsMap = {};
 
+    function showAdminLoginCard() {
+      const overlay = document.getElementById('authGateOverlay');
+      const checking = document.getElementById('adminAuthCheckingCard');
+      const loginCard = document.getElementById('adminAuthLoginCard');
+      if (checking) checking.classList.add('hidden');
+      if (loginCard) loginCard.classList.remove('hidden');
+      if (overlay) overlay.classList.remove('hidden');
+      setTimeout(() => {
+        const inp = document.getElementById('inputAdminPassword');
+        if (inp) inp.focus();
+      }, 60);
+    }
+
     function checkAuthSession() {
       const overlay = document.getElementById('authGateOverlay');
       if (!auth) {
-        if (overlay) overlay.classList.remove('hidden');
+        showAdminLoginCard();
         return;
       }
       auth.onAuthStateChanged(user => {
@@ -1963,7 +1985,7 @@
           const tabParam = urlParams.get('tab');
           if (tabParam) switchAdminTab(tabParam);
         } else {
-          if (overlay) overlay.classList.remove('hidden');
+          showAdminLoginCard();
           if (fabAi) fabAi.classList.add('hidden');
           if (typeof closeAiDrawer === 'function') closeAiDrawer();
         }
@@ -1981,6 +2003,7 @@
       }
       const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
       try {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
         await auth.signInWithEmailAndPassword(adminEmail, input);
         document.getElementById('inputAdminPassword').value = '';
       } catch (error) {
@@ -2020,18 +2043,18 @@
     // ================= FIREBASE & DATA SYNC =================
     function initFirebaseAdmin() {
       try {
-        if (!firebase.apps.length && window.PPNUConfig && window.PPNUConfig.firebaseConfig) {
-          firebase.initializeApp(window.PPNUConfig.firebaseConfig);
-        }
-        if (!firebase.apps.length) return;
+        const cfg = window.PPNUConfig && window.PPNUConfig.firebaseConfig;
+        if (!cfg) return;
+        adminFirebaseApp = firebase.apps.find(a => a.name === 'ppnu-admin')
+          || firebase.initializeApp(cfg, 'ppnu-admin');
 
-        db = firebase.database();
-        auth = firebase.auth();
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        db = adminFirebaseApp.database();
+        auth = adminFirebaseApp.auth();
+        auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
         const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
 
         // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
-        firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
+        db.ref('.info/serverTimeOffset').on('value', snap => {
           if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
         });
 
@@ -2972,8 +2995,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         // Sinkronkan data memori lokal langsung
@@ -3274,8 +3297,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         try {
@@ -3594,8 +3617,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         statusSantriAsrama[pin] = stAsr;
@@ -3663,8 +3686,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         const existingIdx = rawSantriList.findIndex(s => String(s.pin).toUpperCase().trim() === cleanPin);
@@ -4126,8 +4149,8 @@
       try {
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
         const infoRentang = dateList.length > 1
           ? `${tglMulai} s.d ${tglAkhir} (${dateList.length} hari)`
@@ -4161,8 +4184,8 @@
         const root = getDbRoot();
         if (db) {
           await db.ref(`${root}/holidays/${dateISO}`).remove();
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref(`${root}/holidays/${dateISO}`).remove();
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref(`${root}/holidays/${dateISO}`).remove();
         }
         alert(`Hari libur ${dateISO} berhasil dihapus.`);
         renderLiburTable();
@@ -4206,8 +4229,8 @@
       try {
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
         alert(`${matched.length} jadwal libur berhasil dihapus.`);
         renderLiburTable();
@@ -4254,8 +4277,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         cloudFrozenUntilDate = targetDate;
@@ -4361,8 +4384,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         if (!semesterArchives) semesterArchives = {};
@@ -4423,8 +4446,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         semesterConfig = nextConfig;
@@ -4490,8 +4513,8 @@
 
         if (db) {
           await db.ref().update(updates);
-        } else if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-          await firebase.database().ref().update(updates);
+        } else if (adminFirebaseApp) {
+          await adminFirebaseApp.database().ref().update(updates);
         }
 
         try {
