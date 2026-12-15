@@ -1,0 +1,580 @@
+/**
+ * pengurus-core.js - State, Auth, Firebase Sync & Navigasi Portal Keamanan
+ */
+let db = null;
+let isPengurusLoggedIn = false;
+let cloudPengurusPassword = null;
+let cloudAdminFallbackPassword = null;
+let pengurusPasswordChecked = false;
+
+// State Data
+let rawSantriList = [];
+let statusAsramaMap = {};
+let statusMDNUMap = {};
+let tglMulaiLajuSantri = {};
+let tanggalMulaiSantri = {};
+let cutiSantriMap = {};
+let dispensasiSantriMap = {};
+let holidaysData = {};
+let specialLiburAsrama = {};
+let settingMalamSabtuPerTanggal = {};
+let asramaMatrixData = {};
+let mdnuMatrixData = {};
+let penangguhanData = {};
+let permissionsMap = {};
+let takzirDetailsMap = {};
+let manualCellOverrides = {};
+let kontrolAlphaNotes = {};
+let suratIzinMap = {};
+let takzirIzinMap = {};
+let semesterConfig = null;
+let semesterArchives = {};
+let userSelectedKontrolPeriode = false;
+
+function getNormalizedSemesterConfig() {
+  return (window.PPNUStorageAdapter && window.PPNUStorageAdapter.normalizeSemesterConfig)
+    ? window.PPNUStorageAdapter.normalizeSemesterConfig(semesterConfig)
+    : {
+        activeSemesterId: 'sem1_2026',
+        semesters: [
+          { id: 'sem1_2026', label: 'Semester 1 (2026/2027)', shortLabel: 'Semester 1', asramaStart: '2026-07-14', mdnuStart: '2026-07-18', endDate: '2026-11-30', status: 'closed' },
+          { id: 'sem2_2026', label: 'Semester 2 (2026/2027)', shortLabel: 'Semester 2', asramaStart: '2026-12-01', mdnuStart: '2026-12-01', endDate: '', status: 'upcoming' },
+        ],
+      };
+}
+
+// State Portal Keamanan (Surat Izin, Kontrol >= 15%, Nakal, Takzir)
+let activeTab = 'izin'; // 'izin' | 'kontrol' | 'nakal' | 'takzir'
+let izinQuickFilter = 'all'; // 'all' | 'hari_ini' | 'diluar' | 'telat'
+let kontrolTierFilter = 'all'; // 'all' | 'ringan' | 'sedang' | 'berat'
+let kontrolLastItems = [];
+let tlTarget = null;
+
+window.addEventListener('DOMContentLoaded', () => {
+  startLiveClock();
+  populateKontrolPeriodeOptions();
+  populateIzinMonthOptions();
+  loadOfflineFirstData();
+  initFirebase();
+  checkAuthSession();
+});
+
+function startLiveClock() {
+  function update() {
+    const wib = PPNURules.getWIBTime();
+    document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
+  }
+  update();
+  setInterval(update, 1000);
+}
+
+const PPNU_SALT = 'PPNU_SECURE_SALT_2026_';
+
+async function hashPassword(plainText) {
+  if (!plainText) return '';
+  const msgUint8 = new TextEncoder().encode(PPNU_SALT + plainText.trim());
+  if (window.crypto && window.crypto.subtle) {
+    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return plainText.trim();
+}
+
+async function verifyPassword(inputPassword, storedHashOrPlain) {
+  if (!inputPassword || !storedHashOrPlain) return false;
+  const cleanInput = inputPassword.trim();
+  const cleanStored = storedHashOrPlain.trim();
+  if (cleanStored.length === 64) {
+    const computedHash = await hashPassword(cleanInput);
+    return computedHash === cleanStored;
+  }
+  return cleanInput === cleanStored;
+}
+
+function getValidPassword() {
+  if (cloudPengurusPassword) return cloudPengurusPassword;
+  if (pengurusPasswordChecked && !cloudPengurusPassword) {
+    return cloudAdminFallbackPassword || localStorage.getItem('ppnu_admin_password') || '';
+  }
+  return localStorage.getItem('ppnu_pengurus_password') || cloudAdminFallbackPassword || localStorage.getItem('ppnu_admin_password') || '';
+}
+
+async function getExpectedPengurusSessionToken(validHash) {
+  if (!validHash) return '';
+  const todayISO = new Date().toISOString().slice(0, 10);
+  return hashPassword(validHash + '::PPNU_PENGURUS_SESSION::' + todayISO);
+}
+
+let pengurusFirebaseApp = null;
+let auth = null;
+let pengurusListenersStarted = false;
+
+function checkAuthSession() {
+  if (!auth) {
+    showAuthGate();
+    return;
+  }
+  auth.onAuthStateChanged(user => {
+    const pengurusUid = (window.PPNUConfig && window.PPNUConfig.PENGURUS_UID) || '';
+    const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+    if (user && (user.uid === pengurusUid || user.uid === adminUid)) {
+      if (!pengurusListenersStarted) {
+        pengurusListenersStarted = true;
+        startPengurusDataListeners();
+      }
+      showWorkspace();
+    } else {
+      showAuthGate();
+    }
+  });
+}
+
+function showAuthGate() {
+  isPengurusLoggedIn = false;
+  const chk = document.getElementById('pengurusAuthCheckingSection');
+  if (chk) chk.classList.add('hidden');
+  document.getElementById('authGateSection').classList.remove('hidden');
+  document.getElementById('mainWorkspaceSection').classList.add('hidden');
+  document.getElementById('btnLogout').classList.add('hidden');
+}
+
+function showWorkspace() {
+  isPengurusLoggedIn = true;
+  const chk = document.getElementById('pengurusAuthCheckingSection');
+  if (chk) chk.classList.add('hidden');
+  document.getElementById('authGateSection').classList.add('hidden');
+  document.getElementById('mainWorkspaceSection').classList.remove('hidden');
+  document.getElementById('btnLogout').classList.remove('hidden');
+  updateIzinLateBadgeCount();
+  updateNakalBadge();
+  updateTakzirBadgeCount();
+  updateKontrolBadgeCount();
+  renderCurrentTab();
+}
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  const input = document.getElementById('inputPasswordPengurus');
+  const val = (input.value || '').trim();
+  const err = document.getElementById('authErrorMsg');
+  if (err) err.classList.add('hidden');
+  if (!auth || !val) return;
+
+  const pengurusEmail = (window.PPNUConfig && window.PPNUConfig.PENGURUS_EMAIL) || 'pengurus@ppnu.internal';
+  const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
+
+  try {
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    await auth.signInWithEmailAndPassword(pengurusEmail, val);
+    input.value = '';
+    if (!pengurusListenersStarted) {
+      pengurusListenersStarted = true;
+      startPengurusDataListeners();
+    }
+    showWorkspace();
+    showToast('🔓 Pos Keamanan dibuka! Selamat bertugas.', '🛡️');
+  } catch (e1) {
+    try {
+      await auth.signInWithEmailAndPassword(adminEmail, val);
+      input.value = '';
+      if (!pengurusListenersStarted) {
+        pengurusListenersStarted = true;
+        startPengurusDataListeners();
+      }
+      showWorkspace();
+      showToast('🔓 Pos Keamanan dibuka (Mode Admin)!', '🛡️');
+    } catch (e2) {
+      err.innerText = (e2 && e2.code === 'auth/too-many-requests')
+        ? 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.'
+        : 'Kata sandi tidak sesuai! Silakan periksa kembali.';
+      err.classList.remove('hidden');
+      input.select();
+    }
+  }
+}
+
+function togglePasswordVisibility() {
+  const inPass = document.getElementById('inputPasswordPengurus');
+  inPass.type = inPass.type === 'password' ? 'text' : 'password';
+}
+
+async function logoutPengurus() {
+  if (confirm('Kunci pos jaga dan keluar dari mode pengurus?')) {
+    sessionStorage.removeItem('ppnu_pengurus_session_token');
+    sessionStorage.removeItem('ppnu_pengurus_logged');
+    if (auth) {
+      try { await auth.signOut(); } catch (e) {}
+    }
+    showAuthGate();
+    showToast('🔒 Pos Keamanan dikunci.', '🛡️');
+  }
+}
+
+function loadOfflineFirstData() {
+  try {
+    const cachedFrozen = localStorage.getItem('ppnu_cached_frozenUntilDate');
+    if (cachedFrozen && /^\d{4}-\d{2}-\d{2}$/.test(cachedFrozen) && window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+      window.PPNUStorageAdapter.setFrozenUntilDate(cachedFrozen);
+    }
+    const cachedSantri = localStorage.getItem('ppnu_cached_santriList');
+    const cachedAsrama = localStorage.getItem('ppnu_cached_statusAsrama');
+    const cachedMDNU = localStorage.getItem('ppnu_cached_statusMDNU');
+    const cachedTglMulai = localStorage.getItem('ppnu_cached_tanggalMulaiSantri');
+    if (cachedTglMulai) tanggalMulaiSantri = JSON.parse(cachedTglMulai);
+    const cachedCuti = localStorage.getItem('ppnu_cached_cutiSantri');
+    if (cachedCuti) cutiSantriMap = JSON.parse(cachedCuti);
+    const cachedDisp = localStorage.getItem('ppnu_cached_dispensasiSantri');
+    if (cachedDisp) dispensasiSantriMap = JSON.parse(cachedDisp);
+    const cachedLiburAsr = localStorage.getItem('ppnu_cached_specialLiburAsrama');
+    if (cachedLiburAsr) specialLiburAsrama = JSON.parse(cachedLiburAsr);
+    const cachedSabtu = localStorage.getItem('ppnu_cached_settingMalamSabtu');
+    if (cachedSabtu) settingMalamSabtuPerTanggal = JSON.parse(cachedSabtu);
+    const cachedTakzir = localStorage.getItem('ppnu_cached_takzirDetailsMap');
+    if (cachedTakzir) takzirDetailsMap = JSON.parse(cachedTakzir);
+    const cachedKontrolNotes = localStorage.getItem('ppnu_cached_kontrolAlphaNotes');
+    if (cachedKontrolNotes) kontrolAlphaNotes = JSON.parse(cachedKontrolNotes);
+    const cachedSuratIzin = localStorage.getItem('ppnu_cached_suratIzinList');
+    if (cachedSuratIzin) suratIzinMap = JSON.parse(cachedSuratIzin);
+    const cachedTakzirIzin = localStorage.getItem('ppnu_cached_takzirIzinList');
+    if (cachedTakzirIzin) takzirIzinMap = JSON.parse(cachedTakzirIzin);
+    const cachedSemCfg = localStorage.getItem('ppnu_cached_semesterConfig');
+    if (cachedSemCfg) semesterConfig = JSON.parse(cachedSemCfg);
+    const cachedSemArc = localStorage.getItem('ppnu_cached_semesterArchives');
+    if (cachedSemArc) semesterArchives = JSON.parse(cachedSemArc);
+    if (cachedSantri) {
+      rawSantriList = JSON.parse(cachedSantri);
+      statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
+      statusMDNUMap = cachedMDNU ? JSON.parse(cachedMDNU) : {};
+    } else if (window.PPNU_INITIAL_SEED) {
+      rawSantriList = window.PPNU_INITIAL_SEED.santriList || [];
+      statusAsramaMap = window.PPNU_INITIAL_SEED.statusAsrama || {};
+      statusMDNUMap = window.PPNU_INITIAL_SEED.statusMDNU || {};
+    }
+    populateIzinSantriDropdown();
+    populateIzinMonthOptions();
+    populatePemberiIzinDatalist();
+  } catch (e) {
+    console.warn('Gagal membaca cache santri:', e);
+  }
+}
+
+let _pengurusRenderTimer = null;
+let _lastKontrolBadgeAt = 0;
+function schedulePengurusRender() {
+  if (_pengurusRenderTimer) clearTimeout(_pengurusRenderTimer);
+  _pengurusRenderTimer = setTimeout(() => {
+    _pengurusRenderTimer = null;
+    updateIzinLateBadgeCount();
+    updateNakalBadge();
+    updateTakzirBadgeCount();
+    if (activeTab !== 'kontrol' && isPengurusLoggedIn && (Date.now() - _lastKontrolBadgeAt > 1200)) {
+      _lastKontrolBadgeAt = Date.now();
+      updateKontrolBadgeCount();
+    }
+    renderCurrentTab();
+  }, 60);
+}
+
+function initFirebase() {
+  try {
+    pengurusFirebaseApp = firebase.apps.find(a => a.name === 'ppnu-pengurus')
+      || firebase.initializeApp(PPNUConfig.firebaseConfig, 'ppnu-pengurus');
+    auth = pengurusFirebaseApp.auth();
+    auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+    db = pengurusFirebaseApp.database();
+    auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+    const root = PPNUConfig.ROOT_PATH;
+
+    // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
+    db.ref('.info/serverTimeOffset').on('value', snap => {
+      if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
+    });
+  } catch (e) {}
+}
+
+function startPengurusDataListeners() {
+  if (!db) return;
+  const root = PPNUConfig.ROOT_PATH;
+  try {
+
+    // Sinkronisasi Batas Gembok Klarifikasi Semester & Periode Semester
+    db.ref(`${root}/semesterConfig`).on('value', snap => {
+      const val = snap.val();
+      if (val && typeof val === 'object') {
+        semesterConfig = val;
+        try { localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(semesterConfig)); } catch (e) {}
+        populateKontrolPeriodeOptions();
+        schedulePengurusRender();
+      }
+    });
+    db.ref(`${root}/semesterArchives`).on('value', snap => {
+      semesterArchives = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_semesterArchives', JSON.stringify(semesterArchives)); } catch (e) {}
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/frozenUntilDate`).on('value', snap => {
+      const val = snap.exists() ? String(snap.val() || '').trim() : '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        try { localStorage.setItem('ppnu_cached_frozenUntilDate', val); } catch (e) {}
+        if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+          window.PPNUStorageAdapter.setFrozenUntilDate(val);
+        }
+      } else {
+        try { localStorage.removeItem('ppnu_cached_frozenUntilDate'); } catch (e) {}
+        if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+          window.PPNUStorageAdapter.setFrozenUntilDate(null);
+        }
+      }
+      schedulePengurusRender();
+    });
+
+    // Sandi dikelola penuh via Firebase Auth
+
+    // Santri Master (dataSantriInduk & santriList)
+    db.ref(`${root}/dataSantriInduk`).on('value', snap => {
+      const val = snap.val();
+      if (val) {
+        const arr = Array.isArray(val) ? val : Object.values(val);
+        rawSantriList = arr.filter(s => s && (s.nama || s.pin)).map(s => {
+          const pin = String(s.pin || '').toUpperCase().trim();
+          const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : (pin && pin !== '-' ? pin.substring(0, 3) : '-'));
+          return {
+            pin,
+            nama: s.nama || s.name || s.namaMesin || pin,
+            name: s.nama || s.name || s.namaMesin || pin,
+            kelas,
+            kamar: s.kamar || '-',
+            status: s.status || 'mukim'
+          };
+        });
+        try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
+        populateIzinSantriDropdown();
+        schedulePengurusRender();
+      }
+    });
+
+    db.ref(`${root}/santriList`).on('value', snap => {
+      if (!rawSantriList || rawSantriList.length === 0) {
+        const val = snap.val();
+        if (val) {
+          rawSantriList = Array.isArray(val) ? val : Object.values(val);
+          populateIzinSantriDropdown();
+          schedulePengurusRender();
+        }
+      }
+    });
+
+    // Status Santri & Jadwal Pondok
+    db.ref(`${root}/statusSantriAsrama`).on('value', snap => {
+      statusAsramaMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap)); } catch (e) {}
+      populateIzinSantriDropdown();
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/statusSantriMDNU`).on('value', snap => {
+      statusMDNUMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap)); } catch (e) {}
+      populateIzinSantriDropdown();
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/holidays`).on('value', snap => {
+      holidaysData = snap.val() || {};
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/tglMulaiLajuSantri`).on('value', snap => {
+      tglMulaiLajuSantri = snap.val() || {};
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/tanggalMulaiSantri`).on('value', snap => {
+      tanggalMulaiSantri = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri)); } catch (e) {}
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/specialLiburAsrama`).on('value', snap => {
+      specialLiburAsrama = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_specialLiburAsrama', JSON.stringify(specialLiburAsrama)); } catch (e) {}
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/settingMalamSabtuPerTanggal`).on('value', snap => {
+      settingMalamSabtuPerTanggal = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_settingMalamSabtu', JSON.stringify(settingMalamSabtuPerTanggal)); } catch (e) {}
+      schedulePengurusRender();
+    });
+
+    // Asrama Matrix
+    db.ref(`${root}/asramaMatrix`).on('value', snap => {
+      asramaMatrixData = snap.val() || {};
+      schedulePengurusRender();
+    });
+
+    // MDNU Matrix
+    db.ref(`${root}/mdnuMatrix`).on('value', snap => {
+      mdnuMatrixData = snap.val() || {};
+      schedulePengurusRender();
+    });
+
+    // Meja Santri Nakal (penangguhanSantri)
+    db.ref(`${root}/penangguhanSantri`).on('value', snap => {
+      penangguhanData = snap.val() || {};
+      updateNakalBadge();
+      if (activeTab === 'nakal') renderNakalList();
+    });
+
+    // Surat Izin & Catatan Takzir
+    db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
+      permissionsMap = snap.val() || {};
+      schedulePengurusRender();
+    });
+    db.ref(`${root}/takzirDetailsMap`).on('value', snap => {
+      takzirDetailsMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_takzirDetailsMap', JSON.stringify(takzirDetailsMap)); } catch (e) {}
+      schedulePengurusRender();
+    });
+
+    // Override Manual Admin & Ustadz
+    db.ref(`${root}/manualCellOverrides`).on('value', snap => {
+      manualCellOverrides = snap.val() || {};
+      schedulePengurusRender();
+    });
+
+    // Cuti Santri
+    db.ref(`${root}/cutiSantri`).on('value', snap => {
+      cutiSantriMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap)); } catch (e) {}
+      schedulePengurusRender();
+    });
+
+    // Dispensasi Santri (KKN / Tugas Pondok)
+    db.ref(`${root}/dispensasiSantri`).on('value', snap => {
+      dispensasiSantriMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantriMap)); } catch (e) {}
+      schedulePengurusRender();
+    });
+
+    // Catatan Tindak Lanjut Kontrol >= 15% Alpha
+    db.ref(`${root}/kontrolAlphaNotes`).on('value', snap => {
+      kontrolAlphaNotes = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
+      schedulePengurusRender();
+    });
+
+    // Daftar Surat Izin Santri Resmi (Pengganti Google Form)
+    db.ref(`${root}/suratIzinList`).on('value', snap => {
+      suratIzinMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (e) {}
+      populateIzinMonthOptions();
+      populatePemberiIzinDatalist();
+      schedulePengurusRender();
+    });
+
+    // Takzir Kembali Terlambat dari Surat Izin
+    db.ref(`${root}/takzirIzinList`).on('value', snap => {
+      takzirIzinMap = snap.val() || {};
+      try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (e) {}
+      schedulePengurusRender();
+    });
+
+  } catch (err) {
+    console.error('Firebase error pengurus:', err);
+  }
+}
+
+function toggleMobileSidebarPengurus(forceOpen) {
+  const sidebar = document.getElementById('pengurusSidebar');
+  const backdrop = document.getElementById('mobileSidebarBackdropPengurus');
+  const openBtn = document.getElementById('btnOpenMobileSidebarPengurus');
+  if (!sidebar || !backdrop) return;
+  const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+  const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !isCurrentlyOpen;
+  if (shouldOpen) {
+    sidebar.classList.remove('-translate-x-full');
+    sidebar.classList.add('translate-x-0');
+    backdrop.classList.remove('hidden');
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+    if (window.innerWidth < 1024) document.body.style.overflow = 'hidden';
+  } else {
+    sidebar.classList.add('-translate-x-full');
+    sidebar.classList.remove('translate-x-0');
+    backdrop.classList.add('hidden');
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  }
+}
+
+function togglePengurusSidebar() {
+  const sidebar = document.getElementById('pengurusSidebar');
+  if (!sidebar) return;
+  const isCollapsed = sidebar.classList.toggle('is-collapsed');
+  try { localStorage.setItem('ppnu_pengurus_sidebar_collapsed', isCollapsed ? '1' : '0'); } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    if (localStorage.getItem('ppnu_pengurus_sidebar_collapsed') === '1') {
+      const sidebar = document.getElementById('pengurusSidebar');
+      if (sidebar) sidebar.classList.add('is-collapsed');
+    }
+  } catch (e) {}
+});
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth >= 1024) {
+    const backdrop = document.getElementById('mobileSidebarBackdropPengurus');
+    if (backdrop) backdrop.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (typeof toggleKontrolPeriodPicker === 'function') toggleKontrolPeriodPicker(true);
+  toggleMobileSidebarPengurus(false);
+});
+
+function switchTab(tab) {
+  activeTab = tab;
+  toggleMobileSidebarPengurus(false);
+  const tabs = {
+    izin: { btn: document.getElementById('tabBtnIzin'), panel: document.getElementById('panelIzin'), title: 'Surat Izin' },
+    kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol'), title: 'Kontrol >= 15%' },
+    nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal'), title: 'Meja Nakal' },
+    takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir'), title: 'Buku Takzir' },
+  };
+
+  const titleEl = document.getElementById('topbarPageTitlePengurus');
+  if (titleEl && tabs[tab]) titleEl.textContent = tabs[tab].title;
+
+  Object.keys(tabs).forEach(t => {
+    const item = tabs[t];
+    if (!item || !item.btn || !item.panel) return;
+    if (t === tab) {
+      item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs';
+      item.panel.classList.remove('hidden');
+    } else {
+      item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
+      item.panel.classList.add('hidden');
+    }
+  });
+
+  renderCurrentTab();
+}
+
+function renderCurrentTab() {
+  if (!isPengurusLoggedIn) return;
+  if (activeTab === 'izin') renderIzinList();
+  else if (activeTab === 'kontrol') renderKontrolList();
+  else if (activeTab === 'nakal') renderNakalList();
+  else if (activeTab === 'takzir') renderTakzirList();
+}
+
+function showToast(msg, icon = '✅') {
+  const toast = document.getElementById('toastNotification');
+  document.getElementById('toastMessage').innerText = msg;
+  document.getElementById('toastIcon').innerText = icon;
+
+  toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+  setTimeout(() => {
+    toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+  }, 2500);
+}
