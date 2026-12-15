@@ -448,49 +448,47 @@ function renderKartuSantri() {
     const rekap = c.rekap;
     const strIdx = String(idx + 1).padStart(2, '0');
 
+    const mdnuAlphaTotal = Number(rekap.mdnu.alpha || 0) + Number(rekap.mdnu.takzir || 0);
+    const asramaAlphaTotal = Number(rekap.asrama.alpha || 0) + Number(rekap.asrama.takzir || 0);
+    const mdnuNeed = (!rekap.mdnu.isSafe && !isSnapMode && rekap.mdnu.neededSessions > 0)
+      ? ` &bull; +${rekap.mdnu.neededSessions} Jam`
+      : '';
+    const asramaNeed = (!rekap.asrama.isSafe && !isSnapMode && rekap.asrama.neededSessions > 0)
+      ? ` &bull; +${rekap.asrama.neededSessions} Sesi`
+      : '';
+
     // Pill Status MDNU
-    const mdnuPill = rekap.mdnu.isSafe 
+    const mdnuPill = rekap.mdnu.isSafe
       ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
-           <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> MDNU: ${rekap.mdnu.alphaPercent}%
+           <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> MDNU ${rekap.mdnu.alphaPercent}% (${mdnuAlphaTotal}A)
          </span>`
       : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-           <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> MDNU: ${rekap.mdnu.alphaPercent}% (+${rekap.mdnu.neededSessions} Jam)
+           <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> MDNU ${rekap.mdnu.alphaPercent}% (${mdnuAlphaTotal}A)${mdnuNeed}
          </span>`;
 
     // Pill Status Asrama (Seragam untuk seluruh santri, tanpa label 'Bebas Laju' agar tidak menimbulkan kecemburuan)
-    const asramaPill = rekap.asrama.isSafe 
+    const asramaPill = rekap.asrama.isSafe
       ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Asrama: ${rekap.asrama.alphaPercent}%
+           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Asrama ${rekap.asrama.alphaPercent}% (${asramaAlphaTotal}A)
          </span>`
       : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-           <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> Asrama: ${rekap.asrama.alphaPercent}% (+${rekap.asrama.neededSessions} Sesi)
+           <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Asrama ${rekap.asrama.alphaPercent}% (${asramaAlphaTotal}A)${asramaNeed}
          </span>`;
 
-    // Vonis Bar Naik Kelas
-    let vonisBar = '';
-    if (rekap.isNaikKelasAman) {
-      vonisBar = `
-        <div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center justify-between text-[11px] font-bold">
-          <span class="flex items-center gap-1.5">
-            <span class="text-xs">✅</span> Syarat Naik Kelas: LENGKAP & AMAN
-          </span>
-          <span class="text-[10px] text-emerald-700 font-semibold flex items-center gap-0.5">
-            Rincian <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-          </span>
-        </div>
-      `;
-    } else {
-      vonisBar = `
-        <div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex items-center justify-between text-[11px] font-bold">
-          <span class="flex items-center gap-1.5">
-            <span class="text-xs">⚠️</span> Terancam Tidak Naik Kelas
-          </span>
-          <span class="text-[10px] text-rose-700 font-semibold flex items-center gap-0.5">
-            Periksa Jam <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-          </span>
-        </div>
-      `;
-    }
+    // Vonis Bar Naik Kelas (ringkas & padat)
+    const vonisBar = rekap.isNaikKelasAman
+      ? `<div class="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between text-[11px] font-bold">
+           <span>Aman (&lt; 15%)</span>
+           <span class="text-[10px] text-emerald-700 font-semibold flex items-center gap-0.5">
+             Rincian <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+           </span>
+         </div>`
+      : `<div class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-[11px] font-bold">
+           <span>Terancam (&ge; 15%)</span>
+           <span class="text-[10px] text-rose-700 font-semibold flex items-center gap-0.5">
+             Periksa <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+           </span>
+         </div>`;
 
     let statusDomisiliLabel = 'Mukim';
     if (c.isKantin) statusDomisiliLabel = 'Kantin';
@@ -500,28 +498,30 @@ function renderKartuSantri() {
       ? window.PPNURules.getDispensasiOnDate(pin, currentDateISO, dispensasiSantri)
       : null;
     const dispBadgeHtml = activeDisp
-      ? `<span class="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 border border-teal-300 font-bold" title="Dispensasi: ${activeDisp.ket || 'KKN / Tugas Pondok'} (${activeDisp.dari} s.d. ${activeDisp.sampai})">${activeDisp.ket || 'Dispensasi'}</span>`
+      ? `<span class="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 border border-teal-300 font-bold" title="Dispensasi: ${escapeHtml(activeDisp.ket || 'KKN / Tugas Pondok')} (${escapeHtml(activeDisp.dari)} s.d. ${escapeHtml(activeDisp.sampai)})">${escapeHtml(activeDisp.ket || 'Dispensasi')}</span>`
+      : '';
+    const tapBadgeHtml = (!isSnapMode && c.fpTime)
+      ? `<span class="text-slate-300">&bull;</span><span class="font-mono text-emerald-700 font-bold">Tap ${escapeHtml(c.fpTime)}</span>`
       : '';
 
     html += `
-      <div onclick="bukaModalDetail('${pin}')" class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer active:scale-[0.99] space-y-2.5 flex flex-col justify-between">
-        <div class="space-y-2">
+      <div onclick="bukaModalDetail('${escapeHtml(pin)}')" class="bg-white rounded-xl p-3 border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer active:scale-[0.99] space-y-2 flex flex-col justify-between">
+        <div class="space-y-1.5">
           <!-- Header Kartu: Index, PIN, Nama, dan Kependudukan -->
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2 min-w-0 flex-1">
               <span class="text-xs font-mono font-bold text-slate-400 pt-0.5">${strIdx}</span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">${pin}</span>
-                  <h4 class="text-xs font-bold text-slate-900 truncate" title="${s.name || s.nama}">${s.name || s.nama}</h4>
+                  <span class="text-[11px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">${escapeHtml(pin)}</span>
+                  <h4 class="text-xs font-bold text-slate-900 truncate" title="${escapeHtml(s.name || s.nama)}">${escapeHtml(s.name || s.nama)}</h4>
                 </div>
                 <div class="text-[10px] text-slate-500 mt-1 font-medium flex items-center gap-1.5 flex-wrap">
-                  <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-bold">Kelas ${s.kelas || '-'}</span>
+                  <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-bold">Kelas ${escapeHtml(s.kelas || '-')}</span>
                   <span class="text-slate-300">&bull;</span>
                   <span class="text-slate-600">${statusDomisiliLabel}</span>
                   ${dispBadgeHtml}
-                  <span class="text-slate-300">&bull;</span>
-                  <span class="font-mono ${c.fpTime ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${c.fpTime ? 'Tap ' + c.fpTime : 'Belum Tap'}</span>
+                  ${tapBadgeHtml}
                 </div>
               </div>
             </div>
