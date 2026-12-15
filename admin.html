@@ -1985,6 +1985,9 @@
           const tabParam = urlParams.get('tab');
           if (tabParam) switchAdminTab(tabParam);
         } else {
+          detachAdminPrivateListeners();
+          adminDataLoaded = false;
+          ustadzAccountsLoaded = false;
           showAdminLoginCard();
           if (fabAi) fabAi.classList.add('hidden');
           if (typeof closeAiDrawer === 'function') closeAiDrawer();
@@ -2048,9 +2051,9 @@
         adminFirebaseApp = firebase.apps.find(a => a.name === 'ppnu-admin')
           || firebase.initializeApp(cfg, 'ppnu-admin');
 
-        db = adminFirebaseApp.database();
         auth = adminFirebaseApp.auth();
         auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+        db = adminFirebaseApp.database();
         const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
 
         // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
@@ -2225,19 +2228,94 @@
     }
 
     let ustadzAccountsListenerAttached = false;
-    function loadAllAdminData() {
-      if (db && !ustadzAccountsListenerAttached) {
-        ustadzAccountsListenerAttached = true;
-        const root = getDbRoot();
-        db.ref(`${root}/ustadzAccounts`).on('value', snap => {
-          ustadzAccountsMap = snap.exists() ? (snap.val() || {}) : {};
-          renderUstadzAccountsList();
-        });
-        db.ref(`${root}/aiConfig`).on('value', snap => {
-          aiAdminConfig = snap.exists() ? (snap.val() || {}) : {};
-          updateAiConfigUI();
-        });
+    let ustadzAccountsLoaded = false;
+    let ustadzAccountsRef = null;
+    let ustadzAccountsCallback = null;
+    let aiConfigRef = null;
+    let aiConfigCallback = null;
+    let privateListenerRetryTimer = null;
+
+    function detachAdminPrivateListeners() {
+      if (privateListenerRetryTimer) {
+        clearTimeout(privateListenerRetryTimer);
+        privateListenerRetryTimer = null;
       }
+      if (ustadzAccountsRef && ustadzAccountsCallback) {
+        try { ustadzAccountsRef.off('value', ustadzAccountsCallback); } catch (e) {}
+      }
+      if (aiConfigRef && aiConfigCallback) {
+        try { aiConfigRef.off('value', aiConfigCallback); } catch (e) {}
+      }
+      ustadzAccountsRef = null;
+      ustadzAccountsCallback = null;
+      aiConfigRef = null;
+      aiConfigCallback = null;
+      ustadzAccountsListenerAttached = false;
+    }
+
+    async function attachAdminPrivateListeners(retryAttempt = 0) {
+      const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+      if (!db || !auth || !auth.currentUser || auth.currentUser.uid !== adminUid) return;
+      if (ustadzAccountsListenerAttached) return;
+      ustadzAccountsListenerAttached = true;
+
+      try {
+        await auth.currentUser.getIdToken(retryAttempt > 0);
+      } catch (e) {}
+
+      if (!db || !auth || !auth.currentUser || auth.currentUser.uid !== adminUid) {
+        ustadzAccountsListenerAttached = false;
+        return;
+      }
+
+      const root = getDbRoot();
+      ustadzAccountsRef = db.ref(`${root}/ustadzAccounts`);
+      ustadzAccountsCallback = snap => {
+        ustadzAccountsLoaded = true;
+        ustadzAccountsMap = snap.exists() ? (snap.val() || {}) : {};
+        renderUstadzAccountsList();
+      };
+      ustadzAccountsRef.on('value', ustadzAccountsCallback, err => {
+        console.warn('Gagal memuat ustadzAccounts:', err && err.code ? err.code : err);
+        detachAdminPrivateListeners();
+        if (retryAttempt < 3) {
+          const delays = [600, 1500, 3000];
+          privateListenerRetryTimer = setTimeout(() => {
+            privateListenerRetryTimer = null;
+            attachAdminPrivateListeners(retryAttempt + 1);
+          }, delays[retryAttempt] || 1500);
+        } else {
+          const box = document.getElementById('listUstadzAccounts');
+          if (box) {
+            box.innerHTML = `<div class="p-4 text-center space-y-2">
+              <div class="text-rose-600 font-semibold">Gagal memuat daftar akun ustadz (${escapeHtml((err && err.code) || 'koneksi terputus')}).</div>
+              <button type="button" onclick="retryLoadUstadzAccounts()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] transition">Muat Ulang Daftar</button>
+            </div>`;
+          }
+        }
+      });
+
+      aiConfigRef = db.ref(`${root}/aiConfig`);
+      aiConfigCallback = snap => {
+        aiAdminConfig = snap.exists() ? (snap.val() || {}) : {};
+        updateAiConfigUI();
+      };
+      aiConfigRef.on('value', aiConfigCallback, err => {
+        console.warn('Gagal memuat aiConfig:', err && err.code ? err.code : err);
+      });
+    }
+
+    function retryLoadUstadzAccounts() {
+      const box = document.getElementById('listUstadzAccounts');
+      if (box) {
+        box.innerHTML = '<div class="p-3 text-slate-500 text-center">Memuat ulang daftar akun ustadz...</div>';
+      }
+      detachAdminPrivateListeners();
+      attachAdminPrivateListeners(1);
+    }
+
+    function loadAllAdminData() {
+      attachAdminPrivateListeners(0);
       renderAsramaSpreadsheet();
       renderSantriIndukList();
       renderLiburTable();
@@ -2336,6 +2414,13 @@
       if (sub === 'semester') {
         if (typeof updateFrozenControlUI === 'function') updateFrozenControlUI();
         if (typeof updateSemesterControlUI === 'function') updateSemesterControlUI();
+      } else if (sub === 'akun') {
+        const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
+        if (ustadzAccountsLoaded) {
+          renderUstadzAccountsList();
+        } else if (!ustadzAccountsListenerAttached && auth && auth.currentUser && auth.currentUser.uid === adminUid) {
+          attachAdminPrivateListeners(0);
+        }
       }
     }
 
@@ -4569,19 +4654,32 @@
       }
     }
 
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function renderUstadzAccountsList() {
       const box = document.getElementById('listUstadzAccounts');
       const countEl = document.getElementById('countUstadzAccounts');
       if (!box) return;
       const q = (document.getElementById('searchUstadzAccount')?.value || '').toLowerCase().trim();
+      const totalAccounts = Object.keys(ustadzAccountsMap || {}).length;
       const entries = Object.entries(ustadzAccountsMap || {})
         .map(([uid, info]) => ({ uid, ...(info || {}) }))
         .filter(item => !q || (item.nama || '').toLowerCase().includes(q) || (item.username || '').toLowerCase().includes(q))
         .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id'));
 
-      if (countEl) countEl.textContent = String(Object.keys(ustadzAccountsMap || {}).length);
+      if (countEl) countEl.textContent = String(totalAccounts);
       if (!entries.length) {
-        box.innerHTML = '<div class="p-3 text-slate-400 text-center">Tidak ada akun ustadz yang cocok.</div>';
+        const emptyMsg = (!totalAccounts && !q)
+          ? 'Belum ada akun ustadz terdaftar.'
+          : 'Tidak ada akun ustadz yang cocok.';
+        box.innerHTML = `<div class="p-3 text-slate-400 text-center">${emptyMsg}</div>`;
         return;
       }
 
