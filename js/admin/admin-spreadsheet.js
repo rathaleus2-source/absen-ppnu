@@ -125,6 +125,17 @@ function renderAsramaSpreadsheet() {
 
   const { label: namaBulanLabel, dateList } = buildAdminSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur);
 
+  const isSummaryOnlyAsr = (typeof isAdminSummaryPeriod === 'function')
+    && isAdminSummaryPeriod(monthVal)
+    && !(typeof adminShowDailyDetail !== 'undefined' && adminShowDailyDetail.asrama);
+  if (typeof updateAdminBannerDetailToggle === 'function') {
+    updateAdminBannerDetailToggle('asrama', monthVal, isSummaryOnlyAsr);
+  }
+  if (isSummaryOnlyAsr && typeof renderAdminSummaryTable === 'function') {
+    renderAdminSummaryTable('asrama', table, list, monthVal, namaBulanLabel, dateList, filterKelas);
+    return;
+  }
+
   // Update Banner Asrama
   const bTitle = document.getElementById('bannerAsramaTitle');
   const bSub = document.getElementById('bannerAsramaSub');
@@ -319,6 +330,17 @@ function renderMDNUSpreadsheet() {
   }
 
   const { label: namaBulanLabel, dateList } = buildAdminSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur);
+
+  const isSummaryOnlyMdn = (typeof isAdminSummaryPeriod === 'function')
+    && isAdminSummaryPeriod(monthVal)
+    && !(typeof adminShowDailyDetail !== 'undefined' && adminShowDailyDetail.mdnu);
+  if (typeof updateAdminBannerDetailToggle === 'function') {
+    updateAdminBannerDetailToggle('mdnu', monthVal, isSummaryOnlyMdn);
+  }
+  if (isSummaryOnlyMdn && typeof renderAdminSummaryTable === 'function') {
+    renderAdminSummaryTable('mdnu', table, list, monthVal, namaBulanLabel, dateList, filterKelas);
+    return;
+  }
 
   // Update Banner MDNU
   const bTitle = document.getElementById('bannerMDNUTitle');

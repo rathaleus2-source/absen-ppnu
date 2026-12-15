@@ -30,7 +30,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <!-- Modul Internal v2.0 -->
-  <script src="js/config.js?v=2.5.5"></script>
+  <script src="js/config.js?v=2.5.6"></script>
   <script src="js/shared-utils.js?v=2.5.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.5.0"></script>
@@ -466,7 +466,7 @@
         </div>
 
         <!-- QUICK SCROLL NAVIGATION -->
-        <div class="grid grid-cols-3 sm:flex items-center gap-1.5 text-xs font-bold w-full sm:w-auto">
+        <div id="scrollNavAsrama" class="grid grid-cols-3 sm:flex items-center gap-1.5 text-xs font-bold w-full sm:w-auto">
           <button type="button" onclick="scrollTableTo('containerTableAsrama', 'start')" class="min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition text-center active:scale-95" title="Geser ke awal tanggal">&laquo; Awal</button>
           <button type="button" onclick="scrollTableTo('containerTableAsrama', 'today')" class="min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 transition flex items-center justify-center gap-1 active:scale-95" title="Geser ke tanggal hari ini">
             <span>&hArr; Hari Ini</span>
@@ -533,7 +533,7 @@
         </div>
 
         <!-- QUICK SCROLL NAVIGATION -->
-        <div class="grid grid-cols-3 sm:flex items-center gap-1.5 text-xs font-bold w-full sm:w-auto">
+        <div id="scrollNavMDNU" class="grid grid-cols-3 sm:flex items-center gap-1.5 text-xs font-bold w-full sm:w-auto">
           <button type="button" onclick="scrollTableTo('containerTableMDNU', 'start')" class="min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition text-center active:scale-95" title="Geser ke awal tanggal">&laquo; Awal</button>
           <button type="button" onclick="scrollTableTo('containerTableMDNU', 'today')" class="min-h-[40px] px-2.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 transition flex items-center justify-center gap-1 active:scale-95" title="Geser ke tanggal hari ini">
             <span>&hArr; Hari Ini</span>
@@ -769,7 +769,7 @@
 
   <!-- ================= LOGIKA JAVASCRIPT & ENGINE REKAP ================= -->
   <script src="js/santri/santri-core.js?v=2.5.5"></script>
-  <script src="js/santri/santri-spreadsheet.js?v=2.5.5"></script>
+  <script src="js/santri/santri-spreadsheet.js?v=2.5.6"></script>
   <script src="js/santri/santri-kartu.js?v=2.5.5"></script>
   <script src="js/santri/santri-modal.js?v=2.5.5"></script>
 </body>

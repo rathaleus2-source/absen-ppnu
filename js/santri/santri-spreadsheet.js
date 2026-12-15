@@ -88,6 +88,103 @@ function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibu
   return { label: resolved.label, mode: resolved.mode, dateList };
 }
 
+function isSantriSummaryPeriod(periodVal) {
+  const val = String(periodVal || '').trim();
+  if (val === 'all') return true;
+  if (!val.startsWith('sem:')) return false;
+  const semId = val.slice(4);
+  const cfg = getNormalizedSemesterConfig();
+  const sem = (cfg.semesters || []).find(s => s.id === semId);
+  return Boolean(sem && sem.status === 'closed');
+}
+
+function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLabel, filterKelas) {
+  const isAsr = (category === 'asrama');
+  const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
+  const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
+  if (isAsr) {
+    const labelKelasAsr = (filterKelas && filterKelas !== 'all') ? ` (${filterKelas})` : '';
+    if (bTitle) bTitle.textContent = `REKAPITULASI ASRAMA PUTRA${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
+  } else {
+    const kelasLabel = (filterKelas === 'all') ? 'SEMUA KELAS' : `KELAS ${filterKelas}`;
+    if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU PUTRA - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
+  }
+  if (bSub) {
+    bSub.textContent = `Mode Rekap Ringkas • ${list.length} Santri — Klik nama untuk riwayat lengkap, atau pilih per bulan untuk detail harian`;
+  }
+
+  const headMain = isAsr ? 'bg-emerald-100 text-emerald-950' : 'bg-indigo-100 text-indigo-950';
+  const headSub = isAsr ? 'bg-emerald-50 text-emerald-950' : 'bg-indigo-50 text-indigo-950';
+  const rowHover = isAsr ? 'hover:bg-emerald-50/40' : 'hover:bg-indigo-50/40';
+  const accentText = isAsr ? 'hover:text-emerald-700' : 'hover:text-indigo-700';
+
+  const dateMetaCache = (typeof buildDateMetaCacheForPeriod === 'function') ? buildDateMetaCacheForPeriod(periodVal) : null;
+
+  let html = `<thead class="sticky-header">
+    <tr class="${headMain} text-[11px]">
+      <th class="col-pin sticky-col-pin font-black ${headMain}">PIN</th>
+      <th class="col-nama sticky-col-nama font-black border-r-thick ${headMain}">NAMA SANTRI</th>
+      <th class="col-stat bg-[#cfe2f3] text-slate-800 font-bold" title="Hadir (H)">H</th>
+      <th class="col-stat bg-[#cfe2f3] text-slate-800 font-bold" title="Alpha (A)">A</th>
+      <th class="col-stat bg-[#cfe2f3] text-slate-800 font-bold" title="Izin (I)">I</th>
+      <th class="col-stat bg-slate-100 text-slate-800 font-bold" title="Total Jam Pelajaran / Pertemuan">JP</th>
+      <th class="col-pct bg-red-100 text-red-900 font-black" title="Persentase Alpha">%</th>
+      <th class="px-3 py-2 text-center font-black ${headSub}">STATUS</th>
+    </tr>
+  </thead>
+  <tbody>`;
+
+  list.forEach((santri, idx) => {
+    const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
+    const isLaju = (statusSantriAsrama && (statusSantriAsrama[santri.pin] === 'laju' || statusSantriAsrama[santri.pin] === 'kantin'));
+    const isCuti = isAsr ? (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti') : (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
+
+    const rekap = (typeof hitungRekapSantri === 'function')
+      ? hitungRekapSantri(santri.pin, isLaju, dateMetaCache, periodVal)
+      : { mdnu: { hadir: 0, izin: 0, alpha: 0, takzir: 0, total: 0, alphaPercentLabel: '0%', isSafe: true }, asrama: { hadir: 0, izin: 0, alpha: 0, takzir: 0, total: 0, alphaPercentLabel: '0%', isSafe: true } };
+    const track = isAsr ? rekap.asrama : rekap.mdnu;
+    const countH = Number(track.hadir || 0);
+    const countI = Number(track.izin || 0);
+    const countA = Number(track.alpha || 0) + Number(track.takzir || 0);
+    const totalJP = Number(track.total || (countH + countI + countA));
+    const isOverLimit = !track.isSafe && totalJP > 0;
+    const pctLabel = track.alphaPercentLabel || (totalJP > 0 ? `${((countA / totalJP) * 100).toFixed(1).replace('.', ',')}%` : '0%');
+    const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
+    const statusPill = totalJP === 0
+      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Belum Ada Sesi</span>'
+      : (isOverLimit
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Terancam &ge; 15%</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aman &lt; 15%</span>');
+
+    html += `<tr class="${rowBg} ${rowHover} transition">
+      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer ${accentText} transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk Rapor & Riwayat Lengkap ${escapeHtml(santri.name)}">${escapeHtml(santri.pin)}</td>
+      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer ${accentText} hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${escapeHtml(santri.name)}">
+        <div class="flex flex-col justify-center min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="truncate">${escapeHtml(santri.name)}</span>
+            ${isAsr && isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
+            ${isCuti ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+          </div>
+          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${escapeHtml(santri.pin)}</span>
+        </div>
+      </td>
+      <td class="col-stat font-mono font-bold text-emerald-900 bg-emerald-50/40">${countH}</td>
+      <td class="col-stat font-mono font-bold text-rose-900 bg-rose-50/40">${countA}</td>
+      <td class="col-stat font-mono font-bold text-amber-900 bg-amber-50/40">${countI}</td>
+      <td class="col-stat font-mono font-bold text-slate-800 bg-slate-100">${totalJP}</td>
+      <td class="col-pct font-mono ${cellPercentClass}">${pctLabel}</td>
+      <td class="px-3 py-1.5 text-center whitespace-nowrap">${statusPill}</td>
+    </tr>`;
+  });
+
+  if (list.length === 0) {
+    html += `<tr><td colspan="8" class="py-6 text-center text-slate-400 text-xs">Tidak ada santri yang cocok dengan pencarian/filter.</td></tr>`;
+  }
+
+  html += `</tbody>`;
+  table.innerHTML = html;
+}
+
 function renderAsramaSpreadsheet() {
   const table = document.getElementById('tableAsrama');
   if (!table) return;
@@ -119,6 +216,13 @@ function renderAsramaSpreadsheet() {
 
   const activePinsAsr = list.map(s => s.pin);
   const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur);
+  const summaryAsr = isSantriSummaryPeriod(monthVal);
+  const navAsr = document.getElementById('scrollNavAsrama');
+  if (navAsr) navAsr.classList.toggle('hidden', summaryAsr);
+  if (summaryAsr) {
+    renderSantriSummaryTable('asrama', table, list, monthVal, namaBulanLabel, filterKelas);
+    return;
+  }
 
   // Update Banner Asrama
   const bTitle = document.getElementById('bannerAsramaTitle');
@@ -294,6 +398,13 @@ function renderMDNUSpreadsheet() {
 
   const activePinsMDN = list.map(s => s.pin);
   const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur);
+  const summaryMdn = isSantriSummaryPeriod(monthVal);
+  const navMdn = document.getElementById('scrollNavMDNU');
+  if (navMdn) navMdn.classList.toggle('hidden', summaryMdn);
+  if (summaryMdn) {
+    renderSantriSummaryTable('mdnu', table, list, monthVal, namaBulanLabel, filterKelas);
+    return;
+  }
 
   // Update Banner MDNU
   const bTitle = document.getElementById('bannerMDNUTitle');

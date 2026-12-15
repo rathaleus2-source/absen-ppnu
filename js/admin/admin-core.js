@@ -343,6 +343,7 @@ function togglePeriodPicker(cat, forceClose) {
 
 function selectPeriodOption(cat, value) {
   const isAsr = (cat === 'asrama');
+  if (typeof adminShowDailyDetail !== 'undefined') adminShowDailyDetail[isAsr ? 'asrama' : 'mdnu'] = false;
   const selEl = document.getElementById(isAsr ? 'selectMonthAsrama' : 'selectMonthMDNU');
   if (selEl) selEl.value = value;
   if (isAsr) {
