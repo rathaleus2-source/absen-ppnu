@@ -231,8 +231,8 @@ function renderAiChatMessages() {
   if (aiChatMessagesList.length === 0 && !aiChatBusy) {
     box.innerHTML = `
       <div class="bg-white border border-slate-200 rounded-xl p-4 text-xs text-slate-600 space-y-2">
-        <p class="font-bold text-slate-800">Siap membantu analisis absensi PPNU</p>
-        <p class="leading-relaxed">Tanyakan rekap santri rawan (&gt;= 15%), detail per kelas, riwayat izin, atau minta buatkan draf pesan WhatsApp untuk wali santri. Akses bersifat baca-saja sehingga data pondok tetap aman.</p>
+        <p class="font-bold text-slate-800">Staf AI Absensi PPNU siap membantu</p>
+        <p class="leading-relaxed">Tanyakan rekap santri, jadwal ustadz, absensi harian, aturan pondok, draf WA, atau suruh siapkan aksi (tambah libur, catat izin, koreksi sel, ubah status) dengan persetujuan 1 klik.</p>
       </div>`;
     return;
   }
@@ -247,9 +247,13 @@ function renderAiChatMessages() {
           <button type="button" onclick="retryLastAiPrompt()" class="px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[11px] transition">Coba Lagi</button>
         </div>`;
     } else {
+      const actionCardHtml = (m.proposal && typeof renderAiActionCardHtml === 'function')
+        ? renderAiActionCardHtml(idx, m.proposal, m.proposalState || 'pending', m.proposalResultMsg || '')
+        : '';
       html += `
         <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs text-slate-800 space-y-2 shadow-2xs">
           <div class="leading-relaxed break-words">${formatAiReplyHtml(m.text)}</div>
+          ${actionCardHtml}
           <div class="pt-1 border-t border-slate-100 flex justify-end">
             <button type="button" onclick="copyAiReplyForWa(${idx}, this)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 text-[11px] font-bold text-slate-700 transition">Salin WA</button>
           </div>
@@ -315,7 +319,13 @@ async function sendAiPrompt(msg) {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data && data.ok) {
-      aiChatMessagesList.push({ role: 'ai', text: data.reply || '(Tidak ada balasan)' });
+      aiChatMessagesList.push({
+        role: 'ai',
+        text: data.reply || '(Tidak ada balasan)',
+        proposal: data.proposal || null,
+        proposalState: data.proposal ? 'pending' : '',
+        proposalResultMsg: ''
+      });
     } else {
       aiChatMessagesList.push({ role: 'error', text: `Gagal (HTTP ${res.status}): ${data.message || 'Terjadi kesalahan pada server Asisten AI.'}` });
     }
