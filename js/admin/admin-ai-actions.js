@@ -8,7 +8,166 @@ const AI_ACTION_LABELS = {
   add_izin: 'Catat Surat Izin',
   edit_cell: 'Koreksi Sel Absen',
   update_santri_status: 'Ubah Status Santri',
+  bulk_fill_if_present: 'Isi Hadir Bersyarat (Massal)',
 };
+
+const AI_BULK_SESSION_MAP = {
+  asrama_subuh: { category: 'asrama', sessionKey: 'subuh', label: 'Asrama Subuh' },
+  asrama_malam: { category: 'asrama', sessionKey: 'malam', label: 'Asrama Malam' },
+  mdnu_sore: { category: 'mdnu', sessionKey: 'sore', label: 'MDNU Sore' },
+  mdnu_pel1: { category: 'mdnu', sessionKey: 'pel1', label: 'MDNU Pel 1' },
+  mdnu_pel2: { category: 'mdnu', sessionKey: 'pel2', label: 'MDNU Pel 2' },
+  mdnu_pel3: { category: 'mdnu', sessionKey: 'pel3', label: 'MDNU Pel 3' },
+};
+
+function computeBulkFillIfPresentPlan(payload) {
+  const p = payload || {};
+  const dateISO = String(p.dateISO || '').trim();
+  const parsedSessions = (Array.isArray(p.sessions) ? p.sessions : [])
+    .map((s) => AI_BULK_SESSION_MAP[String(s || '').toLowerCase().trim()])
+    .filter(Boolean);
+  const rawClasses = Array.isArray(p.classes) && p.classes.length ? p.classes : ['all'];
+  const useAllClasses = rawClasses.some((c) => String(c || '').toLowerCase().trim() === 'all');
+  const classes = useAllClasses
+    ? ['all']
+    : Array.from(new Set(rawClasses.map((c) => String(c || '').toUpperCase().trim()).filter(Boolean)));
+  const targetStatus = String(p.targetStatus || 'H').toUpperCase().trim() === 'K' ? 'K' : 'H';
+  const reason = String(p.reason || 'Acara / Hadir Bersyarat').trim();
+
+  const emptyPlan = { dateISO, parsedSessions, classes, targetStatus, reason, matchedPresentCount: 0, affectedSantri: [], changes: [] };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO) || parsedSessions.length < 2) return emptyPlan;
+
+  const dayOfWeek = new Date(`${dateISO}T00:00:00Z`).getUTCDay();
+  const master = typeof getSantriMasterList === 'function'
+    ? getSantriMasterList()
+    : (typeof rawSantriList !== 'undefined' ? rawSantriList : []);
+  const stAsrMap = typeof statusSantriAsrama !== 'undefined' ? statusSantriAsrama : {};
+  const stMdnMap = typeof statusSantriMDNU !== 'undefined' ? statusSantriMDNU : {};
+  const asrMat = typeof asramaMatrixData !== 'undefined' ? asramaMatrixData : {};
+  const mdnMat = typeof mdnuMatrixData !== 'undefined' ? mdnuMatrixData : {};
+  const ovrMap = typeof manualCellOverrides !== 'undefined' ? manualCellOverrides : {};
+  const permMap = typeof permissionDetailsMap !== 'undefined' ? permissionDetailsMap : {};
+  const rules = (typeof window !== 'undefined' && window.PPNURules) ? window.PPNURules : null;
+
+  let list = (Array.isArray(master) ? master : []).filter((s) => {
+    if (!s || !s.pin || s.pin === '-') return false;
+    const pin = String(s.pin).toUpperCase().trim();
+    if (stAsrMap[pin] === 'boyong' || stMdnMap[pin] === 'boyong') return false;
+    return true;
+  });
+
+  if (!useAllClasses) {
+    list = list.filter((s) => {
+      const pin = String(s.pin).toUpperCase().trim();
+      const sKelas = String(s.kelas || pin.slice(0, 3)).toUpperCase().trim();
+      return classes.some((cls) => (typeof matchSantriClass === 'function' ? matchSantriClass(s, cls) : sKelas === cls));
+    });
+  }
+
+  const protectedStatuses = new Set(['I', 'K', 'T', 'H', 'LIBUR', 'LAJU', 'CUTI', 'BELUM', 'BOYONG']);
+  let matchedPresentCount = 0;
+  const affectedSantri = [];
+  const changes = [];
+
+  list.forEach((s) => {
+    const pin = String(s.pin).toUpperCase().trim();
+    const nama = s.nama || s.name || pin;
+    const kelas = String(s.kelas || pin.slice(0, 3) || '-');
+
+    const asrCell = (rules && rules.getAsramaCell)
+      ? rules.getAsramaCell({
+          pin,
+          dateISO,
+          dayOfWeek,
+          asramaMatrix: asrMat,
+          mdnuMatrix: mdnMat,
+          manualCellOverrides: ovrMap,
+          permissionDetailsMap: permMap,
+          specialLiburAsrama: typeof specialLiburAsrama !== 'undefined' ? specialLiburAsrama : {},
+          settingMalamSabtuPerTanggal: typeof settingMalamSabtuPerTanggal !== 'undefined' ? settingMalamSabtuPerTanggal : {},
+          holidaysData: typeof holidaysData !== 'undefined' ? holidaysData : {},
+          statusSantriAsrama: stAsrMap,
+          tglMulaiLajuSantri: typeof tglMulaiLajuSantri !== 'undefined' ? tglMulaiLajuSantri : {},
+          tanggalMulaiSantri: typeof tanggalMulaiSantri !== 'undefined' ? tanggalMulaiSantri : {},
+          cutiSantri: typeof cutiSantri !== 'undefined' ? cutiSantri : {},
+          dispensasiSantri: typeof dispensasiSantri !== 'undefined' ? dispensasiSantri : {},
+        })
+      : null;
+
+    const mdnCell = (rules && rules.getMDNUCell)
+      ? rules.getMDNUCell({
+          pin,
+          dateISO,
+          dayOfWeek,
+          mdnuMatrix: mdnMat,
+          asramaMatrix: asrMat,
+          manualCellOverrides: ovrMap,
+          permissionDetailsMap: permMap,
+          settingMalamSabtuPerTanggal: typeof settingMalamSabtuPerTanggal !== 'undefined' ? settingMalamSabtuPerTanggal : {},
+          holidaysData: typeof holidaysData !== 'undefined' ? holidaysData : {},
+          tanggalMulaiSantri: typeof tanggalMulaiSantri !== 'undefined' ? tanggalMulaiSantri : {},
+          statusSantriMDNU: stMdnMap,
+          cutiSantri: typeof cutiSantri !== 'undefined' ? cutiSantri : {},
+          dispensasiSantri: typeof dispensasiSantri !== 'undefined' ? dispensasiSantri : {},
+        })
+      : null;
+
+    const evals = parsedSessions.map((sess) => {
+      const matData = sess.category === 'asrama' ? asrMat : mdnMat;
+      const matRec = (matData[pin] && matData[pin][dateISO]) || {};
+      const detailKey = `${pin}__${dateISO}__${sess.sessionKey}__${sess.category}`;
+      const hasScanTime = Boolean(matRec[`${sess.sessionKey}_time`]);
+      const rawVal = String(matRec[sess.sessionKey] || '').trim().toUpperCase();
+      const ovrVal = String(ovrMap[detailKey] || '').trim().toUpperCase();
+      const hasPerm = Boolean(permMap[detailKey]);
+
+      let effVal = '';
+      if (sess.category === 'asrama' && asrCell) effVal = asrCell[sess.sessionKey];
+      else if (sess.category === 'mdnu' && mdnCell) effVal = mdnCell[sess.sessionKey];
+      else {
+        const isLajuAsr = sess.category === 'asrama' && (stAsrMap[pin] === 'laju' || stAsrMap[pin] === 'kantin');
+        effVal = isLajuAsr ? 'LAJU' : (ovrVal || (hasPerm ? 'I' : '') || rawVal || '-');
+      }
+      const effUpper = String(effVal || '').trim().toUpperCase();
+
+      let isPresent = hasScanTime || effUpper === 'H' || /^\d{1,2}:\d{2}/.test(effUpper) || rawVal === 'H' || /^\d{1,2}:\d{2}/.test(rawVal);
+      if (ovrVal && ovrVal !== 'H') isPresent = false;
+
+      const isProtected = hasScanTime || isPresent || hasPerm
+        || protectedStatuses.has(effUpper)
+        || protectedStatuses.has(rawVal)
+        || protectedStatuses.has(ovrVal);
+      const canFill = !isProtected && (effUpper === '' || effUpper === '-' || effUpper === 'A');
+
+      return { sess, effUpper, isPresent, canFill };
+    });
+
+    if (!evals.some((e) => e.isPresent)) return;
+    matchedPresentCount++;
+
+    const santriSessLabels = [];
+    evals.forEach((e) => {
+      if (!e.canFill) return;
+      santriSessLabels.push(e.sess.label);
+      changes.push({
+        pin,
+        nama,
+        kelas,
+        category: e.sess.category,
+        sessionKey: e.sess.sessionKey,
+        label: e.sess.label,
+        fromStatus: e.effUpper || '-',
+        toStatus: targetStatus,
+      });
+    });
+
+    if (santriSessLabels.length > 0) {
+      affectedSantri.push({ pin, nama, kelas, sessions: santriSessLabels });
+    }
+  });
+
+  return { dateISO, parsedSessions, classes, targetStatus, reason, matchedPresentCount, affectedSantri, changes };
+}
 
 function getAiActionDbRef() {
   if (typeof db !== 'undefined' && db) return db.ref();
@@ -44,6 +203,14 @@ function buildAiActionDetailRows(proposal) {
     if (p.tglMulaiLaju) rows.push(['Mulai Laju', p.tglMulaiLaju]);
     if (p.cutiMulai || p.cutiSelesai) rows.push(['Rentang Cuti', `${p.cutiMulai || '-'} s.d. ${p.cutiSelesai || '-'}`]);
     if (p.alasanCuti) rows.push(['Alasan Cuti', p.alasanCuti]);
+  } else if (proposal.type === 'bulk_fill_if_present') {
+    const sessLabels = (Array.isArray(p.sessions) ? p.sessions : []).map((s) => (AI_BULK_SESSION_MAP[s] ? AI_BULK_SESSION_MAP[s].label : s)).join(', ');
+    const clsLabel = (!Array.isArray(p.classes) || p.classes.includes('all')) ? 'Semua Kelas' : p.classes.join(', ');
+    rows.push(['Tanggal', p.dateISO || '-']);
+    rows.push(['Acara / Alasan', p.reason || '-']);
+    rows.push(['Sesi Dicakup', sessLabels || '-']);
+    rows.push(['Filter Kelas', clsLabel]);
+    rows.push(['Aturan', `>=1 hadir -> kosong/A jadi ${p.targetStatus || 'H'} (I/K/jam scan tetap)`]);
   }
   return rows;
 }
@@ -78,6 +245,24 @@ function renderAiActionCardHtml(msgIdx, proposal, state, resultMsg) {
       </div>`;
   }
 
+  let previewHtml = '';
+  if (proposal.type === 'bulk_fill_if_present' && state !== 'done' && state !== 'cancelled') {
+    const plan = computeBulkFillIfPresentPlan(proposal.payload);
+    const listItems = plan.affectedSantri.slice(0, 30)
+      .map((s) => `<div class="text-[10px] text-slate-700">${escapeHtml(s.pin)} ${escapeHtml(s.nama)} (${escapeHtml(s.sessions.join(', '))})</div>`)
+      .join('');
+    const extraCount = plan.affectedSantri.length > 30 ? `<div class="text-[10px] font-semibold text-slate-500 pt-0.5">+${plan.affectedSantri.length - 30} santri lainnya</div>` : '';
+    const detailsHtml = plan.affectedSantri.length > 0
+      ? `<details class="pt-1"><summary class="cursor-pointer text-[10px] font-bold text-emerald-800">Lihat daftar ${plan.affectedSantri.length} santri terdampak</summary><div class="mt-1.5 max-h-32 overflow-y-auto space-y-0.5 pl-2 border-l-2 border-emerald-200">${listItems}${extraCount}</div></details>`
+      : '';
+    previewHtml = `
+      <div class="rounded-lg bg-emerald-50/70 border border-emerald-200 px-2.5 py-2 space-y-1">
+        <div class="text-[11px] font-bold text-emerald-900">Pratinjau Live: ${plan.affectedSantri.length} santri (${plan.changes.length} sel kosong/Alpha akan diisi ${escapeHtml(plan.targetStatus)})</div>
+        <div class="text-[10px] text-slate-600">Ditemukan ${plan.matchedPresentCount} santri dengan minimal 1x hadir/finger pada sesi tersebut.</div>
+        ${detailsHtml}
+      </div>`;
+  }
+
   return `
     <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -85,6 +270,7 @@ function renderAiActionCardHtml(msgIdx, proposal, state, resultMsg) {
         <span class="text-[10px] font-semibold text-slate-500">Perlu ACC Mandor</span>
       </div>
       <div class="space-y-1 bg-white border border-slate-200/80 rounded-lg p-2.5">${rowsHtml}</div>
+      ${previewHtml}
       ${footerHtml}
     </div>`;
 }
@@ -299,6 +485,40 @@ async function executeAiActionProposal(msgIdx) {
       if (typeof renderAsramaSpreadsheet === 'function') renderAsramaSpreadsheet();
       if (typeof renderMDNUSpreadsheet === 'function') renderMDNUSpreadsheet();
       successMsg = `Status ${pin} diperbarui menjadi ${st.toUpperCase()}.`;
+    } else if (proposal.type === 'bulk_fill_if_present') {
+      if (!p.dateISO || p.dateISO <= frozenDate) throw new Error(`Tanggal <= ${frozenDate} terkunci (Gembok Arsip).`);
+      const plan = computeBulkFillIfPresentPlan(p);
+      if (!plan.changes.length) {
+        throw new Error('Tidak ada sel kosong/Alpha yang memenuhi syarat pada tanggal ini (belum ada santri dengan >=1 hadir, atau semua sesi sudah terisi H/I/K).');
+      }
+      updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
+      let touchedAsrama = false;
+      let touchedMdnu = false;
+      plan.changes.forEach((ch) => {
+        const matName = ch.category === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
+        const detailKey = `${ch.pin}__${plan.dateISO}__${ch.sessionKey}__${ch.category}`;
+        updates[`${root}/${matName}/${ch.pin}/${plan.dateISO}/${ch.sessionKey}`] = ch.toStatus;
+        updates[`${root}/manualCellOverrides/${detailKey}`] = ch.toStatus;
+        if (ch.category === 'asrama') touchedAsrama = true;
+        else touchedMdnu = true;
+      });
+      await ref.update(updates);
+      plan.changes.forEach((ch) => {
+        const targetMat = ch.category === 'asrama'
+          ? (typeof asramaMatrixData !== 'undefined' ? asramaMatrixData : null)
+          : (typeof mdnuMatrixData !== 'undefined' ? mdnuMatrixData : null);
+        if (targetMat) {
+          if (!targetMat[ch.pin]) targetMat[ch.pin] = {};
+          if (!targetMat[ch.pin][plan.dateISO]) targetMat[ch.pin][plan.dateISO] = {};
+          targetMat[ch.pin][plan.dateISO][ch.sessionKey] = ch.toStatus;
+        }
+        if (typeof manualCellOverrides !== 'undefined') {
+          manualCellOverrides[`${ch.pin}__${plan.dateISO}__${ch.sessionKey}__${ch.category}`] = ch.toStatus;
+        }
+      });
+      if (touchedAsrama && typeof renderAsramaSpreadsheet === 'function') renderAsramaSpreadsheet();
+      if (touchedMdnu && typeof renderMDNUSpreadsheet === 'function') renderMDNUSpreadsheet();
+      successMsg = `Berhasil mengisi ${plan.changes.length} sel (${plan.affectedSantri.length} santri) pada ${p.dateISO} menjadi ${plan.targetStatus}.`;
     } else {
       throw new Error('Jenis aksi tidak dikenali.');
     }
