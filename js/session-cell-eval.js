@@ -1,0 +1,402 @@
+/**
+ * session-cell-eval.js - Evaluasi Sel Harian (Asrama & MDNU), Cuti & Dispensasi
+ */
+const PPNURulesCellEval = {
+  /**
+   * Cek apakah tanggal berada pada periode historis yang sudah diklarifikasi (s.d. Oktober 2026)
+   * sehingga nilai 'LIBUR' di database tetap dihormati (tidak ditimpa menjadi 'A').
+   * @param {string} dateISO - 'YYYY-MM-DD'
+   * @returns {boolean}
+   */
+  respectsStoredLibur(dateISO) {
+    return Boolean(dateISO && dateISO <= '2026-10-31');
+  },
+
+  /**
+   * Cek apakah suatu sel berasal dari input/ubah manual (override portal atau input Desember+ tanpa jam scan).
+   * @param {string|undefined} ovrVal
+   * @param {string} dateISO
+   * @param {string|undefined} rawVal
+   * @param {string|undefined} timeVal
+   * @returns {boolean}
+   */
+  isManualCell(ovrVal, dateISO, rawVal, timeVal) {
+    if (ovrVal !== undefined && ovrVal !== '-' && ovrVal !== 'LIBUR' && ovrVal !== 'BELUM') {
+      return true;
+    }
+    return Boolean(
+      dateISO &&
+      dateISO >= '2026-12-01' &&
+      rawVal &&
+      rawVal !== '-' &&
+      rawVal !== 'LIBUR' &&
+      rawVal !== 'BELUM' &&
+      !timeVal
+    );
+  },
+
+  /**
+   * Cek apakah suatu sesi pada tanggal tertentu sudah memiliki data input manual/scan.
+   * Mencegah vonis Alpha ('A') palsu pada Desember 2026+ saat menunggu input manual.
+   * @param {Object} matrix
+   * @param {Object} manualCellOverrides
+   * @param {string} dateISO
+   * @param {'asrama'|'mdnu'} category
+   * @param {string} sessionKey
+   * @returns {boolean}
+   */
+  hasSessionDataOnDate(matrix, manualCellOverrides, dateISO, category, sessionKey) {
+    if (matrix) {
+      for (const pin in matrix) {
+        const day = matrix[pin] && matrix[pin][dateISO];
+        if (!day) continue;
+        const val = day[sessionKey];
+        const tVal = day[`${sessionKey}_time`];
+        if ((val && val !== '-' && val !== '') || tVal) {
+          return true;
+        }
+      }
+    }
+    if (manualCellOverrides) {
+      const needle = `__${dateISO}__${sessionKey}__${category}`;
+      for (const k in manualCellOverrides) {
+        if (k.endsWith(needle)) return true;
+      }
+    }
+    return false;
+  },
+
+  /**
+   * Cek apakah santri berstatus Cuti aktif pada tanggal tertentu untuk kategori asrama/mdnu.
+   * @param {string} pin
+   * @param {'asrama'|'mdnu'} category
+   * @param {string} dateISO - 'YYYY-MM-DD'
+   * @param {Object} statusSantriAsrama
+   * @param {Object} statusSantriMDNU
+   * @param {Object} cutiSantri
+   * @returns {boolean}
+   */
+  isSantriCutiOnDate(pin, category, dateISO, statusSantriAsrama = {}, statusSantriMDNU = {}, cutiSantri = {}) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    const st = category === 'mdnu'
+      ? String((statusSantriMDNU && statusSantriMDNU[cleanPin]) || '').toLowerCase().trim()
+      : String((statusSantriAsrama && statusSantriAsrama[cleanPin]) || '').toLowerCase().trim();
+    if (st !== 'cuti') return false;
+
+    const info = (cutiSantri && cutiSantri[cleanPin]) || {};
+    if (info.mulai && dateISO && dateISO < info.mulai) return false;
+    if (info.selesai && dateISO && dateISO > info.selesai) return false;
+    return true;
+  },
+
+  /**
+   * Cek apakah santri memiliki dispensasi aktif (KKN / Tugas Pondok) pada tanggal tertentu.
+   * @param {string} pin
+   * @param {string} dateISO - 'YYYY-MM-DD'
+   * @param {Object} dispensasiSantri
+   * @returns {Object|null} Objek dispensasi yang aktif atau null
+   */
+  getDispensasiOnDate(pin, dateISO, dispensasiSantri = {}) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    const list = dispensasiSantri && dispensasiSantri[cleanPin];
+    if (!Array.isArray(list) || !dateISO) return null;
+    for (const d of list) {
+      if (!d) continue;
+      if (d.dari && d.sampai) {
+        if (dateISO >= d.dari && dateISO <= d.sampai) return d;
+      } else if (d.dari && dateISO === d.dari) {
+        return d;
+      }
+    }
+    return null;
+  },
+
+  /**
+   * Evaluasi cerdas status kehadiran santri pada Asrama (Subuh & Malam)
+   * Menggabungkan riwayat database, scan fisik, izin resmi, dispensasi laju/KKN, dan cutoff
+   */
+  getAsramaCell({
+    pin,
+    dateISO,
+    dayOfWeek,
+    asramaMatrix = {},
+    mdnuMatrix = {},
+    manualCellOverrides = {},
+    permissionDetailsMap = {},
+    specialLiburAsrama = {},
+    settingMalamSabtuPerTanggal = {},
+    holidaysData = {},
+    statusSantriAsrama = {},
+    tglMulaiLajuSantri = {},
+    tanggalMulaiSantri = {},
+    cutiSantri = {},
+    dispensasiSantri = {},
+  }) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    const is1UA = cleanPin.startsWith('1UA');
+    const isLaju = (statusSantriAsrama[cleanPin] === 'laju' || statusSantriAsrama[cleanPin] === 'kantin');
+    const tglLaju = tglMulaiLajuSantri[cleanPin];
+    const isLajuOnDate = isLaju && (!tglLaju || dateISO >= tglLaju);
+    const isCutiAsrama = this.isSantriCutiOnDate(cleanPin, 'asrama', dateISO, statusSantriAsrama, {}, cutiSantri);
+    const dispObj = this.getDispensasiOnDate(cleanPin, dateISO, dispensasiSantri);
+
+    const raw = (asramaMatrix[cleanPin] && asramaMatrix[cleanPin][dateISO]) || {};
+
+    // Asrama Putra resmi dimulai per 14 Juli 2026 (tanggal sebelumnya pondok belum mulai / libur total)
+    if (dateISO && dateISO < '2026-07-14') {
+      return {
+        subuh: 'LIBUR',
+        malam: 'LIBUR',
+        subuh_time: '',
+        malam_time: '',
+        isLibur: true
+      };
+    }
+
+    // Evaluasi Santri Baru Mulai Mondok di Tengah Periode:
+    // Tanggal sebelum tanggal mulai mondok -> status BELUM (tanda '-') kecuali jika ada rekaman scan fisik
+    const tglMulaiAsr = (tanggalMulaiSantri && tanggalMulaiSantri[cleanPin]);
+    if (tglMulaiAsr && dateISO < tglMulaiAsr && !raw.subuh_time && !raw.malam_time) {
+      return {
+        subuh: 'BELUM',
+        malam: 'BELUM',
+        subuh_time: '',
+        malam_time: '',
+        isBelum: true
+      };
+    }
+
+    const ovrSubuh = manualCellOverrides[`${cleanPin}__${dateISO}__subuh__asrama`];
+    const ovrMalam = manualCellOverrides[`${cleanPin}__${dateISO}__malam__asrama`];
+    const hasIzinSubuh = permissionDetailsMap[`${cleanPin}__${dateISO}__subuh__asrama`];
+    const hasIzinMalam = permissionDetailsMap[`${cleanPin}__${dateISO}__malam__asrama`];
+    const isSpecialLiburSubuh = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', 'subuh');
+    const isSpecialLiburMalam = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', 'malam');
+
+    // 1. Evaluasi Subuh
+    let subuh = '-';
+    const subuhTime = raw.subuh_time || '';
+    if (isSpecialLiburSubuh) {
+      subuh = 'LIBUR';
+    } else if (isLajuOnDate) {
+      subuh = 'LAJU';
+    } else if (ovrSubuh !== undefined) {
+      subuh = ovrSubuh;
+    } else if (subuhTime) {
+      subuh = 'H'; // Scan fisik mesin selalu hadir!
+    } else if (isCutiAsrama) {
+      subuh = 'LIBUR';
+    } else if (raw.subuh === 'H' || raw.subuh === 'T' || (raw.subuh === 'LIBUR' && this.respectsStoredLibur(dateISO))) {
+      subuh = raw.subuh;
+    } else if (hasIzinSubuh) {
+      subuh = 'I';
+    } else if (this.respectsStoredLibur(dateISO) && raw.subuh && raw.subuh !== '-') {
+      subuh = raw.subuh;
+    } else if (dayOfWeek === 0 || dayOfWeek === 5) {
+      subuh = 'LIBUR'; // Rutin libur Subuh Jumat (5) & Minggu (0)
+    } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
+      subuh = 'K';
+    } else if (raw.subuh && raw.subuh !== '-' && raw.subuh !== '' && raw.subuh !== 'LIBUR') {
+      subuh = raw.subuh;
+    } else if (this.isSesiBelumLewatBatas(dateISO, 'subuh', 'asrama')) {
+      subuh = '-';
+    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'subuh')) {
+      subuh = '-';
+    } else {
+      subuh = 'A';
+    }
+
+    // 2. Evaluasi Malam
+    let malam = '-';
+    let malamTime = raw.malam_time || '';
+
+    // Resolusi cerdas khusus Jumat malam (Malam Sabtu):
+    if (dayOfWeek === 5 && mdnuMatrix && mdnuMatrix[cleanPin]) {
+      const mdnRaw = (mdnuMatrix[cleanPin] && mdnuMatrix[cleanPin][dateISO]) || {};
+      const resolved = this.resolveMalamSabtuScans(raw, mdnRaw);
+      const targetSlot = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[dateISO]) || 'pel1';
+      if (targetSlot === 'pel1' && resolved.j1) malamTime = resolved.j1;
+      else if (targetSlot === 'pel2' && resolved.j2) malamTime = resolved.j2;
+      else if (targetSlot === 'pel3' && resolved.j3) malamTime = resolved.j3;
+      else if ((targetSlot === 'pel1' && !resolved.j1) || (targetSlot === 'pel2' && !resolved.j2) || (targetSlot === 'pel3' && !resolved.j3)) {
+        malamTime = '';
+      }
+    }
+
+    const isJadwalMalam = (dayOfWeek === 4 || dayOfWeek === 5 || (dayOfWeek === 0 && is1UA));
+
+    if (isSpecialLiburMalam) {
+      malam = 'LIBUR';
+    } else if (isLajuOnDate) {
+      malam = 'LAJU';
+    } else if (ovrMalam !== undefined) {
+      malam = ovrMalam;
+    } else if (malamTime) {
+      malam = 'H'; // Scan fisik mesin selalu hadir!
+    } else if (isCutiAsrama) {
+      malam = 'LIBUR';
+    } else if (raw.malam === 'H' || raw.malam === 'T' || (raw.malam === 'LIBUR' && this.respectsStoredLibur(dateISO))) {
+      malam = raw.malam;
+    } else if (hasIzinMalam) {
+      malam = 'I';
+    } else if (this.respectsStoredLibur(dateISO) && raw.malam && raw.malam !== '-') {
+      malam = raw.malam;
+    } else if (!isJadwalMalam) {
+      malam = 'LIBUR';
+    } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
+      malam = 'K';
+    } else if (raw.malam && raw.malam !== '-' && raw.malam !== '' && raw.malam !== 'LIBUR') {
+      malam = raw.malam;
+    } else if (this.isSesiBelumLewatBatas(dateISO, 'malam', 'asrama')) {
+      malam = '-';
+    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'malam')) {
+      malam = '-';
+    } else {
+      malam = 'A';
+    }
+
+    return {
+      subuh,
+      malam,
+      subuh_time: subuhTime,
+      malam_time: malamTime,
+      subuh_manual: this.isManualCell(ovrSubuh, dateISO, raw.subuh, subuhTime),
+      malam_manual: this.isManualCell(ovrMalam, dateISO, raw.malam, malamTime),
+      isLaju: isLajuOnDate,
+      isCuti: isCutiAsrama,
+      dispensasi: dispObj
+    };
+  },
+
+  /**
+   * Evaluasi cerdas status kehadiran santri pada MDNU (Sore, Pel 1, Pel 2, Pel 3)
+   */
+  getMDNUCell({
+    pin,
+    dateISO,
+    dayOfWeek,
+    mdnuMatrix = {},
+    asramaMatrix = {},
+    manualCellOverrides = {},
+    permissionDetailsMap = {},
+    settingMalamSabtuPerTanggal = {},
+    holidaysData = {},
+    tanggalMulaiSantri = {},
+    statusSantriMDNU = {},
+    cutiSantri = {},
+    dispensasiSantri = {},
+  }) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    const is1UA = cleanPin.startsWith('1UA');
+    const is2WA = cleanPin.startsWith('2WA');
+    const raw = (mdnuMatrix[cleanPin] && mdnuMatrix[cleanPin][dateISO]) || {};
+    const isCutiMDNU = this.isSantriCutiOnDate(cleanPin, 'mdnu', dateISO, {}, statusSantriMDNU, cutiSantri);
+    const dispObj = this.getDispensasiOnDate(cleanPin, dateISO, dispensasiSantri);
+
+    // Evaluasi Santri Baru Mulai Mondok di Tengah Periode:
+    const tglMulaiMDNU = (tanggalMulaiSantri && tanggalMulaiSantri[cleanPin]);
+    const hasAnyScanMDNU = Boolean(raw.sore_time || raw.pel1_time || raw.pel2_time || raw.pel3_time);
+    if (tglMulaiMDNU && dateISO < tglMulaiMDNU && !hasAnyScanMDNU) {
+      return {
+        sore: 'BELUM',
+        pel1: 'BELUM',
+        pel2: 'BELUM',
+        pel3: 'BELUM',
+        sore_time: '',
+        pel1_time: '',
+        pel2_time: '',
+        pel3_time: '',
+        isBelum: true
+      };
+    }
+
+    const isBeforeStart = (dateISO < '2026-07-18');
+    const settingMalamSabtu = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[dateISO]) || 'pel1';
+
+    let resolvedMdn = { j1: '', j2: '', j3: '' };
+    if (dayOfWeek === 5 && asramaMatrix && asramaMatrix[cleanPin]) {
+      const asrRaw = (asramaMatrix[cleanPin] && asramaMatrix[cleanPin][dateISO]) || {};
+      resolvedMdn = this.resolveMalamSabtuScans(asrRaw, raw);
+    }
+
+    const res = {
+      sore: '-',
+      pel1: '-',
+      pel2: '-',
+      pel3: '-',
+      sore_time: raw.sore_time || '',
+      pel1_time: raw.pel1_time || '',
+      pel2_time: raw.pel2_time || '',
+      pel3_time: raw.pel3_time || ''
+    };
+
+    ['sore', 'pel1', 'pel2', 'pel3'].forEach(sess => {
+      const ovr = manualCellOverrides[`${cleanPin}__${dateISO}__${sess}__mdnu`];
+      const hasIzin = permissionDetailsMap[`${cleanPin}__${dateISO}__${sess}__mdnu`];
+      let scanTime = raw[`${sess}_time`] || '';
+
+      if (dayOfWeek === 5) {
+        if (sess === 'pel1') scanTime = resolvedMdn.j1 || scanTime;
+        else if (sess === 'pel2') scanTime = resolvedMdn.j2 || scanTime;
+        else if (sess === 'pel3') scanTime = resolvedMdn.j3 || scanTime;
+      }
+
+      const isSpecialLibur = this.isSessionHoliday(holidaysData, dateISO, 'mdnu', sess);
+
+      let isScheduled = false;
+      if (sess === 'sore') {
+        if ((dayOfWeek === 6 || dayOfWeek === 0) && is1UA) isScheduled = true;
+        else if (dayOfWeek === 4 && is2WA) isScheduled = true;
+      } else {
+        if (dayOfWeek === 4) {
+          isScheduled = false; // Kamis malam libur total MDNU
+        } else if (dayOfWeek === 5) {
+          isScheduled = (sess !== settingMalamSabtu); // Sesi yang dipinjam Asrama adalah LIBUR
+        } else {
+          isScheduled = true;
+        }
+      }
+
+      if (isBeforeStart || isSpecialLibur || !isScheduled) {
+        res[sess] = 'LIBUR';
+        res[`${sess}_time`] = '';
+      } else if (ovr !== undefined) {
+        res[sess] = ovr;
+      } else if (scanTime) {
+        res[sess] = 'H'; // Scan fisik mesin selalu hadir!
+        res[`${sess}_time`] = scanTime;
+      } else if (isCutiMDNU) {
+        res[sess] = 'LIBUR';
+        res[`${sess}_time`] = '';
+      } else if (raw[sess] === 'H' || raw[sess] === 'T' || (raw[sess] === 'LIBUR' && this.respectsStoredLibur(dateISO))) {
+        res[sess] = raw[sess];
+      } else if (hasIzin) {
+        res[sess] = 'I'; // Izin resmi Pos Keamanan / Kesiswaan
+      } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
+        res[sess] = 'K';
+      } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && (raw[sess] !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
+        res[sess] = raw[sess];
+      } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess)) {
+        res[sess] = 'LIBUR';
+        res[`${sess}_time`] = '';
+      } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {
+        res[sess] = '-';
+      } else {
+        res[sess] = 'A';
+      }
+      res[`${sess}_manual`] = this.isManualCell(ovr, dateISO, raw[sess], res[`${sess}_time`]);
+    });
+    res.isCuti = isCutiMDNU;
+    res.dispensasi = dispObj;
+
+    return res;
+  },
+};
+
+if (typeof window !== 'undefined' && window.PPNURules) {
+  Object.assign(window.PPNURules, PPNURulesCellEval);
+  window.SessionRules = window.PPNURules;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = PPNURulesCellEval;
+}
