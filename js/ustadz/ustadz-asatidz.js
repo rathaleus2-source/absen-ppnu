@@ -16,6 +16,12 @@ function getEffectiveTeachers() {
 function refreshAsatidzViews() {
   updateAsatidzPendingBadge();
   if (!isUstadzLoggedIn) return;
+  if (activePortalTab === 'santri' && !isPiketModeUnlocked && typeof syncUstadzScheduleSelection === 'function') {
+    syncUstadzScheduleSelection();
+    renderSessionPills();
+    renderClassPills();
+    renderClassStudents();
+  }
   if (activePortalTab === 'asatidz') renderAsatidzList();
   if (activePortalTab === 'rekap' && isPiketModeUnlocked) renderCurrentRekapView();
 }
@@ -101,8 +107,8 @@ function renderAsatidzList() {
 
   let totalEntries = 0;
   let countH = 0;
-  let countB = 0;
-  let countIK = 0;
+  let countBI = 0;
+  let countK = 0;
 
   const filteredSlots = [];
   allDaySlots.forEach(sl => {
@@ -111,8 +117,8 @@ function renderAsatidzList() {
       totalEntries++;
       const st = (dayMatrix[en.entryKey] && dayMatrix[en.entryKey].status) || '';
       if (st === 'H') countH++;
-      else if (st === 'B') countB++;
-      else if (st === 'I' || st === 'K') countIK++;
+      else if (st === 'B' || st === 'I') countBI++;
+      else if (st === 'K') countK++;
     });
 
     if (q) {
@@ -124,8 +130,8 @@ function renderAsatidzList() {
 
   document.getElementById('statAsTotal').innerText = totalEntries;
   document.getElementById('statAsHadir').innerText = countH;
-  document.getElementById('statAsBadal').innerText = countB;
-  document.getElementById('statAsIk').innerText = countIK;
+  document.getElementById('statAsBadal').innerText = countBI;
+  document.getElementById('statAsIk').innerText = countK;
 
   if (filteredSlots.length === 0) {
     container.innerHTML = `
@@ -177,9 +183,11 @@ function renderAsatidzList() {
 
       let subInfo = '';
       if (st === 'B' && rec.badalName) {
-        subInfo = `<div class="text-[10.5px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1">Digantikan oleh: <b>${escapeHtml(rec.badalName)}</b>${rec.catatan ? ' &bull; ' + escapeHtml(rec.catatan) : ''}</div>`;
-      } else if ((st === 'I' || st === 'K') && rec.catatan) {
-        subInfo = `<div class="text-[10.5px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 mt-1">${escapeHtml(rec.catatan)}</div>`;
+        subInfo = `<div class="text-[10.5px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1">Badal: <b>${escapeHtml(rec.badalName)}</b>${rec.catatan ? ' &bull; ' + escapeHtml(rec.catatan) : ''}</div>`;
+      } else if (st === 'I') {
+        subInfo = `<div class="text-[10.5px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1">Izin (tanpa badal)${rec && rec.catatan ? ' &bull; ' + escapeHtml(rec.catatan) : ''}</div>`;
+      } else if (st === 'K') {
+        subInfo = `<div class="text-[10.5px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 mt-1">Kosong${rec && rec.catatan ? ' &bull; ' + escapeHtml(rec.catatan) : ''}</div>`;
       } else if (st === 'H' && rec && rec.waktu) {
         subInfo = `<div class="text-[10px] font-mono text-emerald-700 mt-0.5">Tercatat Hadir &bull; ${escapeHtml(rec.waktu)}</div>`;
       }
@@ -193,10 +201,9 @@ function renderAsatidzList() {
             </div>
             ${(st && !isLockedSlot) ? `<button type="button" onclick="clearAsatidzStatus('${ekJs}')" class="text-[10px] text-slate-400 hover:text-rose-600 font-bold shrink-0" title="Reset status">Reset</button>` : ''}
           </div>
-          <div class="grid grid-cols-4 gap-1 text-[11px]">
+          <div class="grid grid-cols-3 gap-1.5 text-[11px]">
             <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="markAsatidzStatus('${ekJs}', 'H')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'H' ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-white hover:bg-emerald-50 text-emerald-800 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Hadir</button>
-            <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'B')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'B' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-white hover:bg-amber-50 text-amber-900 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Badal</button>
-            <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'I')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'I' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Izin</button>
+            <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'BI')" class="min-h-[38px] rounded-lg font-bold transition ${(st === 'B' || st === 'I') ? 'bg-amber-600 text-white shadow-2xs' : 'bg-white hover:bg-amber-50 text-amber-900 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Badal / Izin</button>
             <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="openModalBadalAsatidz('${ekJs}', 'K')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'K' ? 'bg-rose-700 text-white shadow-2xs' : 'bg-white hover:bg-rose-50 text-rose-800 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Kosong</button>
           </div>
         </div>
@@ -304,7 +311,7 @@ function clearAsatidzStatus(entryKey) {
   saveAsatidzEntryToFirebase(entryKey, null);
 }
 
-function openModalBadalAsatidz(entryKey, targetStatus = 'B') {
+function openModalBadalAsatidz(entryKey, targetStatus = 'BI') {
   const entry = window._asatidzEntryMap && window._asatidzEntryMap[entryKey];
   if (!entry) return;
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
@@ -314,26 +321,23 @@ function openModalBadalAsatidz(entryKey, targetStatus = 'B') {
     return;
   }
   const existing = (asatidzMatrixData[dateISO] && asatidzMatrixData[dateISO][entryKey]) || {};
+  const normalizedTarget = (targetStatus === 'B' || targetStatus === 'I') ? 'BI' : targetStatus;
 
   document.getElementById('bmEntryKey').value = entryKey;
-  document.getElementById('bmTargetStatus').value = targetStatus;
+  document.getElementById('bmTargetStatus').value = normalizedTarget;
   document.getElementById('bmTeacherName').innerText = entry.teacherName;
   document.getElementById('bmSlotMeta').innerText = `${entry.slot.kelasLabel} • ${entry.slot.mapel}`;
 
   const badge = document.getElementById('bmStatusBadge');
   const badalWrap = document.getElementById('bmBadalWrap');
   const btnSubmit = document.getElementById('bmBtnSubmit');
+  const defBtn = document.getElementById('bmDefaultBadalBtn');
 
-  if (targetStatus === 'B') {
-    badge.innerText = 'BADAL / PENGGANTI';
+  if (normalizedTarget === 'BI') {
+    badge.innerText = 'BADAL / IZIN';
     badalWrap.classList.remove('hidden');
     btnSubmit.className = 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition shadow-xs';
-    btnSubmit.innerText = 'Simpan Badal (B)';
-  } else if (targetStatus === 'I') {
-    badge.innerText = 'IZIN / TUGAS';
-    badalWrap.classList.add('hidden');
-    btnSubmit.className = 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-xs';
-    btnSubmit.innerText = 'Simpan Izin (I)';
+    btnSubmit.innerText = 'Simpan Badal / Izin';
   } else {
     badge.innerText = 'KOSONG / TANPA KETERANGAN';
     badalWrap.classList.add('hidden');
@@ -344,14 +348,14 @@ function openModalBadalAsatidz(entryKey, targetStatus = 'B') {
   const sel = document.getElementById('bmBadalSelect');
   const customInp = document.getElementById('bmBadalCustom');
   const teachers = getEffectiveTeachers().filter(t => t !== entry.teacherName);
-  let optHtml = '<option value="">-- Pilih Ustadz Pengganti --</option>';
+  let optHtml = '<option value="">-- Tanpa Badal (Catat sebagai Izin) --</option>';
   teachers.forEach(t => {
     optHtml += `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`;
   });
   optHtml += '<option value="__CUSTOM__">+ Ketik Nama Badal Lainnya...</option>';
   sel.innerHTML = optHtml;
 
-  const prefillBadal = existing.badalName || entry.slot.defaultBadal || '';
+  const prefillBadal = existing.badalName || '';
   if (prefillBadal && teachers.includes(prefillBadal)) {
     sel.value = prefillBadal;
     customInp.classList.add('hidden');
@@ -366,8 +370,40 @@ function openModalBadalAsatidz(entryKey, targetStatus = 'B') {
     customInp.value = '';
   }
 
+  if (defBtn) {
+    const defBadal = entry.slot && entry.slot.defaultBadal ? entry.slot.defaultBadal : '';
+    if (normalizedTarget === 'BI' && defBadal && defBadal !== prefillBadal) {
+      defBtn.dataset.badal = defBadal;
+      defBtn.innerText = `Gunakan Badal Rutin: ${defBadal}`;
+      defBtn.classList.remove('hidden');
+    } else {
+      defBtn.dataset.badal = '';
+      defBtn.classList.add('hidden');
+    }
+  }
+
   document.getElementById('bmCatatan').value = existing.catatan || '';
   document.getElementById('modalBadalAsatidz').classList.remove('hidden');
+}
+
+function applyDefaultBadalChoice() {
+  const defBtn = document.getElementById('bmDefaultBadalBtn');
+  const sel = document.getElementById('bmBadalSelect');
+  const customInp = document.getElementById('bmBadalCustom');
+  if (!defBtn || !sel || !customInp) return;
+  const name = (defBtn.dataset.badal || '').trim();
+  if (!name) return;
+  const hasOpt = Array.from(sel.options).some(o => o.value === name);
+  if (hasOpt) {
+    sel.value = name;
+    customInp.classList.add('hidden');
+    customInp.value = '';
+  } else {
+    sel.value = '__CUSTOM__';
+    customInp.classList.remove('hidden');
+    customInp.value = name;
+  }
+  defBtn.classList.add('hidden');
 }
 
 function handleBadalSelectChange() {
@@ -387,22 +423,24 @@ function closeModalBadalAsatidz() {
 function simpanStatusModalAsatidz(e) {
   if (e) e.preventDefault();
   const entryKey = document.getElementById('bmEntryKey').value;
-  const status = document.getElementById('bmTargetStatus').value || 'B';
+  const targetStatus = document.getElementById('bmTargetStatus').value || 'BI';
   const selVal = document.getElementById('bmBadalSelect').value;
   const customVal = (document.getElementById('bmBadalCustom').value || '').trim();
   const catatan = (document.getElementById('bmCatatan').value || '').trim();
 
   let badalName = '';
-  if (status === 'B') {
-    badalName = (selVal === '__CUSTOM__') ? customVal : selVal;
-    if (!badalName) {
-      tampilkanToast('⚠️ Pilih atau ketik nama ustadz pengganti (Badal).');
+  let finalStatus = targetStatus;
+  if (targetStatus === 'BI' || targetStatus === 'B' || targetStatus === 'I') {
+    if (selVal === '__CUSTOM__' && !customVal) {
+      tampilkanToast('⚠️ Ketik nama badal atau pilih "Tanpa Badal (Izin)".');
       return;
     }
+    badalName = (selVal === '__CUSTOM__') ? customVal : selVal;
+    finalStatus = badalName ? 'B' : 'I';
   }
 
   closeModalBadalAsatidz();
-  saveAsatidzEntryToFirebase(entryKey, status, { badalName, catatan });
+  saveAsatidzEntryToFirebase(entryKey, finalStatus, { badalName, catatan });
 }
 
 function copyTextWithFallback(text, okMsg) {
@@ -447,8 +485,12 @@ function copyAsatidzDailyWa() {
     PPNUAsatidzSchedule.expandSlotEntries(sl).forEach(en => {
       const rec = dayMatrix[en.entryKey];
       const st = rec ? rec.status : '-';
-      const info = (st === 'B' && rec.badalName) ? `Badal: ${rec.badalName}` : (rec && rec.catatan ? rec.catatan : '');
-      lines.push(`• ${en.teacherName}: *${st}*${info ? ` (${info})` : ''}`);
+      const statusLabelMap = { H: 'Hadir', B: 'Badal', I: 'Izin', K: 'Kosong' };
+      const stLabel = statusLabelMap[st] || st;
+      const info = (st === 'B' && rec.badalName)
+        ? `Badal: ${rec.badalName}${rec.catatan ? ` • ${rec.catatan}` : ''}`
+        : (rec && rec.catatan ? rec.catatan : '');
+      lines.push(`• ${en.teacherName}: *${stLabel}*${info ? ` (${info})` : ''}`);
     });
     lines.push('');
   });
@@ -520,9 +562,9 @@ function renderRekapBulanan() {
   if (sumBar) {
     sumBar.innerHTML = `
       <div class="p-3 rounded-2xl bg-white border border-slate-200"><div class="text-[10px] font-bold uppercase text-slate-500">Total Mengajar</div><div class="text-lg font-extrabold font-mono text-slate-900">${recap.totals.totalMengajar}</div></div>
-      <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-bold uppercase text-emerald-700">Hadir Pagi</div><div class="text-lg font-extrabold font-mono text-emerald-900">${recap.totals.hadirPagi}</div></div>
-      <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold uppercase text-amber-800">Jadi Badal</div><div class="text-lg font-extrabold font-mono text-amber-900">${recap.totals.sebagaiBadal}</div></div>
-      <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold uppercase text-rose-700">Izin / Kosong</div><div class="text-lg font-extrabold font-mono text-rose-900">${recap.totals.izin + recap.totals.kosong}</div></div>
+      <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-bold uppercase text-emerald-700">Jadi Badal</div><div class="text-lg font-extrabold font-mono text-emerald-900">${recap.totals.sebagaiBadal}</div></div>
+      <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold uppercase text-amber-800">Badal / Izin</div><div class="text-lg font-extrabold font-mono text-amber-900">${recap.totals.digantikan + recap.totals.izin}</div></div>
+      <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold uppercase text-rose-700">Kosong (K)</div><div class="text-lg font-extrabold font-mono text-rose-900">${recap.totals.kosong}</div></div>
     `;
   }
 
@@ -547,8 +589,7 @@ function renderRekapBulanan() {
         <div class="p-1.5 rounded-lg bg-amber-50 border border-amber-200"><div class="text-amber-800">Badal</div><div class="font-mono font-bold text-amber-900 text-xs">${r.sebagaiBadal}</div></div>
       </div>
       <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-500 pt-0.5 border-t border-slate-100">
-        <span>Digantikan: <b class="text-slate-800">${r.digantikan}</b></span>
-        <span>Izin: <b class="text-amber-700">${r.izin}</b></span>
+        <span>Badal/Izin: <b class="text-amber-800">${r.digantikan + r.izin}</b> <span class="text-[9.5px] text-slate-400">(Ganti:${r.digantikan}, I:${r.izin})</span></span>
         <span>Kosong: <b class="text-rose-700">${r.kosong}</b></span>
       </div>
     </div>

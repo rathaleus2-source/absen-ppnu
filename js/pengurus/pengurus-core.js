@@ -146,7 +146,6 @@ function showWorkspace() {
   document.getElementById('authGateSection').classList.add('hidden');
   document.getElementById('mainWorkspaceSection').classList.remove('hidden');
   document.getElementById('btnLogout').classList.remove('hidden');
-  updateIzinLateBadgeCount();
   updateNakalBadge();
   updateTakzirBadgeCount();
   updateKontrolBadgeCount();
@@ -265,7 +264,6 @@ function schedulePengurusRender() {
   if (_pengurusRenderTimer) clearTimeout(_pengurusRenderTimer);
   _pengurusRenderTimer = setTimeout(() => {
     _pengurusRenderTimer = null;
-    updateIzinLateBadgeCount();
     updateNakalBadge();
     updateTakzirBadgeCount();
     if (activeTab !== 'kontrol' && isPengurusLoggedIn && (Date.now() - _lastKontrolBadgeAt > 1200)) {

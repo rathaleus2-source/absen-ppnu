@@ -399,8 +399,10 @@ function syncPiketModeUI() {
   }
 
   if (window.PPNURules) {
+    if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection({ forceAuto: true });
     evaluateActiveSession(PPNURules.getWIBTime());
     if (isUstadzLoggedIn) {
+      renderClassPills();
       renderClassStudents();
       if (activePortalTab === 'asatidz') renderAsatidzList();
     }
@@ -491,6 +493,8 @@ function switchPortalTab(tab) {
   }
 
   if (tab === 'santri') {
+    if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection({ forceAuto: true });
+    renderSessionPills();
     renderClassPills();
     renderClassStudents();
   } else if (tab === 'asatidz') {
@@ -518,43 +522,7 @@ function startLiveClock() {
   setInterval(update, 1000);
 }
 
-function renderSessionPills() {
-  const container = document.getElementById('sessionSelector');
-  if (!container) return;
-  const keys = ['subuh', 'sore', 'pel1', 'pel2', 'pel3'];
-  container.innerHTML = keys.map(k => {
-    const isActive = (k === currentSessionKey);
-    const isLive = (k === liveDetectedSessionKey);
-    const activeCls = isActive
-      ? 'bg-emerald-700 text-white font-extrabold shadow-xs border border-emerald-700'
-      : 'bg-slate-50 text-slate-700 font-bold border border-slate-200 hover:bg-slate-100';
-    const liveDot = isLive
-      ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-200' : 'bg-emerald-500'} animate-pulse shrink-0"></span>`
-      : '';
-    return `
-      <button type="button" onclick="pilihSesiManual('${k}')" class="touch-target py-2 px-1 rounded-xl text-[11px] sm:text-xs transition active:scale-95 flex items-center justify-center gap-1 ${activeCls}">
-        ${liveDot}
-        <span>${SESSION_META[k].short}</span>
-      </button>
-    `;
-  }).join('');
-}
-
-function pilihSesiManual(sessKey) {
-  if (sessKey === currentSessionKey) return;
-  if (hasUnsavedChanges && !confirm('Ada perubahan presensi yang belum disimpan. Yakin pindah sesi?')) {
-    return;
-  }
-  userManualSession = true;
-  currentSessionKey = sessKey;
-  hasUnsavedChanges = false;
-  localAttendanceState = {};
-  updateSaveButtonUI();
-  evaluateActiveSession(PPNURules.getWIBTime());
-  renderClassPills();
-  renderClassStudents();
-  tampilkanToast(`Pindah ke sesi ${SESSION_META[sessKey].short}`);
-}
+  // renderSessionPills() dan pilihSesiManual() dipindah ke ustadz-santri.js
 
 function ubahTanggalUstadz() {
   const el = document.getElementById('inputTanggalUstadz');
@@ -575,6 +543,7 @@ function ubahTanggalUstadz() {
   currentDateISO = newDate;
   hasUnsavedChanges = false;
   localAttendanceState = {};
+  if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection({ forceAuto: true });
   updateSaveButtonUI();
   evaluateActiveSession(PPNURules.getWIBTime());
   renderClassPills();
@@ -594,12 +563,22 @@ function evaluateActiveSession(wib) {
 
   liveDetectedSessionKey = liveKey;
 
-  if (!userManualSession && !hasUnsavedChanges && liveKey && liveKey !== currentSessionKey) {
+  const schedAccess = (typeof getUstadzAllowedSantriAccess === 'function')
+    ? getUstadzAllowedSantriAccess(currentDateISO)
+    : { restricted: false, allowedSessions: ['subuh', 'sore', 'pel1', 'pel2', 'pel3'] };
+  const canAutoSwitchToLive = Boolean(liveKey && (!schedAccess.restricted || schedAccess.allowedSessions.includes(liveKey)));
+
+  if (!userManualSession && !hasUnsavedChanges && canAutoSwitchToLive && liveKey !== currentSessionKey) {
     currentSessionKey = liveKey;
     localAttendanceState = {};
+    if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection();
     renderClassPills();
     renderClassStudents();
-  } else if (hasUnsavedChanges && liveKey && liveKey !== currentSessionKey && lastNotifiedNewSession !== liveKey) {
+  } else if (schedAccess.restricted && schedAccess.allowedSessions.length > 0 && !schedAccess.allowedSessions.includes(currentSessionKey)) {
+    if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection({ forceAuto: true });
+    renderClassPills();
+    renderClassStudents();
+  } else if (hasUnsavedChanges && canAutoSwitchToLive && liveKey !== currentSessionKey && lastNotifiedNewSession !== liveKey) {
     lastNotifiedNewSession = liveKey;
     tampilkanToast(`⏰ Sesi ${SESSION_META[liveKey].short} dimulai — simpan sesi ini dulu sebelum pindah.`);
   }

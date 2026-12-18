@@ -184,6 +184,7 @@ function selectIzinSantri(pin, fallbackItem = null) {
   if (pickerWrap) pickerWrap.classList.add('hidden');
   if (sugBox) sugBox.classList.add('hidden');
   updateIzinSantriStatusHint();
+  updateIzinSubmitState();
 }
 
 function clearIzinSantriSelection(focusInput = false) {
@@ -199,6 +200,7 @@ function clearIzinSantriSelection(focusInput = false) {
   if (input) input.value = '';
   if (sugBox) sugBox.classList.add('hidden');
   updateIzinSantriStatusHint();
+  updateIzinSubmitState();
 
   if (focusInput && input) {
     setTimeout(() => {
@@ -266,15 +268,39 @@ function populatePemberiIzinDatalist() {
   dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}">`).join('');
 }
 
-function handleIzinKategoriChange() {
-  const kat = document.getElementById('izinKategori')?.value || '';
-  const chk = document.getElementById('izinKeluarPondok');
-  if (!chk) return;
-  if (kat === 'Pulang / Keluar Pondok' || kat === 'Acara Keluarga') {
-    chk.checked = true;
-  } else if (kat === 'Sakit') {
-    chk.checked = false;
+function isIzinFormValid() {
+  const pin = String(document.getElementById('izinSantriPin')?.value || '').trim();
+  const kategori = String(document.getElementById('izinKategori')?.value || '').trim();
+  const tglMulai = String(document.getElementById('izinTglMulai')?.value || '').trim();
+  const tglSelesai = String(document.getElementById('izinTglSelesai')?.value || '').trim();
+  const startSesi = document.getElementById('izinSesiMulai')?.value || 'asrama_subuh';
+  const endSesi = document.getElementById('izinSesiSampai')?.value || 'asrama_malam';
+  const modeSesi = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
+  const checkedSess = document.querySelectorAll('input[name="izinSessCheck"]:checked').length;
+  const pemberiIzin = String(document.getElementById('izinPemberi')?.value || '').trim();
+  const alasan = String(document.getElementById('izinAlasan')?.value || '').trim();
+
+  if (!pin || !kategori || !pemberiIzin || !alasan) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tglMulai) || !/^\d{4}-\d{2}-\d{2}$/.test(tglSelesai)) return false;
+  if (tglSelesai < tglMulai) return false;
+  if (modeSesi !== 'custom' && tglMulai === tglSelesai && (IZIN_SESSION_ORDER[startSesi] || 0) > (IZIN_SESSION_ORDER[endSesi] || 0)) {
+    return false;
   }
+  if (modeSesi === 'custom' && checkedSess === 0) return false;
+  return true;
+}
+
+function updateIzinSubmitState() {
+  const btn = document.getElementById('btnSimpanIzin');
+  const hint = document.getElementById('izinFormHint');
+  const valid = isIzinFormValid();
+  if (btn) {
+    btn.disabled = !valid;
+    btn.className = valid
+      ? 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-xs'
+      : 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-300 text-slate-500 cursor-not-allowed font-bold text-xs transition';
+  }
+  if (hint) hint.classList.toggle('hidden', valid);
 }
 
 function updateIzinDatePreview() {
@@ -330,6 +356,7 @@ function updateIzinDatePreview() {
   if (multiNote) {
     multiNote.classList.toggle('hidden', !(mode === 'custom' && days > 1));
   }
+  updateIzinSubmitState();
 }
 
 function toggleIzinModeSesi() {
@@ -371,7 +398,6 @@ function openModalIzin(editId = null, prefillPin = null) {
     btnSubmit.innerText = 'Simpan Perubahan';
     selectIzinSantri(existing.pin || '', existing);
     document.getElementById('izinKategori').value = existing.kategori || 'Sakit';
-    document.getElementById('izinKeluarPondok').checked = Boolean(existing.keluarPondok);
     document.getElementById('izinTglMulai').value = existing.tglMulai || todayISO;
     document.getElementById('izinTglSelesai').value = existing.tglSelesai || existing.tglMulai || todayISO;
     if (document.getElementById('izinSesiMulai')) {
@@ -400,7 +426,6 @@ function openModalIzin(editId = null, prefillPin = null) {
       clearIzinSantriSelection(false);
     }
     document.getElementById('izinKategori').value = 'Sakit';
-    document.getElementById('izinKeluarPondok').checked = false;
     document.getElementById('izinTglMulai').value = todayISO;
     document.getElementById('izinTglSelesai').value = todayISO;
     if (document.getElementById('izinSesiMulai')) {
@@ -419,6 +444,7 @@ function openModalIzin(editId = null, prefillPin = null) {
 
   toggleIzinModeSesi();
   updateIzinSantriStatusHint();
+  updateIzinSubmitState();
   modal.classList.remove('hidden');
 }
 
@@ -437,7 +463,6 @@ function handleSimpanSuratIzin(e) {
   const editId = (document.getElementById('izinEditId').value || '').trim();
   const pin = String(document.getElementById('izinSantriPin').value || '').toUpperCase().trim();
   const kategori = document.getElementById('izinKategori').value || 'Lainnya';
-  const keluarPondok = Boolean(document.getElementById('izinKeluarPondok').checked);
   const tglMulai = document.getElementById('izinTglMulai').value;
   const tglSelesai = document.getElementById('izinTglSelesai').value;
   const startSesi = document.getElementById('izinSesiMulai')?.value || 'asrama_subuh';
@@ -445,7 +470,7 @@ function handleSimpanSuratIzin(e) {
   const modeSesi = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
   const sessions = Array.from(document.querySelectorAll('input[name="izinSessCheck"]:checked')).map(c => c.value);
   const noIzin = (document.getElementById('izinNoSurat').value || '').trim();
-  const pemberiIzin = (document.getElementById('izinPemberi').value || '').trim() || 'Pos Keamanan Pondok';
+  const pemberiIzin = (document.getElementById('izinPemberi').value || '').trim();
   const alasan = (document.getElementById('izinAlasan').value || '').trim();
 
   if (!pin) {
@@ -467,6 +492,10 @@ function handleSimpanSuratIzin(e) {
   }
   if (modeSesi === 'custom' && sessions.length === 0) {
     showToast('Pilih minimal 1 sesi absensi atau gunakan Rentang Sesi / Penuh.', '⚠️');
+    return;
+  }
+  if (!pemberiIzin) {
+    showToast('Masukkan nama pemberi izin (ACC).', '⚠️');
     return;
   }
   if (!alasan) {
@@ -519,7 +548,6 @@ function handleSimpanSuratIzin(e) {
     durasi: built.totalDays > 1 ? `${built.totalDays} Hari` : '1 Hari',
     noIzin,
     pemberiIzin,
-    keluarPondok,
     suratIzinId: izinId,
     waktuDicatat: new Date().toISOString(),
   };
@@ -552,7 +580,6 @@ function handleSimpanSuratIzin(e) {
     kelas: santriObj.kelas || (existing && existing.kelas) || '-',
     kamar: santriObj.kamar || (existing && existing.kamar) || '-',
     kategori,
-    keluarPondok,
     tglMulai,
     tglSelesai,
     totalDays: built.totalDays,
@@ -567,12 +594,6 @@ function handleSimpanSuratIzin(e) {
     createdAt: (existing && existing.createdAt) || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-
-  // Pertahankan konfirmasi kembali manual jika tanggal selesai tidak diperpanjang
-  if (existing && existing.manualReturnedAt && tglSelesai <= (existing.tglSelesai || tglSelesai) && keluarPondok) {
-    record.manualReturnedAt = existing.manualReturnedAt;
-    record.manualReturnedTime = existing.manualReturnedTime || '';
-  }
 
   updates[`${root}/suratIzinList/${izinId}`] = record;
 
@@ -599,8 +620,8 @@ function handleSimpanSuratIzin(e) {
     })
     .finally(() => {
       if (btn) {
-        btn.disabled = false;
         btn.innerText = editId ? 'Simpan Perubahan' : 'Simpan Surat Izin';
       }
+      updateIzinSubmitState();
     });
 }

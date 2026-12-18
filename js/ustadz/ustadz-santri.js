@@ -1,6 +1,256 @@
 /**
- * ustadz-santri.js - Absen Santri Per Kelas & Sesi
+ * ustadz-santri.js - Absen Santri Per Kelas & Sesi (dengan Gembok Jadwal & Badal)
  */
+const ALL_PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
+const ALL_SANTRI_SESSIONS = ['subuh', 'sore', 'pel1', 'pel2', 'pel3'];
+const ASATIDZ_TO_SANTRI_SESSION = {
+  pagi: 'subuh',
+  sore: 'sore',
+  jam1: 'pel1',
+  jam2: 'pel2',
+  jam3: 'pel3',
+};
+
+function normalizeTeacherKey(name) {
+  return String(name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function getUstadzAllowedSantriAccess(dateISO) {
+  if (typeof isPiketModeUnlocked !== 'undefined' && isPiketModeUnlocked) {
+    const classesBySession = {};
+    ALL_SANTRI_SESSIONS.forEach(s => { classesBySession[s] = ALL_PUTRA_CLASSES.slice(); });
+    return {
+      restricted: false,
+      allowedSessions: ALL_SANTRI_SESSIONS.slice(),
+      classesBySession,
+      slotMetaByKey: {},
+      hasPutriOnlySchedule: false,
+      totalSlots: ALL_SANTRI_SESSIONS.length * ALL_PUTRA_CLASSES.length,
+    };
+  }
+
+  const myKey = normalizeTeacherKey(typeof currentUstadzProfile !== 'undefined' && currentUstadzProfile && currentUstadzProfile.nama);
+  if (!myKey || !window.PPNUAsatidzSchedule) {
+    return {
+      restricted: true,
+      allowedSessions: [],
+      classesBySession: {},
+      slotMetaByKey: {},
+      hasPutriOnlySchedule: false,
+      totalSlots: 0,
+    };
+  }
+
+  const mergedSchedule = (typeof getEffectiveSchedule === 'function')
+    ? getEffectiveSchedule()
+    : PPNUAsatidzSchedule.getMergedSchedule(typeof cloudAsatidzSchedule !== 'undefined' ? cloudAsatidzSchedule : {});
+  const targetDate = dateISO || (typeof currentDateISO !== 'undefined' ? currentDateISO : '') || PPNURules.getWIBTime().dateISO;
+  const daySlots = PPNUAsatidzSchedule.getScheduleForDate(targetDate, mergedSchedule);
+
+  const classesSetBySession = {};
+  const slotMetaByKey = {};
+  let hasPutriOnlySchedule = false;
+
+  function addAccess(asatidzSesi, kelasCode, meta) {
+    const sKey = ASATIDZ_TO_SANTRI_SESSION[String(asatidzSesi || '').toLowerCase().trim()];
+    if (!sKey) return;
+    const kCode = String(kelasCode || '').toUpperCase().trim();
+    if (ALL_PUTRA_CLASSES.includes(kCode)) {
+      if (!classesSetBySession[sKey]) classesSetBySession[sKey] = new Set();
+      classesSetBySession[sKey].add(kCode);
+      const mk = `${sKey}__${kCode}`;
+      if (!slotMetaByKey[mk] || !meta.isBadal) {
+        slotMetaByKey[mk] = meta;
+      }
+    } else if (sKey === 'subuh' && (kCode === 'ASRAMA' || kCode === 'QURAN')) {
+      if (!classesSetBySession[sKey]) classesSetBySession[sKey] = new Set();
+      ALL_PUTRA_CLASSES.forEach(c => {
+        classesSetBySession[sKey].add(c);
+        const mk = `${sKey}__${c}`;
+        if (!slotMetaByKey[mk] || !meta.isBadal) {
+          slotMetaByKey[mk] = meta;
+        }
+      });
+    } else if (kCode.endsWith('B')) {
+      hasPutriOnlySchedule = true;
+    }
+  }
+
+  // 1. Jadwal reguler ustadz pada hari tersebut
+  daySlots.forEach(sl => {
+    const isMine = (sl.teachers || []).some(t => normalizeTeacherKey(t) === myKey);
+    if (!isMine) return;
+    addAccess(sl.sesi, sl.kelasCode, {
+      mapel: sl.mapel || '-',
+      kelasLabel: sl.kelasLabel || sl.kelasCode,
+      isBadal: false,
+      badalFor: '',
+    });
+  });
+
+  // 2. Penugasan Badal pada tanggal tersebut (dari asatidzMatrixData)
+  const slotById = {};
+  mergedSchedule.forEach(s => { slotById[s.id] = s; });
+  const dayMatrix = (typeof asatidzMatrixData !== 'undefined' && asatidzMatrixData && asatidzMatrixData[targetDate]) || {};
+  Object.values(dayMatrix).forEach(rec => {
+    if (!rec || String(rec.status || '').toUpperCase().trim() !== 'B') return;
+    if (normalizeTeacherKey(rec.badalName) !== myKey) return;
+    const sl = slotById[rec.slotId] || null;
+    const sesi = rec.sesi || (sl && sl.sesi) || '';
+    const kelasCode = rec.kelasCode || (sl && sl.kelasCode) || '';
+    addAccess(sesi, kelasCode, {
+      mapel: (sl && sl.mapel) || 'Pengganti / Badal',
+      kelasLabel: (sl && sl.kelasLabel) || kelasCode,
+      isBadal: true,
+      badalFor: rec.teacherName || '',
+    });
+  });
+
+  const allowedSessions = ALL_SANTRI_SESSIONS.filter(s => classesSetBySession[s] && classesSetBySession[s].size > 0);
+  const classesBySession = {};
+  let totalSlots = 0;
+  allowedSessions.forEach(s => {
+    classesBySession[s] = ALL_PUTRA_CLASSES.filter(c => classesSetBySession[s].has(c));
+    totalSlots += classesBySession[s].length;
+  });
+
+  return {
+    restricted: true,
+    allowedSessions,
+    classesBySession,
+    slotMetaByKey,
+    hasPutriOnlySchedule,
+    totalSlots,
+  };
+}
+
+function isCurrentSelectionAllowed(access) {
+  const acc = access || getUstadzAllowedSantriAccess(currentDateISO);
+  if (!acc.restricted) return true;
+  if (!acc.allowedSessions.includes(currentSessionKey)) return false;
+  const clsList = acc.classesBySession[currentSessionKey] || [];
+  return clsList.includes(currentClass);
+}
+
+function syncUstadzScheduleSelection({ forceAuto = false } = {}) {
+  const access = getUstadzAllowedSantriAccess(currentDateISO);
+  if (!access.restricted) {
+    if (!currentClass) currentClass = '1UA';
+    return access;
+  }
+
+  if (access.allowedSessions.length === 0) {
+    currentClass = '';
+    localAttendanceState = {};
+    hasUnsavedChanges = false;
+    return access;
+  }
+
+  if (forceAuto || !access.allowedSessions.includes(currentSessionKey)) {
+    const preferred = (typeof liveDetectedSessionKey !== 'undefined' && access.allowedSessions.includes(liveDetectedSessionKey))
+      ? liveDetectedSessionKey
+      : access.allowedSessions[0];
+    if (preferred && preferred !== currentSessionKey) {
+      currentSessionKey = preferred;
+      localAttendanceState = {};
+      hasUnsavedChanges = false;
+    }
+  }
+
+  const allowedCls = access.classesBySession[currentSessionKey] || [];
+  if (forceAuto || !allowedCls.includes(currentClass)) {
+    const nextCls = allowedCls[0] || '';
+    if (nextCls !== currentClass) {
+      currentClass = nextCls;
+      localAttendanceState = {};
+      hasUnsavedChanges = false;
+    }
+  }
+  return access;
+}
+
+function renderUstadzScheduleBanner(access) {
+  const banner = document.getElementById('ustadzScheduleInfoBanner');
+  if (!banner) return;
+  const acc = access || getUstadzAllowedSantriAccess(currentDateISO);
+  if (!acc.restricted || !acc.allowedSessions.length || !currentClass) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  const meta = acc.slotMetaByKey[`${currentSessionKey}__${currentClass}`];
+  const dayKey = window.PPNUAsatidzSchedule ? PPNUAsatidzSchedule.getDayKeyFromISO(currentDateISO) : '';
+  const dayLbl = (window.PPNUAsatidzSchedule && PPNUAsatidzSchedule.DAY_LABELS[dayKey]) || dayKey;
+  const sessLbl = (SESSION_META[currentSessionKey] && SESSION_META[currentSessionKey].short) || currentSessionKey;
+
+  if (meta && meta.isBadal) {
+    banner.className = 'bg-amber-50 border border-amber-200 text-amber-950 rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed';
+    banner.innerHTML = `<b>Tugas Badal (${escapeHtml(dayLbl)} &bull; ${escapeHtml(sessLbl)}):</b> Menggantikan <b>${escapeHtml(meta.badalFor || 'Ustadz')}</b> &mdash; Kelas <b>${escapeHtml(currentClass)}</b> (${escapeHtml(meta.mapel)}).`;
+  } else {
+    banner.className = 'bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed';
+    const mapelPart = (meta && meta.mapel) ? ` &mdash; ${escapeHtml(meta.mapel)}` : '';
+    banner.innerHTML = `<b>Jadwal Anda (${escapeHtml(dayLbl)} &bull; ${escapeHtml(sessLbl)}):</b> Kelas <b>${escapeHtml(currentClass)}</b>${mapelPart}. Hanya sesi &amp; kelas sesuai jadwal yang dibuka.`;
+  }
+  banner.classList.remove('hidden');
+}
+
+function renderSessionPills() {
+  const container = document.getElementById('sessionSelector');
+  if (!container) return;
+  const access = getUstadzAllowedSantriAccess(currentDateISO);
+  const keys = access.restricted ? access.allowedSessions : ALL_SANTRI_SESSIONS;
+
+  if (access.restricted) {
+    container.className = 'flex flex-wrap gap-1.5 md:justify-end';
+    if (keys.length === 0) {
+      container.innerHTML = `<div class="text-[11px] font-semibold text-slate-500 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">Tidak ada jadwal Putra hari ini</div>`;
+      return;
+    }
+  } else {
+    container.className = 'grid grid-cols-5 gap-1 md:w-[440px]';
+  }
+
+  container.innerHTML = keys.map(k => {
+    const isActive = (k === currentSessionKey);
+    const isLive = (k === liveDetectedSessionKey);
+    const activeCls = isActive
+      ? 'bg-emerald-700 text-white font-extrabold shadow-xs border border-emerald-700'
+      : 'bg-slate-50 text-slate-700 font-bold border border-slate-200 hover:bg-slate-100';
+    const liveDot = isLive
+      ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-200' : 'bg-emerald-500'} animate-pulse shrink-0"></span>`
+      : '';
+    const sizeCls = access.restricted ? 'px-3.5' : 'px-1';
+    return `
+      <button type="button" onclick="pilihSesiManual('${k}')" class="touch-target py-2 ${sizeCls} rounded-xl text-[11px] sm:text-xs transition active:scale-95 flex items-center justify-center gap-1 ${activeCls}">
+        ${liveDot}
+        <span>${SESSION_META[k].short}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function pilihSesiManual(sessKey) {
+  const access = getUstadzAllowedSantriAccess(currentDateISO);
+  if (access.restricted && !access.allowedSessions.includes(sessKey)) {
+    tampilkanToast('🔒 Di luar jadwal mengajar Anda.');
+    return;
+  }
+  if (sessKey === currentSessionKey) return;
+  if (hasUnsavedChanges && !confirm('Ada perubahan presensi yang belum disimpan. Yakin pindah sesi?')) {
+    return;
+  }
+  userManualSession = true;
+  currentSessionKey = sessKey;
+  hasUnsavedChanges = false;
+  localAttendanceState = {};
+  syncUstadzScheduleSelection();
+  updateSaveButtonUI();
+  evaluateActiveSession(PPNURules.getWIBTime());
+  renderClassPills();
+  renderClassStudents();
+  tampilkanToast(`Pindah ke sesi ${SESSION_META[sessKey].short}`);
+}
+
 function isClassSubmittedForSession(cls) {
   if (!rawSantriList.length || !currentDateISO || !currentSessionKey) return false;
   const cat = getActiveSantriCategory();
@@ -24,13 +274,21 @@ function isClassSubmittedForSession(cls) {
 function renderClassPills() {
   const container = document.getElementById('classSelector');
   if (!container) return;
+  const access = getUstadzAllowedSantriAccess(currentDateISO);
   const cat = getActiveSantriCategory();
-  const classes = ['1UA', '2UA', '1WA', '2WA', '2AA'];
+  const classes = access.restricted ? (access.classesBySession[currentSessionKey] || []) : ALL_PUTRA_CLASSES;
+
+  if (classes.length === 0) {
+    container.innerHTML = `<span class="text-[11px] font-semibold text-slate-400 px-2 py-1">Tidak ada kelas pada jadwal ini</span>`;
+    return;
+  }
+
   let html = '';
 
   classes.forEach(cls => {
     const isActive = (cls === currentClass);
     const isSubmitted = isClassSubmittedForSession(cls);
+    const slotMeta = access.slotMetaByKey && access.slotMetaByKey[`${currentSessionKey}__${cls}`];
     const count = PPNUSantriStore.filterSantriByClass(
       rawSantriList,
       cls,
@@ -48,11 +306,15 @@ function renderClassPills() {
     const submittedBadge = isSubmitted
       ? `<span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[10px] font-black shrink-0" title="Kelas sudah disimpan pada sesi ini">✓</span>`
       : '';
+    const badalTag = (slotMeta && slotMeta.isBadal)
+      ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">Badal</span>`
+      : '';
 
     html += `
       <button type="button" onclick="gantiKelas('${cls}')" class="touch-target px-3.5 py-1.5 rounded-xl text-xs transition active:scale-95 shrink-0 flex items-center gap-1.5 ${activeClass}">
         ${submittedBadge}
         <span>Kelas ${cls}</span>
+        ${badalTag}
         <span class="text-[10px] font-mono ${isActive ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-500'} px-1.5 py-0.5 rounded-full">${count}</span>
       </button>
     `;
@@ -65,7 +327,9 @@ function updateSaveButtonUI() {
   const btnText = document.getElementById('btnSimpanText');
   const btnSimpan = document.getElementById('btnSimpan');
   const btnSemua = document.getElementById('btnSemuaHadir');
-  const locked = Boolean(isSessionLocked);
+  const access = getUstadzAllowedSantriAccess(currentDateISO);
+  const noSchedule = access.restricted && !isCurrentSelectionAllowed(access);
+  const locked = Boolean(isSessionLocked || noSchedule);
 
   if (btnSemua) {
     btnSemua.disabled = locked;
@@ -79,7 +343,9 @@ function updateSaveButtonUI() {
       : 'touch-target flex-1 md:flex-none md:min-w-[260px] py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 active:scale-[0.98]';
   }
   if (btnText) {
-    if (locked) {
+    if (noSchedule) {
+      btnText.innerText = '🔒 Di Luar Jadwal Anda';
+    } else if (locked) {
       btnText.innerText = PPNUStorageAdapter.isDateFrozen(currentDateISO)
         ? '🔒 Arsip Terkunci'
         : (currentSantriLockInfo.badgeText || '🔒 Di Luar Jam Sesi');
@@ -90,6 +356,12 @@ function updateSaveButtonUI() {
 }
 
 function gantiKelas(newClass) {
+  const access = getUstadzAllowedSantriAccess(currentDateISO);
+  const allowedCls = access.restricted ? (access.classesBySession[currentSessionKey] || []) : ALL_PUTRA_CLASSES;
+  if (access.restricted && !allowedCls.includes(newClass)) {
+    tampilkanToast('🔒 Kelas tersebut di luar jadwal mengajar Anda.');
+    return;
+  }
   if (newClass === currentClass) return;
   if (hasUnsavedChanges && !confirm('Ada perubahan presensi yang belum disimpan di kelas ini. Yakin pindah kelas?')) {
     return;
@@ -105,7 +377,36 @@ function gantiKelas(newClass) {
 
 function renderClassStudents() {
   const container = document.getElementById('santriListContainer');
-  if (!container || !rawSantriList.length) return;
+  if (!container) return;
+
+  const access = syncUstadzScheduleSelection();
+  renderUstadzScheduleBanner(access);
+
+  if (access.restricted && (!currentClass || !isCurrentSelectionAllowed(access))) {
+    localAttendanceState = {};
+    updateStats();
+    updateSaveButtonUI();
+    const totalEl = document.getElementById('totalClassCount');
+    if (totalEl) totalEl.innerText = '0 Santri';
+    const dayKey = window.PPNUAsatidzSchedule ? PPNUAsatidzSchedule.getDayKeyFromISO(currentDateISO) : '';
+    const dayLbl = (window.PPNUAsatidzSchedule && PPNUAsatidzSchedule.DAY_LABELS[dayKey]) || dayKey;
+    const putriNote = access.hasPutriOnlySchedule
+      ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 max-w-md mx-auto">Jadwal Anda pada hari ini khusus kelas Putri (absensi santri di portal ini hanya untuk kelas Putra).</p>'
+      : '';
+    container.innerHTML = `
+      <div class="col-span-full bg-white rounded-3xl p-6 sm:p-8 text-center text-slate-600 border border-slate-200 space-y-2.5 shadow-2xs">
+        <div class="text-3xl">🗓️</div>
+        <div class="text-xs sm:text-sm font-extrabold text-slate-900">Tidak Ada Jadwal Mengajar Putra (${escapeHtml(dayLbl)}, ${escapeHtml(currentDateISO)})</div>
+        ${putriNote}
+        <p class="text-[11px] text-slate-500 max-w-md mx-auto leading-relaxed">
+          Portal Ustadz hanya membuka kelas &amp; sesi sesuai jadwal Anda hari ini. Jika Anda membadali kelas Putra, minta Piket mencatat status <b>Badal</b> di Tab Absen Asatidz agar kelas terbuka otomatis.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  if (!rawSantriList.length) return;
 
   const cat = getActiveSantriCategory();
   const matrixSource = (cat === 'asrama') ? rawAsramaMatrixData : rawMatrixData;
@@ -166,7 +467,6 @@ function renderClassStudents() {
     const isH = (currentStatus === 'H');
     const isI = (currentStatus === 'I');
     const isA = (currentStatus === 'A');
-    const isT = (currentStatus === 'T');
 
     const fpBadge = fpTime
       ? `<span class="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Tap ${fpTime}</span>`
@@ -189,7 +489,7 @@ function renderClassStudents() {
 
     const cardBorder = isA
       ? 'border-rose-300 bg-rose-50/20'
-      : (isT ? 'border-indigo-300 bg-indigo-50/20' : 'border-slate-200');
+      : 'border-slate-200';
 
     html += `
       <div class="bg-white rounded-2xl p-3 border ${cardBorder} shadow-2xs space-y-2">
@@ -206,7 +506,7 @@ function renderClassStudents() {
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl">
+        <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
           <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Hadir
           </button>
@@ -215,9 +515,6 @@ function renderClassStudents() {
           </button>
           <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Alpha
-          </button>
-          <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'T')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isT ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
-            Takzir
           </button>
         </div>
       </div>
@@ -229,6 +526,11 @@ function renderClassStudents() {
 }
 
 function ubahStatusSantri(pin, newStatus) {
+  if (!['H', 'I', 'A'].includes(newStatus)) return;
+  if (!isCurrentSelectionAllowed()) {
+    tampilkanToast('🔒 Di luar jadwal mengajar Anda.');
+    return;
+  }
   if (isSessionLocked) {
     tampilkanToast((currentSantriLockInfo && currentSantriLockInfo.message) || '🔒 Pengisian hanya dibuka pada jam sesinya.');
     return;
@@ -244,6 +546,10 @@ function ubahStatusSantri(pin, newStatus) {
 }
 
 function setSemuaHadir() {
+  if (!isCurrentSelectionAllowed()) {
+    tampilkanToast('🔒 Di luar jadwal mengajar Anda.');
+    return;
+  }
   if (isSessionLocked) {
     tampilkanToast((currentSantriLockInfo && currentSantriLockInfo.message) || '🔒 Pengisian hanya dibuka pada jam sesinya.');
     return;
@@ -269,10 +575,12 @@ function setSemuaHadir() {
 
 function updateStats() {
   const records = Object.values(localAttendanceState);
-  document.getElementById('statH').innerText = records.filter(r => r.status === 'H').length;
-  document.getElementById('statI').innerText = records.filter(r => r.status === 'I').length;
-  document.getElementById('statA').innerText = records.filter(r => r.status === 'A').length;
-  document.getElementById('statT').innerText = records.filter(r => r.status === 'T').length;
+  const elH = document.getElementById('statH');
+  const elI = document.getElementById('statI');
+  const elA = document.getElementById('statA');
+  if (elH) elH.innerText = records.filter(r => r.status === 'H').length;
+  if (elI) elI.innerText = records.filter(r => r.status === 'I').length;
+  if (elA) elA.innerText = records.filter(r => r.status === 'A').length;
 }
 
 async function simpanPresensiKelas() {
@@ -282,6 +590,10 @@ async function simpanPresensiKelas() {
   }
   if (PPNUStorageAdapter.isDateFrozen(currentDateISO)) {
     tampilkanToast(`⚠️ DITOLAK: Tanggal ${currentDateISO} terkunci permanen.`);
+    return;
+  }
+  if (!isCurrentSelectionAllowed()) {
+    tampilkanToast('🔒 Di luar jadwal mengajar Anda.');
     return;
   }
   if (isSessionLocked) {
