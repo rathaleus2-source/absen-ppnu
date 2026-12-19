@@ -502,6 +502,7 @@
     pel2:  { start: '19:35', end: '21:15', label: '19:35 - 21:15 WIB' },
     jam3:  { start: '21:00', end: '22:45', label: '21:00 - 22:45 WIB' },
     pel3:  { start: '21:00', end: '22:45', label: '21:00 - 22:45 WIB' },
+    malam: { start: '18:30', end: '23:00', label: '18:30 - 23:00 WIB' },
   };
 
   function evaluateSessionTimeLock({ sessionKey, targetDateISO, wibTime, isPiketMode = false } = {}) {

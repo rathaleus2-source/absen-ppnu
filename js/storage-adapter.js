@@ -334,10 +334,16 @@ const PPNUStorageAdapter = {
     const putriFlag = (isPutri === null || isPutri === undefined)
       ? /^(2UB|2WB|1WB)/.test(cleanPin)
       : Boolean(isPutri);
-    const exemptAsr = Boolean(isExemptAsrama || putriFlag);
-    const isAllowedForStudent = (s) => {
+    const exemptAsr = Boolean(isExemptAsrama);
+    const putriRules = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
+    const isAllowedForStudent = (s, curDateISO = '') => {
       if (exemptAsr && s.cat === 'asrama') return false;
-      if (putriFlag && !(s.id === 'mdnu_pel1' || s.id === 'mdnu_pel2')) return false;
+      if (putriFlag) {
+        if (s.cat === 'asrama') {
+          return curDateISO ? (putriRules ? putriRules.isActiveOnDate(curDateISO) : curDateISO >= '2026-12-01') : true;
+        }
+        return (s.id === 'mdnu_pel1' || s.id === 'mdnu_pel2');
+      }
       return true;
     };
 
@@ -395,14 +401,16 @@ const PPNUStorageAdapter = {
       } else {
         activeDays++;
         if (isCustom) {
-          customPairs.forEach(({ cat, sess }) => {
-            keys.push(`${cleanPin}__${dateISO}__${sess}__${cat}`);
+          customPairs.forEach((s) => {
+            if (isAllowedForStudent(s, dateISO)) {
+              keys.push(`${cleanPin}__${dateISO}__${s.sess}__${s.cat}`);
+            }
           });
         } else {
           const dayMin = (dateISO === startDateISO) ? startOrder : 0;
           const dayMax = (dateISO === endISO) ? endOrder : 5;
           ORDERED_SESSIONS.forEach(s => {
-            if (s.order >= dayMin && s.order <= dayMax && isAllowedForStudent(s)) {
+            if (s.order >= dayMin && s.order <= dayMax && isAllowedForStudent(s, dateISO)) {
               keys.push(`${cleanPin}__${dateISO}__${s.sess}__${s.cat}`);
             }
           });

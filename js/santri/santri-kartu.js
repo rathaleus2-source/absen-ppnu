@@ -402,7 +402,10 @@ function renderKartuSantri() {
       ? String(s.status || 'mukim').toLowerCase().trim()
       : String((statusSantriAsrama && statusSantriAsrama[pin]) || s.status || 'mukim').toLowerCase().trim();
     const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
-    const isLaju = isPutri || (asramaStatus === 'laju' || asramaStatus === 'kantin');
+    const isPutriAsrActive = isSnapMode ? false : (window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(activePeriod, getNormalizedSemesterConfig()) : false);
+    const isLaju = isSnapMode
+      ? Boolean(s.isLaju)
+      : ((isPutri && !isPutriAsrActive) || (asramaStatus === 'laju' || asramaStatus === 'kantin'));
     const isKantin = (!isPutri && asramaStatus === 'kantin');
     const rekap = hitungRekapSantri(pin, isLaju, dateMetaCache, activePeriod);
 
@@ -468,8 +471,8 @@ function renderKartuSantri() {
            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> MDNU ${rekap.mdnu.alphaPercent}% (${mdnuAlphaTotal}A)${mdnuNeed}
          </span>`;
 
-    // Pill Status Asrama (Seragam untuk seluruh santri, khusus Putri berlabel MDNU Putri)
-    const asramaPill = c.isPutri
+    // Pill Status Asrama (Seragam untuk seluruh santri, khusus Putri bebas asrama berlabel MDNU Putri)
+    const asramaPill = (c.isPutri && c.isLaju)
       ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">MDNU Putri</span>`
       : (rekap.asrama.isSafe
       ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -495,7 +498,7 @@ function renderKartuSantri() {
          </div>`;
 
     let statusDomisiliLabel = 'Mukim';
-    if (c.isPutri) statusDomisiliLabel = 'Putri';
+    if (c.isPutri) statusDomisiliLabel = c.isLaju ? 'Putri' : 'Putri • Mukim';
     else if (c.isKantin) statusDomisiliLabel = 'Kantin';
     else if (c.isLaju) statusDomisiliLabel = 'Laju';
     else if (c.asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) statusDomisiliLabel = 'Cuti';

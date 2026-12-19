@@ -52,7 +52,6 @@ function isPutriSantriPin(pin) {
 
 function isSantriExemptAsrama(pin, sObj) {
   const cleanPin = String(pin || '').toUpperCase().trim();
-  if (isPutriSantriPin(cleanPin)) return true;
   const asr = String((statusAsramaMap && statusAsramaMap[cleanPin]) || (sObj && sObj.status) || 'mukim').toLowerCase().trim();
   const mdn = String((statusMDNUMap && statusMDNUMap[cleanPin]) || '').toLowerCase().trim();
   return asr === 'laju' || asr === 'kantin' || mdn === 'kantin';
@@ -242,7 +241,9 @@ function populateIzinSantriDropdown() {
 function getAllowedIzinSessionIds(pin) {
   const cleanPin = String(pin || '').toUpperCase().trim();
   if (!cleanPin) return ['asrama_subuh', 'mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];
-  if (isPutriSantriPin(cleanPin)) return ['mdnu_pel1', 'mdnu_pel2'];
+  if (isPutriSantriPin(cleanPin)) {
+    return isSantriExemptAsrama(cleanPin) ? ['mdnu_pel1', 'mdnu_pel2'] : ['asrama_subuh', 'mdnu_pel1', 'mdnu_pel2', 'asrama_malam'];
+  }
   if (isSantriExemptAsrama(cleanPin)) return ['mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3'];
   return ['asrama_subuh', 'mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];
 }
@@ -298,10 +299,15 @@ function updateIzinSantriStatusHint() {
   const isPutri = santri ? Boolean(santri.isPutri) : isPutriSantriPin(pin);
   const isExempt = santri ? santri.isExemptAsrama : isSantriExemptAsrama(pin);
   badge.classList.remove('hidden');
-  if (isPutri) {
-    badge.innerText = 'Santri Putri (MDNU)';
+  if (isPutri && !isExempt) {
+    badge.innerText = 'Santri Putri (Mukim)';
+    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200';
+    note.innerHTML = 'ℹ️ Surat izin santri <b>Putri (Mukim)</b> berlaku untuk <b>Asrama (Subuh &amp; Malam)</b> dan <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Sore &amp; Jam 3).';
+    note.classList.remove('hidden');
+  } else if (isPutri) {
+    badge.innerText = 'Santri Putri (Laju)';
     badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
-    note.innerHTML = 'ℹ️ Surat izin santri <b>Putri (MDNU)</b> otomatis hanya diterapkan pada <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Asrama, Sore, &amp; Jam 3).';
+    note.innerHTML = 'ℹ️ Surat izin santri <b>Putri (Laju)</b> otomatis hanya diterapkan pada <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Asrama, Sore, &amp; Jam 3).';
     note.classList.remove('hidden');
   } else if (isExempt) {
     badge.innerText = 'Santri Laju / Kantin';

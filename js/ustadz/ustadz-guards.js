@@ -72,6 +72,7 @@
   function mapAsatidzSesiToCategorySession(sesi) {
     const s = String(sesi || '').toLowerCase().trim();
     if (s === 'pagi' || s === 'subuh') return { cat: 'asrama', sess: 'subuh' };
+    if (s === 'malam') return { cat: 'asrama', sess: 'malam' };
     if (s === 'sore') return { cat: 'mdnu', sess: 'sore' };
     if (s === 'jam1' || s === 'pel1') return { cat: 'mdnu', sess: 'pel1' };
     if (s === 'jam2' || s === 'pel2') return { cat: 'mdnu', sess: 'pel2' };
@@ -88,23 +89,41 @@
     const isPutri = isPutriCode(classId);
 
     if (isPutri) {
-      if (sess === 'subuh' || sess === 'sore' || sess === 'pel3') {
+      if (sess === 'subuh' || sess === 'malam') {
+        const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
+        const isActive = pr ? pr.isActiveOnDate(dateISO) : (dateISO >= '2026-12-01');
+        if (!isActive) {
+          return {
+            isOff: true,
+            reason: 'putri_asrama_not_started',
+            badgeText: '🔒 Mulai Semester 2',
+            message: 'Absen Asrama Putri aktif mulai Semester 2.',
+          };
+        }
+        const scheduled = pr ? pr.isSessionScheduled(sess, dow) : (sess === 'subuh' ? (dow !== 0 && dow !== 5) : (dow === 4 || dow === 5));
+        if (!scheduled) {
+          return {
+            isOff: true,
+            reason: 'routine_holiday',
+            badgeText: sess === 'subuh' ? '🔒 Libur Rutin Subuh' : '🔒 Tidak Ada Asrama Malam',
+            message: sess === 'subuh' ? 'Asrama Subuh Putri libur rutin Jumat & Ahad.' : 'Asrama Malam Putri dijadwalkan Kamis & Jumat malam.',
+          };
+        }
+      } else if (sess === 'sore' || sess === 'pel3') {
         return {
           isOff: true,
           reason: 'putri_no_session',
           badgeText: '🔒 Di Luar Sesi Putri',
           message: 'Kelas Putri hanya mengikuti MDNU Jam 1 & Jam 2.',
         };
-      }
-      if (dow === 4) {
+      } else if (dow === 4) {
         return {
           isOff: true,
           reason: 'thursday_night_holiday',
           badgeText: '🔒 Libur Kamis Malam',
           message: 'Kamis malam (Malam Jumat) rutin libur MDNU.',
         };
-      }
-      if (dow === 5 && sess === 'pel2') {
+      } else if (dow === 5 && sess === 'pel2') {
         return {
           isOff: true,
           reason: 'putri_friday_kajian',
@@ -120,6 +139,18 @@
           badgeText: '🔒 Libur Rutin Subuh',
           message: 'Sesi Pagi libur rutin Jumat & Ahad. Buka Mode Piket jika ada kegiatan khusus.',
         };
+      }
+      if (sess === 'malam') {
+        const cleanClass = String(classId || '').toUpperCase().trim();
+        const isActiveMalam = (dow === 4 || dow === 5 || (dow === 0 && cleanClass === '1UA'));
+        if (!isActiveMalam) {
+          return {
+            isOff: true,
+            reason: 'routine_holiday',
+            badgeText: '🔒 Tidak Ada Asrama Malam',
+            message: 'Asrama Malam dijadwalkan Kamis & Jumat malam (serta Ahad malam khusus 1UA).',
+          };
+        }
       }
 
       if (sess === 'sore') {
@@ -183,14 +214,16 @@
     return { isOff: false, reason: '', badgeText: '', message: '' };
   }
 
-  function detectLiveSantriSession({ wibTime, classId = '', holidaysMap, malamSabtuMap, rules } = {}) {
+  function detectLiveSantriSession({ wibTime, classId = '', allowedSessions = null, holidaysMap, malamSabtuMap, rules } = {}) {
     if (!wibTime || !wibTime.dateISO || !wibTime.timeStr) return '';
     const time = String(wibTime.timeStr).slice(0, 5);
     const dateISO = wibTime.dateISO;
     const dow = getDayIndexFromISO(dateISO);
 
+    const onlyAsrama = Array.isArray(allowedSessions) && allowedSessions.length > 0 && allowedSessions.every(s => s === 'subuh' || s === 'malam');
     let candidate = '';
     if (time >= '05:00' && time < '06:30') candidate = 'subuh';
+    else if (onlyAsrama && time >= '18:30' && time <= '23:00') candidate = 'malam';
     else if (time >= '15:00' && time < '18:00' && (dow === 0 || dow === 4 || dow === 6)) candidate = 'sore';
     else if (time >= '18:30' && time < '19:40') candidate = 'pel1';
     else if (time >= '19:40' && time < '21:00') candidate = 'pel2';

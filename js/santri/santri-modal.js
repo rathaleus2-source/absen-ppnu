@@ -45,7 +45,11 @@ function bukaModalDetail(pin, periodOverride = null) {
     ? String(santri.status || 'mukim').toLowerCase().trim()
     : String((statusSantriAsrama && statusSantriAsrama[pin]) || santri.status || 'mukim').toLowerCase().trim();
   const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(pin));
-  const isLaju = isPutri || (asramaStatus === 'laju' || asramaStatus === 'kantin');
+  const isPutriAsrActive = isSnapMode ? false : (window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(activePeriod, getNormalizedSemesterConfig()) : false);
+  const isLaju = isSnapMode
+    ? Boolean(santri.isLaju)
+    : ((isPutri && !isPutriAsrActive) || (asramaStatus === 'laju' || asramaStatus === 'kantin'));
+  const isPutriExemptAsrama = isPutri && isLaju;
   const isKantin = (!isPutri && asramaStatus === 'kantin');
   const rekap = hitungRekapSantri(pin, isLaju, null, activePeriod);
 
@@ -62,7 +66,7 @@ function bukaModalDetail(pin, periodOverride = null) {
   const fpTime = mToday.sore_time || mToday.pel1_time || mToday.pel2_time || mToday.pel3_time || aToday.subuh_time || aToday.malam_time || '';
 
   let domisiliText = 'Santri Mukim';
-  if (isPutri) domisiliText = 'Santri Putri (MDNU)';
+  if (isPutri) domisiliText = isPutriExemptAsrama ? 'Santri Putri (MDNU)' : 'Santri Putri (Mukim)';
   else if (isKantin) domisiliText = 'Santri Kantin (Laju Khusus)';
   else if (isLaju) domisiliText = 'Santri Laju';
   else if (asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) domisiliText = 'Santri Cuti';
@@ -75,7 +79,7 @@ function bukaModalDetail(pin, periodOverride = null) {
   const boxVonis = document.getElementById('modalVonisNaikKelas');
   if (rekap.isNaikKelasAman) {
     boxVonis.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1';
-    const amanDesc = isPutri
+    const amanDesc = isPutriExemptAsrama
       ? `Kehadiran MDNU (${rekap.mdnu.alphaPercent}%) aman di bawah batas toleransi 15%. Rapor siap diproses.`
       : `Kehadiran MDNU (${rekap.mdnu.alphaPercent}%) dan Asrama (${rekap.asrama.alphaPercent}%) keduanya aman di bawah batas toleransi 15%. Rapor siap diproses.`;
     boxVonis.innerHTML = `
@@ -93,7 +97,7 @@ function bukaModalDetail(pin, periodOverride = null) {
         ? `MDNU alpa ${rekap.mdnu.alphaPercent}%`
         : `MDNU alpa ${rekap.mdnu.alphaPercent}% (butuh +${rekap.mdnu.neededSessions} jam)`);
     }
-    if (!isPutri && !rekap.asrama.isSafe) {
+    if (!isPutriExemptAsrama && !rekap.asrama.isSafe) {
       alasan.push(isSnapMode
         ? `Asrama alpa ${rekap.asrama.alphaPercent}%`
         : `Asrama alpa ${rekap.asrama.alphaPercent}% (butuh +${rekap.asrama.neededSessions} sesi)`);
@@ -137,7 +141,7 @@ function bukaModalDetail(pin, periodOverride = null) {
 
   // 3. Data Rapor Asrama
   const asramaCard = document.getElementById('modalAsramaCard');
-  if (asramaCard) asramaCard.classList.toggle('hidden', isPutri);
+  if (asramaCard) asramaCard.classList.toggle('hidden', isPutriExemptAsrama);
   const fpLogBox = document.getElementById('modalFpLogBox');
   if (fpLogBox) fpLogBox.classList.toggle('hidden', isPutri);
   const asramaBadge = document.getElementById('modalAsramaBadge');
@@ -447,10 +451,12 @@ function renderModalTimeline() {
           { key: 'pel3', label: 'Pel 3', val: mdnCell.pel3, time: mdnCell.pel3_time, manual: Boolean(mdnCell.pel3_manual) }
         ];
 
-    const asramaList = isPutri ? [] : [
+    const isPutriAsrActiveT = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveOnDate(d) : (d >= '2026-12-01');
+    const showAsramaT = !isPutri || isPutriAsrActiveT;
+    const asramaList = showAsramaT ? [
       { key: 'subuh', label: 'Subuh', val: asrCell.subuh, time: asrCell.subuh_time, manual: Boolean(asrCell.subuh_manual) },
       { key: 'malam', label: 'Malam', val: asrCell.malam, time: asrCell.malam_time, manual: Boolean(asrCell.malam_manual) }
-    ];
+    ] : [];
 
     const allSessions = [...mdnuList, ...asramaList];
     const hasAnySession = allSessions.some(s => s.val && s.val !== '-' && s.val !== 'LIBUR' && s.val !== 'LAJU' && s.val !== 'BELUM' && s.val !== 'BELUM_MULAI');
@@ -586,7 +592,7 @@ function renderModalTimeline() {
           </div>
         </div>
 
-        ${!isPutri ? `<!-- Sesi Asrama -->
+        ${r.asramaList.length > 0 ? `<!-- Sesi Asrama -->
         <div class="bg-white/90 p-2 rounded-xl border border-slate-200 space-y-1">
           <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span class="flex items-center gap-1">🕌 <span>Asrama Pondok</span></span>

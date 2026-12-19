@@ -245,14 +245,14 @@ function toggleStatusFieldsVisibility(isOpening = false, changedField = '') {
   } else if (!isOpening && changedField === 'mdnu' && elMdn && elMdn.value === 'boyong' && elAsr) {
     elAsr.value = 'boyong';
   } else if (!isOpening && changedField === 'mdnu' && elMdn && elMdn.value !== 'boyong' && elAsr && elAsr.value === 'boyong') {
-    elAsr.value = isPutriPin ? 'laju' : 'mukim';
+    elAsr.value = 'mukim';
   }
 
   const stAsr = elAsr ? elAsr.value : 'mukim';
   const stMdn = elMdn ? elMdn.value : 'aktif';
   const rowLaju = document.getElementById('rowTglMulaiLaju');
   if (rowLaju) {
-    rowLaju.classList.toggle('hidden', isPutriPin || (stAsr !== 'laju' && stAsr !== 'kantin'));
+    rowLaju.classList.toggle('hidden', stAsr !== 'laju' && stAsr !== 'kantin');
   }
 
   const rowBoyong = document.getElementById('rowTglBoyong');
@@ -297,8 +297,6 @@ async function handleSimpanStatusSantri(e) {
   if (stAsr === 'boyong' || stMdn === 'boyong') {
     stAsr = 'boyong';
     stMdn = 'boyong';
-  } else if (isPutriPin) {
-    stAsr = 'laju';
   }
 
   const isCuti = (stAsr === 'cuti' || stMdn === 'cuti');
@@ -317,11 +315,11 @@ async function handleSimpanStatusSantri(e) {
     updates[`${root}/dataSantriInduk/${fbKey}/kamar`] = kamarBaru;
     updates[`${root}/dataSantriInduk/${fbKey}/status`] = stAsr;
     updates[`${root}/dataSantriInduk/${fbKey}/tglBoyong`] = (stAsr === 'boyong') ? tglBoyong : '';
-    updates[`${root}/dataSantriInduk/${fbKey}/tglMulaiLaju`] = ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin) ? (tglLaju || '') : '';
+    updates[`${root}/dataSantriInduk/${fbKey}/tglMulaiLaju`] = (stAsr === 'laju' || stAsr === 'kantin') ? (tglLaju || '') : '';
 
     updates[`${root}/statusSantriAsrama/${pin}`] = stAsr;
     updates[`${root}/statusSantriMDNU/${pin}`] = stMdn;
-    if ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin && tglLaju) {
+    if ((stAsr === 'laju' || stAsr === 'kantin') && tglLaju) {
       updates[`${root}/tglMulaiLajuSantri/${pin}`] = tglLaju;
     } else if (stAsr !== 'laju' && stAsr !== 'kantin') {
       updates[`${root}/tglMulaiLajuSantri/${pin}`] = null;
@@ -363,12 +361,12 @@ async function handleSimpanStatusSantri(e) {
         kamar: kamarBaru,
         status: stAsr,
         tglBoyong: (stAsr === 'boyong') ? tglBoyong : '',
-        tglMulaiLaju: ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin) ? (tglLaju || '') : ''
+        tglMulaiLaju: (stAsr === 'laju' || stAsr === 'kantin') ? (tglLaju || '') : ''
       };
     }
     statusSantriAsrama[pin] = stAsr;
     statusSantriMDNU[pin] = stMdn;
-    if ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin && tglLaju) tglMulaiLajuSantri[pin] = tglLaju;
+    if ((stAsr === 'laju' || stAsr === 'kantin') && tglLaju) tglMulaiLajuSantri[pin] = tglLaju;
     else delete tglMulaiLajuSantri[pin];
 
     if (tglMulaiMondok) tanggalMulaiSantri[pin] = tglMulaiMondok;
@@ -442,12 +440,8 @@ function onTambahSantriPinInput() {
     if (ext !== 'OTHER' && kelasEl) kelasEl.value = ext;
     const isPutriNew = window.PPNUSantriStore.isPutriClass(pin);
     if (stEl) {
-      if (isPutriNew) {
-        stEl.value = 'laju';
-        stEl.disabled = true;
-      } else {
-        stEl.disabled = false;
-      }
+      stEl.disabled = false;
+      if (isPutriNew && !stEl.value) stEl.value = 'mukim';
     }
     if (kamarEl && isPutriNew && !kamarEl.value) kamarEl.value = 'Putri';
   }
@@ -461,7 +455,7 @@ async function handleTambahSantriSubmit(e) {
   const isPutriNew = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(cleanPin));
   const rawKamar = (document.getElementById('addSantriKamar')?.value || '').trim();
   const cleanKamar = rawKamar || (isPutriNew ? 'Putri' : '-');
-  const statusAsrama = isPutriNew ? 'laju' : (document.getElementById('addSantriStatusAsrama')?.value || 'mukim');
+  const statusAsrama = document.getElementById('addSantriStatusAsrama')?.value || 'mukim';
   const tglMulai = (document.getElementById('addSantriTglMulai')?.value || '').trim();
 
   if (!cleanPin || !cleanNama) {

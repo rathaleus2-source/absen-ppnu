@@ -402,6 +402,7 @@ function initFirebaseSantri() {
       const rawVal = snap.val();
       if (rawVal && typeof rawVal === 'object') {
         semesterConfig = rawVal;
+        if (window.PPNUAsramaPutriRules) PPNUAsramaPutriRules.setStartDateFromSemesterConfig(semesterConfig);
         safeLocalCacheSet('ppnu_cached_semesterConfig', semesterConfig);
         const cfg = getNormalizedSemesterConfig();
         const validPeriod = currentPeriodKartu === 'all' || (currentPeriodKartu.startsWith('sem:') && cfg.semesters.some(s => `sem:${s.id}` === currentPeriodKartu));

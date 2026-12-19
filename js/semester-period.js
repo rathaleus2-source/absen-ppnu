@@ -383,7 +383,9 @@ const PPNUSemesterPeriod = {
 
       const isPutri = /^(2UB|2WB|1WB)/.test(pin);
       const isKantin = (!isPutri && statusAsrama === 'kantin');
-      const isLaju = isPutri || (statusAsrama === 'laju' || isKantin);
+      const putriRules = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || null;
+      const isPutriAsramaInSem = putriRules ? putriRules.isActiveForPeriod(semPeriodVal, singleSemConfig) : (sem.id !== 'sem1_2026');
+      const isLaju = (isPutri && !isPutriAsramaInSem) || (statusAsrama === 'laju' || isKantin);
       const hasMidSemesterLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
 
       // 1. MDNU

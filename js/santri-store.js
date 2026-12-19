@@ -149,9 +149,14 @@ const PPNUSantriStore = {
           }
         }
 
-        // Pada sesi Asrama: Santri Putri, Laju & Kantin OTOMATIS BEBAS (kecuali sebelum tanggal mulai laju)
+        // Pada sesi Asrama: Putri bebas sebelum tanggal mulai S2; Laju & Kantin bebas sesuai tanggal mulai laju
         if (category === 'asrama') {
-          if (this.isPutriClass(pin)) return false;
+          if (this.isPutriClass(pin)) {
+            const putriRules = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || null;
+            if (evalDate && !(putriRules ? putriRules.isActiveOnDate(evalDate) : evalDate >= '2026-12-01')) {
+              return false;
+            }
+          }
           if (asramaStatus === 'laju' || asramaStatus === 'kantin') {
             const tglLaju = tglMulaiLajuMap[pin];
             if (!tglLaju || !evalDate || evalDate >= tglLaju) {

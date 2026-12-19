@@ -47,10 +47,12 @@ const PPNURulesCellEval = {
    */
   hasSessionDataOnDate(matrix, manualCellOverrides, dateISO, category, sessionKey, opts = {}) {
     const excludePutri = Boolean(opts && opts.excludePutri);
+    const onlyPutri = Boolean(opts && opts.onlyPutri);
     const isPutriPin = (p) => /^(2UB|2WB|1WB)/.test(String(p || '').toUpperCase().trim());
     if (matrix) {
       for (const pin in matrix) {
         if (excludePutri && isPutriPin(pin)) continue;
+        if (onlyPutri && !isPutriPin(pin)) continue;
         const day = matrix[pin] && matrix[pin][dateISO];
         if (!day) continue;
         const val = day[sessionKey];
@@ -63,7 +65,9 @@ const PPNURulesCellEval = {
     if (manualCellOverrides) {
       const needle = `__${dateISO}__${sessionKey}__${category}`;
       for (const k in manualCellOverrides) {
-        if (excludePutri && isPutriPin(String(k).split('__')[0])) continue;
+        const kPin = String(k).split('__')[0];
+        if (excludePutri && isPutriPin(kPin)) continue;
+        if (onlyPutri && !isPutriPin(kPin)) continue;
         if (k.endsWith(needle)) return true;
       }
     }
@@ -161,7 +165,9 @@ const PPNURulesCellEval = {
     dispensasiSantri = {},
   }) {
     const cleanPin = String(pin || '').toUpperCase().trim();
-    if (cleanPin.startsWith('2UB') || cleanPin.startsWith('2WB') || cleanPin.startsWith('1WB')) {
+    const isPutri = cleanPin.startsWith('2UB') || cleanPin.startsWith('2WB') || cleanPin.startsWith('1WB');
+    const putriRules = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
+    if (isPutri && dateISO && !(putriRules ? putriRules.isActiveOnDate(dateISO) : dateISO >= '2026-12-01')) {
       return {
         subuh: 'LAJU',
         malam: 'LAJU',
@@ -234,7 +240,7 @@ const PPNURulesCellEval = {
       subuh = 'I';
     } else if (this.respectsStoredLibur(dateISO) && raw.subuh && raw.subuh !== '-') {
       subuh = raw.subuh;
-    } else if (dayOfWeek === 0 || dayOfWeek === 5) {
+    } else if (isPutri ? (putriRules ? !putriRules.isSessionScheduled('subuh', dayOfWeek) : (dayOfWeek === 0 || dayOfWeek === 5)) : (dayOfWeek === 0 || dayOfWeek === 5)) {
       subuh = 'LIBUR'; // Rutin libur Subuh Jumat (5) & Minggu (0)
     } else if (dispObj && !this.respectsStoredLibur(dateISO)) {
       subuh = 'K';
@@ -242,7 +248,7 @@ const PPNURulesCellEval = {
       subuh = raw.subuh;
     } else if (this.isSesiBelumLewatBatas(dateISO, 'subuh', 'asrama')) {
       subuh = '-';
-    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'subuh')) {
+    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'subuh', isPutri ? { onlyPutri: true } : { excludePutri: true })) {
       subuh = '-';
     } else {
       subuh = 'A';
@@ -252,8 +258,8 @@ const PPNURulesCellEval = {
     let malam = '-';
     let malamTime = raw.malam_time || '';
 
-    // Resolusi cerdas khusus Jumat malam (Malam Sabtu):
-    if (dayOfWeek === 5 && mdnuMatrix && mdnuMatrix[cleanPin]) {
+    // Resolusi cerdas khusus Jumat malam (Malam Sabtu) - khusus Putra (scan fingerprint)
+    if (!isPutri && dayOfWeek === 5 && mdnuMatrix && mdnuMatrix[cleanPin]) {
       const mdnRaw = (mdnuMatrix[cleanPin] && mdnuMatrix[cleanPin][dateISO]) || {};
       const resolved = this.resolveMalamSabtuScans(raw, mdnRaw);
       const targetSlot = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[dateISO]) || 'pel1';
@@ -265,7 +271,9 @@ const PPNURulesCellEval = {
       }
     }
 
-    const isJadwalMalam = (dayOfWeek === 4 || dayOfWeek === 5 || (dayOfWeek === 0 && is1UA));
+    const isJadwalMalam = isPutri
+      ? (putriRules ? putriRules.isSessionScheduled('malam', dayOfWeek) : (dayOfWeek === 4 || dayOfWeek === 5))
+      : (dayOfWeek === 4 || dayOfWeek === 5 || (dayOfWeek === 0 && is1UA));
 
     if (isSpecialLiburMalam) {
       malam = 'LIBUR';
@@ -291,7 +299,7 @@ const PPNURulesCellEval = {
       malam = raw.malam;
     } else if (this.isSesiBelumLewatBatas(dateISO, 'malam', 'asrama')) {
       malam = '-';
-    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'malam')) {
+    } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', 'malam', isPutri ? { onlyPutri: true } : { excludePutri: true })) {
       malam = '-';
     } else {
       malam = 'A';
@@ -305,6 +313,7 @@ const PPNURulesCellEval = {
       subuh_manual: this.isManualCell(ovrSubuh, dateISO, raw.subuh, subuhTime),
       malam_manual: this.isManualCell(ovrMalam, dateISO, raw.malam, malamTime),
       isLaju: isLajuOnDate,
+      isPutri,
       isCuti: isCutiAsrama,
       dispensasi: dispObj
     };

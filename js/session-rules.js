@@ -168,7 +168,13 @@ const PPNURules = {
   isSessionScheduled(category, sessionKey, dayIndex, classId = '', settingMalamSabtu = 'pel1') {
     const cleanClass = String(classId || '').toUpperCase().trim();
     if (this.isPutriClass(cleanClass)) {
-      if (category === 'asrama') return false;
+      if (category === 'asrama') {
+        const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
+        if (pr && typeof pr.isSessionScheduled === 'function') return pr.isSessionScheduled(sessionKey, dayIndex);
+        if (sessionKey === 'subuh') return dayIndex !== 0 && dayIndex !== 5;
+        if (sessionKey === 'malam') return dayIndex === 4 || dayIndex === 5;
+        return false;
+      }
       if (category === 'mdnu') {
         if (sessionKey === 'sore' || sessionKey === 'pel3') return false;
         if (dayIndex === 4) return false;

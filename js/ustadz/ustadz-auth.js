@@ -82,7 +82,7 @@ function checkAsatidzAuth() {
         setAuthUI(false);
         return;
       }
-      currentUstadzProfile = { uid: user.uid, nama: info.nama || info.username, username: info.username || '' };
+      currentUstadzProfile = { uid: user.uid, nama: info.nama || info.username, username: info.username || '', scope: info.scope || '' };
       isPiketModeUnlocked = false;
       updateUstadzIdentityUI();
       if (!masterDataLoaded) {
@@ -95,6 +95,19 @@ function checkAsatidzAuth() {
       setAuthUI(false);
     }
   });
+}
+
+function applyUstadzScopeUI() {
+  const isPutriScope = Boolean(window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.isAsramaPutriAccount(currentUstadzProfile));
+  const btnAsatidz = document.getElementById('tabBtnAsatidz');
+  const btnRekap = document.getElementById('tabBtnRekap');
+  if (btnAsatidz) btnAsatidz.classList.toggle('hidden', isPutriScope);
+  if (btnRekap) btnRekap.classList.toggle('hidden', isPutriScope);
+  if (isPutriScope) {
+    activePortalTab = 'santri';
+    const titleEl = document.getElementById('topbarPageTitleUstadz');
+    if (titleEl) titleEl.textContent = 'Absen Asrama Putri';
+  }
 }
 
 function setAuthUI(isAuth) {
@@ -110,6 +123,7 @@ function setAuthUI(isAuth) {
   if (isUstadzLoggedIn) {
     if (modal) modal.classList.add('hidden');
     if (main) main.classList.remove('hidden');
+    applyUstadzScopeUI();
     syncPiketModeUI();
     switchPortalTab(activePortalTab);
   } else {

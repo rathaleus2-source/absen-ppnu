@@ -356,7 +356,7 @@ async function executeAiActionProposal(msgIdx) {
       const santriObj = (typeof rawSantriList !== 'undefined' ? rawSantriList : []).find((s) => String(s.pin || '').toUpperCase().trim() === pin) || {};
       const stAsr = typeof statusSantriAsrama !== 'undefined' ? statusSantriAsrama[pin] : '';
       const isPutri = /^(2UB|2WB|1WB)/.test(pin);
-      const isExemptAsrama = isPutri || stAsr === 'laju' || stAsr === 'kantin';
+      const isExemptAsrama = stAsr === 'laju' || stAsr === 'kantin';
       const built = PPNUStorageAdapter.buildIzinSessionKeys({
         pin,
         startDateISO: p.tglMulai,
@@ -481,8 +481,7 @@ async function executeAiActionProposal(msgIdx) {
       const pin = String(p.pin || '').toUpperCase().trim();
       const st = String(p.status || '').toLowerCase().trim();
       if (!pin) throw new Error('PIN santri tidak valid.');
-      const isPutri = /^(2UB|2WB|1WB)/.test(pin);
-      const stAsr = (isPutri && st === 'mukim') ? 'laju' : st;
+      const stAsr = st;
       const stMdn = st === 'cuti' ? 'cuti' : (st === 'boyong' ? 'boyong' : 'aktif');
       updates[`${root}/statusSantriAsrama/${pin}`] = stAsr;
       updates[`${root}/statusSantriMDNU/${pin}`] = stMdn;

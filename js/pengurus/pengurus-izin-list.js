@@ -161,7 +161,8 @@ function formatIzinSessionScope(item) {
     return `Mulai ${sLbl} s.d. ${eLbl}`;
   }
   if (typeof isPutriSantriPin === 'function' && isPutriSantriPin(item.pin)) {
-    return 'MDNU Putri (Jam 1–2)';
+    const hasAsrKey = Array.isArray(item.keys) && item.keys.some(k => String(k).endsWith('__asrama'));
+    return hasAsrKey ? 'Asrama & MDNU Putri' : 'MDNU Putri (Jam 1–2)';
   }
   const isExempt = isSantriExemptAsrama(item.pin);
   return isExempt ? 'Seharian (Khusus MDNU)' : 'Seharian Penuh';

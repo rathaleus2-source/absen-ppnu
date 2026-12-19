@@ -281,7 +281,7 @@ function computeKontrolDataset(periode, jalur) {
         const isPutri = Boolean((window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(cleanPin)) || /^(2UB|2WB|1WB)/.test(cleanPin));
         const asr = st.asrama || {};
         const mdn = st.mdnu || {};
-        const isExemptAsrama = Boolean(isPutri || (st.isLaju && !st.hasMidSemesterLaju));
+        const isExemptAsrama = Boolean(st.isLaju && !st.hasMidSemesterLaju);
         pushKontrolEntry({
           pin: cleanPin,
           nama: st.nama,
@@ -336,7 +336,8 @@ function computeKontrolDataset(periode, jalur) {
     if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
 
     const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(pin));
-    const isLaju = isPutri || (asrSt === 'laju' || asrSt === 'kantin' || mdnSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
+    const isPutriAsrActive = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(periode, cfg) : true;
+    const isLaju = (isPutri && !isPutriAsrActive) || (asrSt === 'laju' || asrSt === 'kantin' || mdnSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
     const hasMidLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
     const skipLiveAsrama = isLaju && !hasMidLaju;
 
@@ -577,7 +578,7 @@ function renderKontrolList() {
     const asrBoxCls = item.isExemptAsrama
       ? 'bg-slate-50 border-slate-200 text-slate-500'
       : (item.asrama.isOverLimit ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50/70 border-emerald-200 text-emerald-900');
-    const asrText = item.isPutri
+    const asrText = (item.isPutri && item.isExemptAsrama)
       ? '<div class="text-xs font-bold text-amber-900">MDNU Putri</div><div class="text-[10px] text-slate-400">Tidak wajib asrama</div>'
       : (item.isExemptAsrama
           ? '<div class="text-xs font-bold text-slate-500">Laju / Bebas</div><div class="text-[10px] text-slate-400">Tidak wajib asrama</div>'
@@ -755,7 +756,7 @@ function copyKontrolWaReport() {
     if (!arr || arr.length === 0) return;
     lines.push(`*${title} (${arr.length} Santri)*`);
     arr.forEach((item, idx) => {
-      const asrStr = item.isPutri ? 'Putri' : (item.isExemptAsrama ? 'Laju' : `${item.asrama.percentLabel} (${item.asrama.alpha}/${item.asrama.jp})`);
+      const asrStr = (item.isPutri && item.isExemptAsrama) ? 'Putri' : (item.isExemptAsrama ? 'Laju' : `${item.asrama.percentLabel} (${item.asrama.alpha}/${item.asrama.jp})`);
       const mdnStr = `${item.mdnu.percentLabel} (${item.mdnu.alpha}/${item.mdnu.jp})`;
       const fu = item.tlStatus !== 'belum' ? ` | ${getFollowUpStatusMeta(item.tlStatus).label}` : '';
       lines.push(`${idx + 1}. ${item.nama} (${item.kelas}/${item.kamar}) — Asr: ${asrStr} | MDNU: ${mdnStr}${fu}`);

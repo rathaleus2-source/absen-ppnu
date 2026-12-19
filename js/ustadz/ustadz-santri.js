@@ -4,7 +4,7 @@
 const ALL_PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
 const ALL_PUTRI_CLASSES = ['2UB', '2WB', '1WB'];
 const ALL_MDNU_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA', '2UB', '2WB', '1WB'];
-const ALL_SANTRI_SESSIONS = ['subuh', 'sore', 'pel1', 'pel2', 'pel3'];
+const ALL_SANTRI_SESSIONS = ['subuh', 'sore', 'pel1', 'pel2', 'pel3', 'malam'];
 const ASATIDZ_TO_SANTRI_SESSION = {
   pagi: 'subuh',
   sore: 'sore',
@@ -18,10 +18,15 @@ function normalizeTeacherKey(name) {
 }
 
 function getUstadzAllowedSantriAccess(dateISO) {
+  const targetDate = dateISO || (typeof currentDateISO !== 'undefined' ? currentDateISO : '') || PPNURules.getWIBTime().dateISO;
+  const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || null;
   if (typeof isPiketModeUnlocked !== 'undefined' && isPiketModeUnlocked) {
+    const putriAsrActive = pr ? pr.isActiveOnDate(targetDate) : (targetDate >= '2026-12-01');
     const classesBySession = {};
     ALL_SANTRI_SESSIONS.forEach(s => {
-      classesBySession[s] = (s === 'pel1' || s === 'pel2') ? ALL_MDNU_CLASSES.slice() : ALL_PUTRA_CLASSES.slice();
+      if (s === 'pel1' || s === 'pel2') classesBySession[s] = ALL_MDNU_CLASSES.slice();
+      else if (s === 'subuh' || s === 'malam') classesBySession[s] = putriAsrActive ? ALL_MDNU_CLASSES.slice() : ALL_PUTRA_CLASSES.slice();
+      else classesBySession[s] = ALL_PUTRA_CLASSES.slice();
     });
     return {
       restricted: false,
@@ -29,6 +34,23 @@ function getUstadzAllowedSantriAccess(dateISO) {
       classesBySession,
       slotMetaByKey: {},
       totalSlots: Object.values(classesBySession).reduce((acc, arr) => acc + arr.length, 0),
+    };
+  }
+
+  if (pr && pr.isAsramaPutriAccount(typeof currentUstadzProfile !== 'undefined' ? currentUstadzProfile : null)) {
+    const slotMetaByKey = {};
+    ['subuh', 'malam'].forEach(s => {
+      ALL_PUTRI_CLASSES.forEach(c => {
+        slotMetaByKey[`${s}__${c}`] = { mapel: 'Asrama Putri', kelasLabel: `Kelas ${c}`, isBadal: false, badalFor: '' };
+      });
+    });
+    return {
+      restricted: true,
+      isAsramaPutriScope: true,
+      allowedSessions: ['subuh', 'malam'],
+      classesBySession: { subuh: ALL_PUTRI_CLASSES.slice(), malam: ALL_PUTRI_CLASSES.slice() },
+      slotMetaByKey,
+      totalSlots: ALL_PUTRI_CLASSES.length * 2,
     };
   }
 
@@ -46,7 +68,6 @@ function getUstadzAllowedSantriAccess(dateISO) {
   const mergedSchedule = (typeof getEffectiveSchedule === 'function')
     ? getEffectiveSchedule()
     : PPNUAsatidzSchedule.getMergedSchedule(typeof cloudAsatidzSchedule !== 'undefined' ? cloudAsatidzSchedule : {});
-  const targetDate = dateISO || (typeof currentDateISO !== 'undefined' ? currentDateISO : '') || PPNURules.getWIBTime().dateISO;
   const daySlots = PPNUAsatidzSchedule.getScheduleForDate(targetDate, mergedSchedule);
 
   const classesSetBySession = {};
@@ -216,7 +237,7 @@ function renderSessionPills(force = false) {
       return;
     }
   } else {
-    container.className = 'grid grid-cols-5 gap-1 md:w-[440px]';
+    container.className = 'grid grid-cols-3 sm:grid-cols-6 gap-1 md:w-[500px]';
   }
 
   container.innerHTML = keys.map(k => {
@@ -302,9 +323,7 @@ function renderClassPills() {
   if (!container) return;
   const access = getUstadzAllowedSantriAccess(currentDateISO);
   const cat = getActiveSantriCategory();
-  const classes = access.restricted
-    ? (access.classesBySession[currentSessionKey] || [])
-    : ((currentSessionKey === 'pel1' || currentSessionKey === 'pel2') ? ALL_MDNU_CLASSES : ALL_PUTRA_CLASSES);
+  const classes = (access.classesBySession && access.classesBySession[currentSessionKey]) || [];
 
   if (classes.length === 0) {
     container.innerHTML = `<span class="text-[11px] font-semibold text-slate-400 px-2 py-1">Tidak ada kelas pada jadwal ini</span>`;
@@ -393,9 +412,7 @@ function updateSaveButtonUI() {
 
 function gantiKelas(newClass) {
   const access = getUstadzAllowedSantriAccess(currentDateISO);
-  const allowedCls = access.restricted
-    ? (access.classesBySession[currentSessionKey] || [])
-    : ((currentSessionKey === 'pel1' || currentSessionKey === 'pel2') ? ALL_MDNU_CLASSES : ALL_PUTRA_CLASSES);
+  const allowedCls = (access.classesBySession && access.classesBySession[currentSessionKey]) || [];
   if (access.restricted && !allowedCls.includes(newClass)) {
     tampilkanToast('🔒 Kelas tersebut di luar jadwal mengajar Anda.');
     return;
@@ -682,7 +699,8 @@ async function simpanPresensiKelas() {
     if (window.PPNUUstadzGuards) PPNUUstadzGuards.recordLocalClassSubmission(subKey, subVal);
 
     let autoMarkedCount = 0;
-    if (window.PPNUUstadzGuards && !isPiketModeUnlocked) {
+    const isPutriScope = Boolean(window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.isAsramaPutriAccount(currentUstadzProfile));
+    if (window.PPNUUstadzGuards && !isPiketModeUnlocked && !isPutriScope) {
       try {
         const autoRes = PPNUUstadzGuards.buildAutoHadirAsatidzUpdates({
           root: PPNUConfig.ROOT_PATH,

@@ -34,6 +34,7 @@
 
   <!-- Modul Internal v2.0 -->
   <script src="js/config.js?v=2.6.6"></script>
+  <script src="js/asrama-putri-rules.js?v=2.7.0"></script>
   <script src="js/shared-utils.js?v=2.5.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.6.7"></script>
@@ -457,11 +458,16 @@
             <div class="relative">
               <select id="selectKelasAsrama" name="selectKelasAsrama" onchange="renderAsramaSpreadsheet()" title="Pilih Jenjang Kelas Asrama" aria-label="Pilih Jenjang Kelas Asrama" class="appearance-none w-full sm:w-auto min-h-[42px] text-xs font-bold bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-slate-800 cursor-pointer">
                 <option value="all" selected>Semua Kelas</option>
+                <option value="putra">Semua Putra</option>
+                <option value="putri">Semua Putri</option>
                 <option value="1UA">Kelas 1UA</option>
                 <option value="2UA">Kelas 2UA</option>
                 <option value="1WA">Kelas 1WA</option>
                 <option value="2WA">Kelas 2WA</option>
                 <option value="2AA">Kelas 2AA</option>
+                <option value="2UB">Kelas 2UB (Putri)</option>
+                <option value="2WB">Kelas 2WB (Putri)</option>
+                <option value="1WB">Kelas 1WB (Putri)</option>
               </select>
               <svg class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </div>

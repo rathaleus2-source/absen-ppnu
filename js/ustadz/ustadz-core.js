@@ -48,10 +48,11 @@ const SESSION_META = {
   pel1:  { short: 'Pel 1', label: 'Pelajaran 1 (18:30 - 19:40 WIB)', category: 'mdnu' },
   pel2:  { short: 'Pel 2', label: 'Pelajaran 2 (19:40 - 21:00 WIB)', category: 'mdnu' },
   pel3:  { short: 'Pel 3', label: 'Pelajaran 3 (21:00 - 22:30 WIB)', category: 'mdnu' },
+  malam: { short: 'Malam', label: 'Asrama Malam (18:30 - 23:00 WIB)', category: 'asrama' },
 };
 
 function getActiveSantriCategory() {
-  return currentSessionKey === 'subuh' ? 'asrama' : 'mdnu';
+  return (currentSessionKey === 'subuh' || currentSessionKey === 'malam') ? 'asrama' : 'mdnu';
 }
 
 // Inisialisasi Firebase & Data
@@ -264,16 +265,16 @@ function ubahTanggalUstadz() {
 function evaluateActiveSession(wib) {
   const schedAccess = (typeof getUstadzAllowedSantriAccess === 'function')
     ? getUstadzAllowedSantriAccess(currentDateISO)
-    : { restricted: false, allowedSessions: ['subuh', 'sore', 'pel1', 'pel2', 'pel3'] };
+    : { restricted: false, allowedSessions: ['subuh', 'sore', 'pel1', 'pel2', 'pel3', 'malam'] };
 
   let liveKey = window.PPNUUstadzGuards
-    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: currentClass })
+    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: currentClass, allowedSessions: schedAccess.allowedSessions })
     : '';
 
   if (!liveKey && window.PPNUUstadzGuards && schedAccess.restricted && schedAccess.classesBySession) {
     for (const sKey of (schedAccess.allowedSessions || [])) {
       const clsList = schedAccess.classesBySession[sKey] || [];
-      if (clsList.some(cls => PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: cls }) === sKey)) {
+      if (clsList.some(cls => PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: cls, allowedSessions: schedAccess.allowedSessions }) === sKey)) {
         liveKey = sKey;
         break;
       }
@@ -468,6 +469,16 @@ function loadAllMasterData() {
   });
 
   // Sandi dikelola penuh via Firebase Auth
+
+  // Sinkronisasi tanggal mulai Semester 2 untuk Asrama Putri
+  db.ref(`${root}/semesterConfig`).on('value', snap => {
+    const cfg = snap.val();
+    if (cfg && window.PPNUAsramaPutriRules) {
+      PPNUAsramaPutriRules.setStartDateFromSemesterConfig(cfg);
+      if (typeof evaluateActiveSession === 'function') evaluateActiveSession(PPNURules.getWIBTime());
+      if (typeof renderClassPills === 'function') renderClassPills();
+    }
+  });
 
   // Listener khusus modul Absen & Jadwal Asatidz
   db.ref(`${root}/asatidzSchedule`).on('value', snap => {

@@ -201,8 +201,11 @@ function renderAsramaSpreadsheet() {
     : null;
   const periodStartISO = periodRange?.minStartISO || '';
 
-  // Filter santri: Putri & Boyong disembunyikan; Laju/Kantin tetap tampil jika mulai laju di tengah periode
-  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
+  // Filter santri: Boyong disembunyikan; Putri tampil saat periode Asrama Putri aktif (S2+)
+  const isPutriAsrActive = window.PPNUAsramaPutriRules
+    ? PPNUAsramaPutriRules.isActiveForPeriod(monthVal, getNormalizedSemesterConfig())
+    : false;
+  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && (isPutriAsrActive || !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin))));
   list = list.filter(s => {
     if (isSantriBoyong(s)) return false;
     const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
@@ -214,7 +217,11 @@ function renderAsramaSpreadsheet() {
   });
 
   // Filter per kelas
-  if (filterKelas !== 'all') {
+  if (filterKelas === 'putra') {
+    list = list.filter(s => !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
+  } else if (filterKelas === 'putri') {
+    list = list.filter(s => Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
+  } else if (filterKelas !== 'all') {
     list = list.filter(s => matchSantriClass(s, filterKelas));
   }
   list.sort(compareSantri);
@@ -241,8 +248,12 @@ function renderAsramaSpreadsheet() {
   // Update Banner Asrama
   const bTitle = document.getElementById('bannerAsramaTitle');
   const bSub = document.getElementById('bannerAsramaSub');
-  const labelKelasAsr = (filterKelas && filterKelas !== 'all') ? ` (${filterKelas})` : '';
-  if (bTitle) bTitle.textContent = `REKAPITULASI ASRAMA PUTRA${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
+  const isFilterPutri = filterKelas === 'putri' || Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(filterKelas));
+  const bannerGroupAsr = isFilterPutri
+    ? 'ASRAMA PUTRI'
+    : ((!isPutriAsrActive || filterKelas === 'putra' || filterKelas !== 'all') ? 'ASRAMA PUTRA' : 'ASRAMA (PUTRA & PUTRI)');
+  const labelKelasAsr = (filterKelas && !['all', 'putra', 'putri'].includes(filterKelas)) ? ` (${filterKelas})` : '';
+  if (bTitle) bTitle.textContent = `REKAPITULASI ${bannerGroupAsr}${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
   if (bSub) {
     bSub.textContent = dateList.length > 0
       ? `${dateList.length} Tanggal Aktif (${dateList[0].dateISO} s.d ${dateList[dateList.length - 1].dateISO})`

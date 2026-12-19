@@ -453,7 +453,8 @@ function exportToExcel(category) {
 
   let santriList = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
   if (category === 'asrama') {
-    santriList = santriList.filter(s => !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
+    const isPutriAsrActive = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(monthVal, cfg) : false;
+    santriList = santriList.filter(s => isPutriAsrActive || !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
     const filterStatus = document.getElementById('selectStatusAsrama')?.value || 'mukim';
     if (filterStatus === 'mukim') {
       santriList = santriList.filter(s => {
@@ -469,7 +470,11 @@ function exportToExcel(category) {
       santriList = santriList.filter(s => !isBoyong(s));
     }
     const filterKelas = document.getElementById('selectKelasAsrama')?.value || 'all';
-    if (filterKelas !== 'all') {
+    if (filterKelas === 'putra') {
+      santriList = santriList.filter(s => !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
+    } else if (filterKelas === 'putri') {
+      santriList = santriList.filter(s => Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
+    } else if (filterKelas !== 'all') {
       santriList = santriList.filter(s => matchSantriClass(s, filterKelas));
     }
   } else {

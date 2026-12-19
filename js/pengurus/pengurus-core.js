@@ -348,6 +348,7 @@ function startPengurusDataListeners() {
       const val = snap.val();
       if (val && typeof val === 'object') {
         semesterConfig = val;
+        if (window.PPNUAsramaPutriRules) PPNUAsramaPutriRules.setStartDateFromSemesterConfig(semesterConfig);
         try { localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(semesterConfig)); } catch (e) {}
         populateKontrolPeriodeOptions();
         schedulePengurusRender();
