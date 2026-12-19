@@ -32,8 +32,11 @@ function updateAsatidzPendingBadge() {
   const slots = PPNUAsatidzSchedule.getScheduleForDate(todayISO, getEffectiveSchedule());
   const dayMatrix = (asatidzMatrixData && asatidzMatrixData[todayISO]) || {};
   let pending = 0;
+  const skipSet = PPNUAsatidzSchedule.SKIP_MASTER_TEACHERS;
   slots.forEach(sl => {
+    if (window.PPNUUstadzGuards && PPNUUstadzGuards.isAsatidzSlotHoliday(sl, todayISO)) return;
     PPNUAsatidzSchedule.expandSlotEntries(sl).forEach(entry => {
+      if (skipSet && skipSet.has(entry.teacherName)) return;
       const rec = dayMatrix[entry.entryKey];
       if (!rec || !rec.status) pending++;
     });
@@ -77,6 +80,9 @@ function setAsatidzSesiFilter(sesi) {
 }
 
 function hasSantriClassSaved(slot, dateISO) {
+  if (window.PPNUUstadzGuards) {
+    return PPNUUstadzGuards.hasAsatidzSlotSantriSaved({ slot, dateISO, manualCellOverrides });
+  }
   if (!window.PPNUAsatidzSchedule) return false;
   const mapped = PPNUAsatidzSchedule.mapAsatidzSessionToSantriCheck(slot.sesi, slot.kelasCode);
   if (!mapped) return false;
@@ -151,18 +157,25 @@ function renderAsatidzList() {
   let html = '';
   filteredSlots.forEach(({ slot, entries }) => {
     const sessMeta = PPNUAsatidzSchedule.ASATIDZ_SESSIONS[slot.sesi] || { short: slot.sesi };
-    const slotLock = PPNUAsatidzSchedule.evaluateSessionTimeLock({
-      sessionKey: slot.sesi,
-      targetDateISO: dateISO,
-      wibTime: wibNow,
-      isPiketMode: isPiketModeUnlocked,
-    });
+    const slotLock = window.PPNUUstadzGuards
+      ? PPNUUstadzGuards.evaluateAsatidzEntryGuard({
+          sesi: slot.sesi,
+          targetDateISO: dateISO,
+          isPiketMode: isPiketModeUnlocked,
+        })
+      : PPNUAsatidzSchedule.evaluateSessionTimeLock({
+          sessionKey: slot.sesi,
+          targetDateISO: dateISO,
+          wibTime: wibNow,
+          isPiketMode: isPiketModeUnlocked,
+        });
     const isLockedSlot = !slotLock.allowed;
+    const holidayPill = (slotLock.holidayInfo && slotLock.holidayInfo.isOff)
+      ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">${escapeHtml(slotLock.holidayInfo.badgeText)}</span>`
+      : '';
     const lockPill = isLockedSlot
       ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(slotLock.badgeText)}</span>`
-      : (!isPiketModeUnlocked
-          ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Jam Aktif</span>`
-          : '');
+      : '';
     const isPutri = slot.kelompok === 'Putri';
     const kelBadge = isPutri
       ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">Putri</span>`
@@ -219,6 +232,7 @@ function renderAsatidzList() {
             ${tipePill}
           </div>
           <div class="flex items-center gap-1 flex-wrap">
+            ${holidayPill}
             ${lockPill}
             ${santriSavedBadge}
           </div>
@@ -240,6 +254,13 @@ function renderAsatidzList() {
 function getAsatidzEntryLock(entryKey, dateISO) {
   const entry = window._asatidzEntryMap && window._asatidzEntryMap[entryKey];
   const sesi = (entry && entry.slot && entry.slot.sesi) || 'jam1';
+  if (window.PPNUUstadzGuards) {
+    return PPNUUstadzGuards.evaluateAsatidzEntryGuard({
+      sesi,
+      targetDateISO: dateISO,
+      isPiketMode: isPiketModeUnlocked,
+    });
+  }
   if (!window.PPNUAsatidzSchedule) return { allowed: true, reason: '', message: '' };
   return PPNUAsatidzSchedule.evaluateSessionTimeLock({
     sessionKey: sesi,
@@ -257,8 +278,8 @@ function saveAsatidzEntryToFirebase(entryKey, status, extra = {}) {
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
   const lock = getAsatidzEntryLock(entryKey, dateISO);
   if (!lock.allowed) {
-    tampilkanToast(lock.message || '🔒 Di luar jam sesi.');
-    if (lock.reason === 'wrong_date') openModalPiketAuth();
+    tampilkanToast(lock.message || '🔒 Khusus Mode Piket.');
+    if (lock.reason === 'piket_only' || lock.reason === 'wrong_date') openModalPiketAuth();
     return;
   }
 
@@ -281,7 +302,9 @@ function saveAsatidzEntryToFirebase(entryKey, status, extra = {}) {
       badalName: extra.badalName || '',
       catatan: extra.catatan || '',
       waktu: wib.timeStr,
-      dicatatOleh: isPiketModeUnlocked ? 'Piket Pengelola' : 'Ustadz',
+      dicatatOleh: window.PPNUUstadzGuards
+        ? PPNUUstadzGuards.getAsatidzActorLabel(currentUstadzProfile, isPiketModeUnlocked)
+        : (isPiketModeUnlocked ? 'Piket Pengelola' : 'Ustadz'),
       updatedAt: new Date().toISOString(),
     };
     updates[`${root}/asatidzMatrix/${dateISO}/${entryKey}`] = payload;
@@ -317,7 +340,8 @@ function openModalBadalAsatidz(entryKey, targetStatus = 'BI') {
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
   const lock = getAsatidzEntryLock(entryKey, dateISO);
   if (!lock.allowed) {
-    tampilkanToast(lock.message || '🔒 Di luar jam sesi.');
+    tampilkanToast(lock.message || '🔒 Khusus Mode Piket.');
+    if (lock.reason === 'piket_only') openModalPiketAuth();
     return;
   }
   const existing = (asatidzMatrixData[dateISO] && asatidzMatrixData[dateISO][entryKey]) || {};
@@ -631,7 +655,7 @@ function copyRekapAsatidzWa() {
   const monthFilter = document.getElementById('selectRekapAsatidzMonth')?.value || 'all';
   const lines = [`*REKAP MENGAJAR ASATIDZ (${monthFilter})*`, ''];
   rows.forEach((r, idx) => {
-    lines.push(`${idx + 1}. ${r.nama} — Total *${r.totalMengajar}x* (Pagi:${r.hadirPagi}, Reg:${r.hadirReguler}, Sor:${r.hadirSorogan}, Badal:${r.sebagaiBadal} | I:${r.izin}, K:${r.kosong})`);
+    lines.push(`${idx + 1}. ${r.nama} — Total *${r.totalMengajar}x* (Pagi:${r.hadirPagi}, Reg:${r.hadirReguler}, Sor:${r.hadirSorogan}, Badal:${r.sebagaiBadal} | Ganti:${r.digantikan}, I:${r.izin}, K:${r.kosong})`);
   });
   copyTextWithFallback(lines.join('\n'), '📋 Rekap bulanan disalin ke clipboard!');
 }

@@ -185,7 +185,8 @@
     slot('RABU_jam2_2AA', 'RABU', 'jam2', '2AA', '2 Awaliyah', 'Shorof Materi', ['Ust. Aldha Bayu, S.Hum.']),
     slot('RABU_jam3_2AA', 'RABU', 'jam3', '2AA', '2 Awaliyah', 'Praktek Nahwu Shorof', ['Ust. Zakifaha Izzul Haq, S.Hum.']),
 
-    // ================= KAMIS (MDNU MALAM LIBUR - HANYA PAGI) =================
+    // ================= KAMIS (MDNU MALAM LIBUR - PAGI & SORE 2WA) =================
+    slot('KAMIS_sore_2WA', 'KAMIS', 'sore', '2WA', '2 Wustho A', 'Ulumul Hadis', ['Ust. Aris M Syadzili, S.Th.I.']),
 
     // ================= JUMAT =================
     slot('JUMAT_jam1_2UA', 'JUMAT', 'jam1', '2UA', '2 Ulya A', 'Aswaja', ['Ust. S Ahmad Syarif, S.Nu.']),
@@ -361,7 +362,11 @@
 
   function mapAsatidzSessionToSantriCheck(sesi, kelasCode) {
     const putraClasses = ['1UA', '2UA', '1WA', '2WA', '2AA'];
-    if (!putraClasses.includes(String(kelasCode || '').toUpperCase().trim())) return null;
+    const kCode = String(kelasCode || '').toUpperCase().trim();
+    if (sesi === 'pagi' && (kCode === 'ASRAMA' || kCode === 'QURAN')) {
+      return { cat: 'asrama', sess: 'subuh', anyPutraClass: true };
+    }
+    if (!putraClasses.includes(kCode)) return null;
     if (sesi === 'pagi') return { cat: 'asrama', sess: 'subuh' };
     if (sesi === 'sore') return { cat: 'mdnu', sess: 'sore' };
     if (sesi === 'jam1') return { cat: 'mdnu', sess: 'pel1' };
@@ -392,12 +397,26 @@
   function computeMonthlyRecap({ monthFilter = 'all', kelompokFilter = 'all', asatidzMatrix = {}, mergedSchedule = DEFAULT_SCHEDULE, masterTeachers = [] } = {}) {
     const rowsMap = {};
     const slotById = {};
+    const teacherKelompokMap = {};
     (mergedSchedule || []).forEach(s => {
       slotById[s.id] = s;
+      const kel = s.kelompok || 'Putra';
+      (s.teachers || []).forEach(t => {
+        const tn = normalizeName(t);
+        if (!tn) return;
+        if (!teacherKelompokMap[tn]) teacherKelompokMap[tn] = new Set();
+        teacherKelompokMap[tn].add(kel);
+      });
     });
 
     (masterTeachers || []).forEach(t => {
-      if (!SKIP_MASTER_TEACHERS.has(t)) ensureRecapRow(rowsMap, t);
+      const clean = normalizeName(t);
+      if (!clean || SKIP_MASTER_TEACHERS.has(clean)) return;
+      if (kelompokFilter !== 'all') {
+        const kSet = teacherKelompokMap[clean];
+        if (!kSet || !kSet.has(kelompokFilter)) return;
+      }
+      ensureRecapRow(rowsMap, clean);
     });
 
     const dates = Object.keys(asatidzMatrix || {}).sort();
@@ -418,7 +437,7 @@
         const sesi = rec.sesi || (slotObj && slotObj.sesi) || 'jam1';
         const tipe = rec.tipe || (slotObj && slotObj.tipe) || 'regular';
         const teacherName = normalizeName(rec.teacherName || (slotObj && slotObj.teachers && slotObj.teachers[0]) || '');
-        if (!teacherName) return;
+        if (!teacherName || SKIP_MASTER_TEACHERS.has(teacherName)) return;
 
         const st = String(rec.status).toUpperCase().trim();
         const row = ensureRecapRow(rowsMap, teacherName);
@@ -432,7 +451,7 @@
         } else if (st === 'B') {
           row.digantikan++;
           const badalName = normalizeName(rec.badalName || '');
-          if (badalName) {
+          if (badalName && !SKIP_MASTER_TEACHERS.has(badalName)) {
             const bRow = ensureRecapRow(rowsMap, badalName);
             if (bRow) {
               bRow.sebagaiBadal++;
@@ -473,10 +492,10 @@
     sore:  { start: '15:00', end: '18:00', label: '15:00 - 18:00 WIB' },
     jam1:  { start: '18:30', end: '19:55', label: '18:30 - 19:55 WIB' },
     pel1:  { start: '18:30', end: '19:55', label: '18:30 - 19:55 WIB' },
-    jam2:  { start: '19:35', end: '21:00', label: '19:35 - 21:00 WIB' },
-    pel2:  { start: '19:35', end: '21:00', label: '19:35 - 21:00 WIB' },
-    jam3:  { start: '21:00', end: '22:30', label: '21:00 - 22:30 WIB' },
-    pel3:  { start: '21:00', end: '22:30', label: '21:00 - 22:30 WIB' },
+    jam2:  { start: '19:35', end: '21:15', label: '19:35 - 21:15 WIB' },
+    pel2:  { start: '19:35', end: '21:15', label: '19:35 - 21:15 WIB' },
+    jam3:  { start: '21:00', end: '22:45', label: '21:00 - 22:45 WIB' },
+    pel3:  { start: '21:00', end: '22:45', label: '21:00 - 22:45 WIB' },
   };
 
   function evaluateSessionTimeLock({ sessionKey, targetDateISO, wibTime, isPiketMode = false } = {}) {
@@ -550,6 +569,7 @@
     ASATIDZ_SESSIONS,
     SESSION_TIME_WINDOWS,
     CLASS_PRIORITY,
+    SKIP_MASTER_TEACHERS,
     DEFAULT_SCHEDULE,
     getDayKeyFromISO,
     evaluateSessionTimeLock,

@@ -1,0 +1,376 @@
+/**
+ * ustadz-guards.js - Sinkronisasi Kalender, Gembok Mode Piket & Penanda Simpan Portal Ustadz
+ */
+(function (globalObj) {
+  const PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
+  const DEFAULT_FROZEN = '2026-11-30';
+
+  const state = {
+    holidaysMap: {},
+    malamSabtuMap: {},
+    classSubmissionsMap: {},
+  };
+
+  function getStorageAdapter() {
+    return (typeof PPNUStorageAdapter !== 'undefined' && PPNUStorageAdapter)
+      || (globalObj && globalObj.PPNUStorageAdapter)
+      || null;
+  }
+
+  function getRules(injected) {
+    return injected
+      || (typeof PPNURules !== 'undefined' && PPNURules)
+      || (globalObj && globalObj.PPNURules)
+      || null;
+  }
+
+  function getScheduleMod(injected) {
+    return injected
+      || (typeof PPNUAsatidzSchedule !== 'undefined' && PPNUAsatidzSchedule)
+      || (globalObj && globalObj.PPNUAsatidzSchedule)
+      || null;
+  }
+
+  function getFrozenDate(injected) {
+    if (typeof injected === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(injected)) return injected;
+    const adapter = getStorageAdapter();
+    if (adapter && typeof adapter.getFrozenUntilDate === 'function') {
+      return adapter.getFrozenUntilDate();
+    }
+    return DEFAULT_FROZEN;
+  }
+
+  function getNextDayISO(dateISO) {
+    if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return '';
+    const [y, m, d] = dateISO.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + 1));
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  function getDayIndexFromISO(dateISO) {
+    if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return -1;
+    const [y, m, d] = dateISO.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  }
+
+  function getBorrowedMalamSabtuSession(dateISO, malamSabtuMap) {
+    const map = malamSabtuMap || state.malamSabtuMap || {};
+    const val = map[dateISO];
+    if (val === 'pel1' || val === 'pel2' || val === 'pel3') return val;
+    return 'pel1';
+  }
+
+  function mapAsatidzSesiToCategorySession(sesi) {
+    const s = String(sesi || '').toLowerCase().trim();
+    if (s === 'pagi' || s === 'subuh') return { cat: 'asrama', sess: 'subuh' };
+    if (s === 'sore') return { cat: 'mdnu', sess: 'sore' };
+    if (s === 'jam1' || s === 'pel1') return { cat: 'mdnu', sess: 'pel1' };
+    if (s === 'jam2' || s === 'pel2') return { cat: 'mdnu', sess: 'pel2' };
+    if (s === 'jam3' || s === 'pel3') return { cat: 'mdnu', sess: 'pel3' };
+    return { cat: 'mdnu', sess: s || 'pel1' };
+  }
+
+  function isSessionOffByCalendar({ sessionKey, dateISO, holidaysMap, malamSabtuMap, rules } = {}) {
+    if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) {
+      return { isOff: false, reason: '', badgeText: '', message: '' };
+    }
+    const { cat, sess } = mapAsatidzSesiToCategorySession(sessionKey);
+    const dow = getDayIndexFromISO(dateISO);
+
+    if (sess === 'subuh' && (dow === 0 || dow === 5)) {
+      return {
+        isOff: true,
+        reason: 'routine_holiday',
+        badgeText: '🔒 Libur Rutin Subuh',
+        message: 'Sesi Pagi libur rutin Jumat & Ahad. Buka Mode Piket jika ada kegiatan khusus.',
+      };
+    }
+
+    if (dow === 4 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
+      return {
+        isOff: true,
+        reason: 'thursday_night_holiday',
+        badgeText: '🔒 Libur Kamis Malam',
+        message: 'Kamis malam (Malam Jumat) rutin libur MDNU.',
+      };
+    }
+
+    if (dow === 5 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
+      const borrowed = getBorrowedMalamSabtuSession(dateISO, malamSabtuMap);
+      if (sess === borrowed) {
+        return {
+          isOff: true,
+          reason: 'malam_sabtu_borrowed',
+          badgeText: '🔒 Dipakai Asrama',
+          message: 'Sesi ini dipakai kegiatan Asrama (Malam Sabtu), tidak ada kelas MDNU.',
+        };
+      }
+    }
+
+    const r = getRules(rules);
+    const hMap = holidaysMap || state.holidaysMap || {};
+    if (r && typeof r.isSessionHoliday === 'function' && r.isSessionHoliday(hMap, dateISO, cat, sess)) {
+      const desc = typeof r.getHolidayDescription === 'function' ? r.getHolidayDescription(hMap, dateISO) : '';
+      return {
+        isOff: true,
+        reason: 'admin_holiday',
+        badgeText: '🔒 Libur Khusus',
+        message: 'Hari/sesi ini diliburkan Admin' + (desc ? `: ${desc}` : '.'),
+      };
+    }
+
+    return { isOff: false, reason: '', badgeText: '', message: '' };
+  }
+
+  function detectLiveSantriSession({ wibTime, holidaysMap, malamSabtuMap, rules } = {}) {
+    if (!wibTime || !wibTime.dateISO || !wibTime.timeStr) return '';
+    const time = String(wibTime.timeStr).slice(0, 5);
+    const dateISO = wibTime.dateISO;
+    const dow = getDayIndexFromISO(dateISO);
+
+    let candidate = '';
+    if (time >= '05:00' && time < '06:30') candidate = 'subuh';
+    else if (time >= '15:00' && time < '18:00' && (dow === 0 || dow === 4 || dow === 6)) candidate = 'sore';
+    else if (time >= '18:30' && time < '19:40') candidate = 'pel1';
+    else if (time >= '19:40' && time < '21:00') candidate = 'pel2';
+    else if (time >= '21:00' && time <= '22:30') candidate = 'pel3';
+
+    if (!candidate) return '';
+    const off = isSessionOffByCalendar({ sessionKey: candidate, dateISO, holidaysMap, malamSabtuMap, rules });
+    return off.isOff ? '' : candidate;
+  }
+
+  function evaluateSantriSessionGuard({
+    sessionKey,
+    targetDateISO,
+    wibTime,
+    isPiketMode = false,
+    holidaysMap,
+    malamSabtuMap,
+    frozenUntilDate,
+    scheduleMod,
+    rules,
+  } = {}) {
+    const frozen = getFrozenDate(frozenUntilDate);
+    if (targetDateISO && String(targetDateISO) <= frozen) {
+      return {
+        allowed: false,
+        reason: 'frozen',
+        badgeText: '🔒 Arsip Terkunci',
+        message: `Tanggal ${targetDateISO} terkunci dalam arsip historis (<= ${frozen}).`,
+        windowLabel: '',
+      };
+    }
+
+    const off = isSessionOffByCalendar({ sessionKey, dateISO: targetDateISO, holidaysMap, malamSabtuMap, rules });
+    if (!isPiketMode && off.isOff) {
+      return {
+        allowed: false,
+        reason: off.reason,
+        badgeText: off.badgeText,
+        message: off.message,
+        windowLabel: '',
+      };
+    }
+
+    const sched = getScheduleMod(scheduleMod);
+    const base = sched && typeof sched.evaluateSessionTimeLock === 'function'
+      ? sched.evaluateSessionTimeLock({ sessionKey, targetDateISO, wibTime, isPiketMode })
+      : { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' };
+
+    return {
+      ...base,
+      holidayNotice: (isPiketMode && off.isOff) ? off.message : '',
+    };
+  }
+
+  function evaluateAsatidzEntryGuard({
+    sesi,
+    targetDateISO,
+    isPiketMode = false,
+    holidaysMap,
+    malamSabtuMap,
+    frozenUntilDate,
+    rules,
+  } = {}) {
+    const holidayInfo = isSessionOffByCalendar({ sessionKey: sesi, dateISO: targetDateISO, holidaysMap, malamSabtuMap, rules });
+    const frozen = getFrozenDate(frozenUntilDate);
+    if (targetDateISO && String(targetDateISO) <= frozen) {
+      return {
+        allowed: false,
+        reason: 'frozen',
+        badgeText: '🔒 Arsip Terkunci',
+        message: `Tanggal ${targetDateISO} terkunci historis (<= ${frozen}).`,
+        holidayInfo,
+      };
+    }
+
+    if (!isPiketMode) {
+      return {
+        allowed: false,
+        reason: 'piket_only',
+        badgeText: '🔒 Khusus Piket',
+        message: 'Pengisian absen asatidz sementara khusus petugas Piket. Buka Mode Piket untuk mengisi.',
+        holidayInfo,
+      };
+    }
+
+    return {
+      allowed: true,
+      reason: 'piket_unlocked',
+      badgeText: holidayInfo.isOff ? holidayInfo.badgeText : '🔓 Mode Piket',
+      message: '',
+      holidayInfo,
+    };
+  }
+
+  function isAsatidzSlotHoliday(slot, dateISO, holidaysMap, malamSabtuMap, rules) {
+    if (!slot) return false;
+    return isSessionOffByCalendar({
+      sessionKey: slot.sesi,
+      dateISO,
+      holidaysMap,
+      malamSabtuMap,
+      rules,
+    }).isOff;
+  }
+
+  function hasClassSubmission({ cls, dateISO, sessionKey, cat, classSubmissionsMap, manualCellOverrides, students } = {}) {
+    const subs = classSubmissionsMap || state.classSubmissionsMap || {};
+    if (subs[`${dateISO}__${cls}__${sessionKey}__${cat}`]) return true;
+    if (!Array.isArray(students) || students.length === 0 || !manualCellOverrides) return false;
+    return students.some(s => {
+      const k = `${s.pin}__${dateISO}__${sessionKey}__${cat}`;
+      return manualCellOverrides[k] !== undefined && manualCellOverrides[k] !== null;
+    });
+  }
+
+  function hasAsatidzSlotSantriSaved({ slot, dateISO, classSubmissionsMap, manualCellOverrides, scheduleMod } = {}) {
+    const sched = getScheduleMod(scheduleMod);
+    if (!slot || !sched || typeof sched.mapAsatidzSessionToSantriCheck !== 'function') return false;
+    const mapped = sched.mapAsatidzSessionToSantriCheck(slot.sesi, slot.kelasCode);
+    if (!mapped) return false;
+    const subs = classSubmissionsMap || state.classSubmissionsMap || {};
+    const ovr = manualCellOverrides || {};
+    const suffix = `__${dateISO}__${mapped.sess}__${mapped.cat}`;
+
+    if (mapped.anyPutraClass) {
+      if (PUTRA_CLASSES.some(c => Boolean(subs[`${dateISO}__${c}__${mapped.sess}__${mapped.cat}`]))) return true;
+      return Object.keys(ovr).some(k => k.endsWith(suffix) && ovr[k] !== null);
+    }
+
+    if (subs[`${dateISO}__${slot.kelasCode}__${mapped.sess}__${mapped.cat}`]) return true;
+    const prefix = `${slot.kelasCode}`;
+    return Object.keys(ovr).some(k => k.startsWith(prefix) && k.endsWith(suffix) && ovr[k] !== null);
+  }
+
+  function getAsatidzActorLabel(profile, isPiketMode) {
+    const nama = profile && profile.nama ? String(profile.nama).trim() : '';
+    if (nama) return isPiketMode ? `Piket (${nama})` : nama;
+    return isPiketMode ? 'Piket Pengelola' : 'Ustadz';
+  }
+
+  function syncDateInputMinBounds() {
+    if (typeof document === 'undefined') return;
+    const minISO = getNextDayISO(getFrozenDate());
+    if (!minISO) return;
+    ['inputTanggalUstadz', 'inputTanggalAsatidzA'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('min', minISO);
+    });
+  }
+
+  function loadOfflineCalendarCache() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const frozen = localStorage.getItem('ppnu_cached_frozenUntilDate');
+      const adapter = getStorageAdapter();
+      if (frozen && /^\d{4}-\d{2}-\d{2}$/.test(frozen) && adapter && typeof adapter.setFrozenUntilDate === 'function') {
+        adapter.setFrozenUntilDate(frozen);
+      }
+      const h = localStorage.getItem('ppnu_cached_holidays');
+      if (h) state.holidaysMap = JSON.parse(h) || {};
+      const ms = localStorage.getItem('ppnu_cached_malamSabtu');
+      if (ms) state.malamSabtuMap = JSON.parse(ms) || {};
+      const cs = localStorage.getItem('ppnu_cached_classSubmissions');
+      if (cs) state.classSubmissionsMap = JSON.parse(cs) || {};
+    } catch (e) {}
+    syncDateInputMinBounds();
+  }
+
+  function recordLocalClassSubmission(key, value) {
+    if (!key) return;
+    state.classSubmissionsMap[key] = value;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ppnu_cached_classSubmissions', JSON.stringify(state.classSubmissionsMap));
+      }
+    } catch (e) {}
+  }
+
+  function initCalendarSync(db, root, onUpdate) {
+    if (!db || !root) return;
+    const notify = (kind) => { if (typeof onUpdate === 'function') onUpdate(kind); };
+
+    db.ref(`${root}/frozenUntilDate`).on('value', snap => {
+      const val = snap.val();
+      const adapter = getStorageAdapter();
+      if (adapter && typeof adapter.setFrozenUntilDate === 'function') {
+        adapter.setFrozenUntilDate(val);
+      }
+      try {
+        if (typeof localStorage !== 'undefined') {
+          if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) localStorage.setItem('ppnu_cached_frozenUntilDate', val);
+          else localStorage.removeItem('ppnu_cached_frozenUntilDate');
+        }
+      } catch (e) {}
+      syncDateInputMinBounds();
+      notify('frozen');
+    });
+
+    db.ref(`${root}/holidays`).on('value', snap => {
+      state.holidaysMap = snap.val() || {};
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('ppnu_cached_holidays', JSON.stringify(state.holidaysMap)); } catch (e) {}
+      notify('holidays');
+    });
+
+    db.ref(`${root}/settingMalamSabtuPerTanggal`).on('value', snap => {
+      state.malamSabtuMap = snap.val() || {};
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('ppnu_cached_malamSabtu', JSON.stringify(state.malamSabtuMap)); } catch (e) {}
+      notify('malamSabtu');
+    });
+
+    db.ref(`${root}/meta/classSubmissions`).on('value', snap => {
+      state.classSubmissionsMap = snap.val() || {};
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('ppnu_cached_classSubmissions', JSON.stringify(state.classSubmissionsMap)); } catch (e) {}
+      notify('classSubmissions');
+    });
+  }
+
+  const exported = {
+    state,
+    getNextDayISO,
+    getDayIndexFromISO,
+    getBorrowedMalamSabtuSession,
+    mapAsatidzSesiToCategorySession,
+    isSessionOffByCalendar,
+    detectLiveSantriSession,
+    evaluateSantriSessionGuard,
+    evaluateAsatidzEntryGuard,
+    isAsatidzSlotHoliday,
+    hasClassSubmission,
+    hasAsatidzSlotSantriSaved,
+    getAsatidzActorLabel,
+    syncDateInputMinBounds,
+    loadOfflineCalendarCache,
+    recordLocalClassSubmission,
+    initCalendarSync,
+  };
+
+  if (typeof window !== 'undefined') window.PPNUUstadzGuards = exported;
+  if (typeof globalObj !== 'undefined') globalObj.PPNUUstadzGuards = exported;
+  if (typeof module !== 'undefined' && module.exports) module.exports = exported;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -82,6 +82,7 @@ function loadOfflineAsatidzCache() {
     if (cSched) cloudAsatidzSchedule = JSON.parse(cSched);
     const cTeachers = localStorage.getItem('ppnu_cached_asatidzTeachers');
     if (cTeachers) cloudAsatidzTeachers = JSON.parse(cTeachers);
+    if (window.PPNUUstadzGuards) PPNUUstadzGuards.loadOfflineCalendarCache();
   } catch (e) {}
 }
 
@@ -373,6 +374,8 @@ function syncPiketModeUI() {
   const gate = document.getElementById('piketLockGate');
   const unlockedBox = document.getElementById('piketUnlockedContent');
   const dateChip = document.getElementById('asatidzDateLockChip');
+  const piketBanner = document.getElementById('asatidzPiketOnlyBanner');
+  if (piketBanner) piketBanner.classList.toggle('hidden', isPiketModeUnlocked);
 
   if (btn) {
     btn.className = isPiketModeUnlocked
@@ -393,8 +396,8 @@ function syncPiketModeUI() {
       dateChip.innerText = '🔓 Mode Piket Aktif';
       dateChip.className = 'text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-900 text-white border border-slate-800';
     } else {
-      dateChip.innerText = `Hari Ini (${todayISO})`;
-      dateChip.className = 'text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
+      dateChip.innerText = '🔒 Lihat Saja (Khusus Piket)';
+      dateChip.className = 'text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200';
     }
   }
 
@@ -515,6 +518,12 @@ function startLiveClock() {
       renderClassPills();
       renderClassStudents();
     }
+    if (!isPiketModeUnlocked && wib.dateISO !== asatidzDateISO) {
+      asatidzDateISO = wib.dateISO;
+      const elTglAs = document.getElementById('inputTanggalAsatidzA');
+      if (elTglAs) elTglAs.value = asatidzDateISO;
+      if (activePortalTab === 'asatidz') renderAsatidzList();
+    }
     document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
     evaluateActiveSession(wib);
   }
@@ -552,14 +561,9 @@ function ubahTanggalUstadz() {
 }
 
 function evaluateActiveSession(wib) {
-  const time = wib.timeStr;
-  const dow = PPNURules.getWIBDate().getDay();
-  let liveKey = '';
-  if (time >= '05:00' && time < '06:30' && dow !== 0 && dow !== 5) liveKey = 'subuh';
-  else if (time >= '15:00' && time < '18:00') liveKey = 'sore';
-  else if (time >= '18:30' && time < '19:40') liveKey = 'pel1';
-  else if (time >= '19:40' && time < '21:00') liveKey = 'pel2';
-  else if (time >= '21:00' && time <= '22:30') liveKey = 'pel3';
+  const liveKey = window.PPNUUstadzGuards
+    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib })
+    : '';
 
   liveDetectedSessionKey = liveKey;
 
@@ -584,14 +588,21 @@ function evaluateActiveSession(wib) {
   }
 
   const isFrozen = PPNUStorageAdapter.isDateFrozen(currentDateISO);
-  const santriLock = window.PPNUAsatidzSchedule
-    ? PPNUAsatidzSchedule.evaluateSessionTimeLock({
+  const santriLock = window.PPNUUstadzGuards
+    ? PPNUUstadzGuards.evaluateSantriSessionGuard({
         sessionKey: currentSessionKey,
         targetDateISO: currentDateISO,
         wibTime: wib,
         isPiketMode: isPiketModeUnlocked,
       })
-    : { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' };
+    : (window.PPNUAsatidzSchedule
+        ? PPNUAsatidzSchedule.evaluateSessionTimeLock({
+            sessionKey: currentSessionKey,
+            targetDateISO: currentDateISO,
+            wibTime: wib,
+            isPiketMode: isPiketModeUnlocked,
+          })
+        : { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' });
   currentSantriLockInfo = santriLock;
 
   const isLiveNow = (currentDateISO === wib.dateISO && currentSessionKey === liveKey && Boolean(liveKey));
@@ -758,6 +769,16 @@ function loadAllMasterData() {
     try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
     refreshAsatidzViews();
   });
+
+  if (window.PPNUUstadzGuards) {
+    PPNUUstadzGuards.initCalendarSync(db, root, () => {
+      evaluateActiveSession(PPNURules.getWIBTime());
+      renderClassPills();
+      renderClassStudents();
+      updateAsatidzPendingBadge();
+      if (activePortalTab === 'asatidz') renderAsatidzList();
+    });
+  }
 }
 
 function listenToTodayAttendance() {

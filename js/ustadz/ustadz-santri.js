@@ -252,18 +252,30 @@ function pilihSesiManual(sessKey) {
 }
 
 function isClassSubmittedForSession(cls) {
-  if (!rawSantriList.length || !currentDateISO || !currentSessionKey) return false;
+  if (!currentDateISO || !currentSessionKey) return false;
   const cat = getActiveSantriCategory();
-  const students = PPNUSantriStore.filterSantriByClass(
-    rawSantriList,
-    cls,
-    cat,
-    statusAsramaMap,
-    statusMDNUMap,
-    currentDateISO,
-    cutiSantriMap,
-    dispensasiSantriMap
-  );
+  const students = rawSantriList.length
+    ? PPNUSantriStore.filterSantriByClass(
+        rawSantriList,
+        cls,
+        cat,
+        statusAsramaMap,
+        statusMDNUMap,
+        currentDateISO,
+        cutiSantriMap,
+        dispensasiSantriMap
+      )
+    : [];
+  if (window.PPNUUstadzGuards) {
+    return PPNUUstadzGuards.hasClassSubmission({
+      cls,
+      dateISO: currentDateISO,
+      sessionKey: currentSessionKey,
+      cat,
+      manualCellOverrides,
+      students,
+    });
+  }
   if (students.length === 0) return false;
   return students.some(s => {
     const key = `${s.pin}__${currentDateISO}__${currentSessionKey}__${cat}`;
@@ -616,11 +628,19 @@ async function simpanPresensiKelas() {
       records
     );
 
+    const subKey = `${currentDateISO}__${currentClass}__${currentSessionKey}__${cat}`;
+    const subVal = {
+      by: (currentUstadzProfile && currentUstadzProfile.nama) || (isPiketModeUnlocked ? 'Piket Pengelola' : 'Ustadz'),
+      at: new Date().toISOString(),
+    };
+    payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/classSubmissions/${subKey}`] = subVal;
+
     if (currentUstadzProfile && currentUstadzProfile.nama) {
       payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/updatedBy`] =
         `Portal Ustadz: ${currentUstadzProfile.nama} (${currentUstadzProfile.username || 'ustadz'}) | ${currentClass} ${SESSION_META[currentSessionKey].short}`;
     }
     await db.ref().update(payload.updates);
+    if (window.PPNUUstadzGuards) PPNUUstadzGuards.recordLocalClassSubmission(subKey, subVal);
 
     const ovrPrefix = `/${PPNUConfig.ROOT_PATH}/manualCellOverrides/`;
     Object.keys(payload.updates || {}).forEach(fullPath => {

@@ -116,10 +116,16 @@ const PPNUStorageAdapter = {
         return;
       }
 
-      // Jika ustadz mengembalikan sel ke netral ('-'), hapus status & override agar kembali ke evaluasi otomatis
+      // Benteng 3: Izin resmi dari permissionDetailsMap tetap reaktif (jangan hardcode ke matriks jika bukan override ustadz)
+      if (status === 'I' && !byUstadz) {
+        return;
+      }
+
+      // Jika ustadz mengembalikan sel ke netral ('-'), hapus status, override & alert penangguhan
       if (status === '-' && byUstadz) {
         updates[`/absensi_ppnu/${rootMatrix}/${pin}/${dateISO}/${sessionKey}`] = null;
         updates[`/absensi_ppnu/manualCellOverrides/${pin}__${dateISO}__${sessionKey}__${category}`] = null;
+        updates[`/absensi_ppnu/penangguhanSantri/${dateISO}__${pin}__${sessionKey}`] = null;
         return;
       }
 
@@ -154,6 +160,9 @@ const PPNUStorageAdapter = {
         // Salurkan ke meja Pengurus Keamanan
         updates[`/absensi_ppnu/penangguhanSantri/${alertKey}`] = nakalData;
         santriNakal.push(nakalData);
+      } else if (byUstadz) {
+        // Bersihkan alert lama jika ustadz mengoreksi vonis kembali ke H / I
+        updates[`/absensi_ppnu/penangguhanSantri/${dateISO}__${pin}__${sessionKey}`] = null;
       }
     });
 

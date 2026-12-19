@@ -211,7 +211,7 @@
       <section class="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
         <div class="flex items-center justify-between md:justify-start gap-2.5">
           <label for="inputTanggalUstadz" class="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0">Tanggal &amp; Sesi</label>
-          <input type="date" id="inputTanggalUstadz" min="2026-12-01" onchange="ubahTanggalUstadz()" title="Pilih Tanggal Presensi" aria-label="Pilih Tanggal Presensi" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
+          <input type="date" id="inputTanggalUstadz" onchange="ubahTanggalUstadz()" title="Pilih Tanggal Presensi" aria-label="Pilih Tanggal Presensi" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
         </div>
         <div class="grid grid-cols-5 gap-1 md:w-[440px]" id="sessionSelector">
           <!-- Dirender oleh JS: subuh (Pagi), sore, pel1, pel2, pel3 -->
@@ -272,14 +272,23 @@
             <p id="asatidzDaySubtitle" class="text-[11px] text-slate-500 mt-0.5">Menampilkan jadwal mengajar hari ini (Pagi, Sore, Jam 1&ndash;3).</p>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span id="asatidzDateLockChip" class="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Hari Ini (Ustadz &amp; Piket)
+            <span id="asatidzDateLockChip" class="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+              🔒 Lihat Saja (Khusus Piket)
             </span>
             <button type="button" onclick="copyAsatidzDailyWa()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
               <span>📋</span>
               <span>Salin Laporan WA</span>
             </button>
           </div>
+        </div>
+
+        <div id="asatidzPiketOnlyBanner" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-amber-950">
+          <p class="leading-relaxed">
+            <b>Mode Lihat Saja:</b> Pengisian, perubahan badal/izin, dan reset absen asatidz sementara khusus petugas <b>Piket</b>.
+          </p>
+          <button type="button" onclick="openModalPiketAuth()" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shrink-0 active:scale-95 transition">
+            🔓 Buka Mode Piket
+          </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -713,13 +722,14 @@
   <script src="js/shared-utils.js?v=2.5.5"></script>
   <script src="js/session-rules.js?v=2.6.1"></script>
   <script src="js/session-cell-eval.js?v=2.6.1"></script>
-  <script src="js/storage-adapter.js?v=2.6.1"></script>
+  <script src="js/storage-adapter.js?v=2.6.2"></script>
   <script src="js/semester-period.js?v=2.6.1"></script>
   <script src="js/santri-store.js?v=2.5.0"></script>
-  <script src="js/asatidz-schedule.js?v=2.5.0"></script>
+  <script src="js/asatidz-schedule.js?v=2.6.3"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/ustadz/ustadz-core.js?v=2.6.2"></script>
-  <script src="js/ustadz/ustadz-santri.js?v=2.6.2"></script>
-  <script src="js/ustadz/ustadz-asatidz.js?v=2.6.2"></script>
+  <script src="js/ustadz/ustadz-guards.js?v=2.6.3"></script>
+  <script src="js/ustadz/ustadz-core.js?v=2.6.3"></script>
+  <script src="js/ustadz/ustadz-santri.js?v=2.6.3"></script>
+  <script src="js/ustadz/ustadz-asatidz.js?v=2.6.3"></script>
 </body>
 </html>
