@@ -4,15 +4,53 @@
 function batalkanSuratIzin(izinId) {
   const item = suratIzinMap && suratIzinMap[izinId];
   if (!item || !db) return;
-  if (!confirm(`Batalkan & hapus surat izin milik ${item.nama || item.pin} (${item.tglMulai} s.d. ${item.tglSelesai})?\nSesi di zona aktif akan dikosongkan dari izin ini.`)) return;
+
+  const freezeDate = (typeof getEffectiveFreezeDate === 'function')
+    ? getEffectiveFreezeDate()
+    : (window.PPNUStorageAdapter && PPNUStorageAdapter.getFrozenUntilDate ? PPNUStorageAdapter.getFrozenUntilDate() : '2026-11-30');
+  const allKeys = Array.isArray(item.keys) ? item.keys : [];
+  const frozenKeys = [];
+  const activeKeys = [];
+  allKeys.forEach(key => {
+    const dISO = key.split('__')[1];
+    if (dISO && PPNUStorageAdapter.isDateFrozen(dISO)) frozenKeys.push(key);
+    else activeKeys.push(key);
+  });
+
+  if (activeKeys.length === 0 && (frozenKeys.length > 0 || (item.tglSelesai && PPNUStorageAdapter.isDateFrozen(item.tglSelesai)))) {
+    alert(`Ditolak: Surat izin ini berada dalam arsip terkunci (<= ${freezeDate}) sehingga tidak dapat dibatalkan. Hubungi Admin jika perlu klarifikasi.`);
+    return;
+  }
+
+  const isPartialFrozen = frozenKeys.length > 0 && activeKeys.length > 0;
+  const confirmMsg = isPartialFrozen
+    ? `Sebagian tanggal surat izin ${item.nama || item.pin} berada pada arsip terkunci (<= ${freezeDate}).\nHanya sesi aktif setelah tanggal kunci yang akan dibatalkan, sedangkan bagian arsip tetap dipertahankan. Lanjutkan?`
+    : `Batalkan & hapus surat izin milik ${item.nama || item.pin} (${item.tglMulai} s.d. ${item.tglSelesai})?\nSesi di zona aktif akan dikosongkan dari izin ini.`;
+  if (!confirm(confirmMsg)) return;
 
   const root = PPNUConfig.ROOT_PATH;
   const updates = {};
-  updates[`${root}/suratIzinList/${izinId}`] = null;
+  let trimmedRecord = null;
 
-  (Array.isArray(item.keys) ? item.keys : []).forEach(key => {
-    const parts = key.split('__');
-    const [kPin, dISO, kSess, kCat] = parts;
+  if (isPartialFrozen) {
+    const lastFrozenDate = frozenKeys.map(k => k.split('__')[1]).filter(Boolean).sort().pop() || freezeDate;
+    trimmedRecord = {
+      ...item,
+      tglSelesai: lastFrozenDate,
+      totalDays: (typeof calcIzinDurationDays === 'function' ? calcIzinDurationDays(item.tglMulai, lastFrozenDate) : 1) || 1,
+      keys: frozenKeys,
+      updatedAt: new Date().toISOString(),
+    };
+    updates[`${root}/suratIzinList/${izinId}`] = trimmedRecord;
+  } else {
+    updates[`${root}/suratIzinList/${izinId}`] = null;
+    if (takzirIzinMap && takzirIzinMap[izinId] && !takzirIzinMap[izinId].selesai) {
+      updates[`${root}/takzirIzinList/${izinId}`] = null;
+    }
+  }
+
+  activeKeys.forEach(key => {
+    const [kPin, dISO, kSess, kCat] = key.split('__');
     if (!dISO || PPNUStorageAdapter.isDateFrozen(dISO)) return;
     const curPerm = permissionsMap && permissionsMap[key];
     if (curPerm && curPerm.suratIzinId && curPerm.suratIzinId !== izinId) return;
@@ -29,16 +67,19 @@ function batalkanSuratIzin(izinId) {
     }
   });
 
-  if (takzirIzinMap && takzirIzinMap[izinId] && !takzirIzinMap[izinId].selesai) {
-    updates[`${root}/takzirIzinList/${izinId}`] = null;
-  }
+  updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
 
   db.ref().update(updates)
     .then(() => {
-      delete suratIzinMap[izinId];
-      try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
+      if (isPartialFrozen && trimmedRecord) {
+        suratIzinMap[izinId] = trimmedRecord;
+        showToast(`Sesi aktif surat izin ${item.nama || item.pin} dibatalkan (bagian arsip tetap utuh).`, '🗑️');
+      } else {
+        delete suratIzinMap[izinId];
+        showToast(`Surat izin ${item.nama || item.pin} dibatalkan.`, '🗑️');
+      }
+      try { sessionStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
       schedulePengurusRender();
-      showToast(`Surat izin ${item.nama || item.pin} dibatalkan.`, '🗑️');
     })
     .catch(err => {
       console.error('Gagal batalkan surat izin:', err);
@@ -59,7 +100,7 @@ function selesaikanTakzirIzin(izinId) {
   db.ref().update(updates)
     .then(() => {
       takzirIzinMap[izinId].selesai = true;
-      try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (err) {}
+      try { sessionStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (err) {}
       schedulePengurusRender();
       showToast(`Takzir ${item.nama || item.pin} ditandai selesai.`, '✅');
     })
@@ -147,8 +188,8 @@ function renderIzinList() {
   const scoped = baseItems.filter(({ item }) => {
     if (monthFilter !== 'all') {
       const mStart = (item.tglMulai || '').slice(0, 7);
-      const mEnd = (item.tglSelesai || '').slice(0, 7);
-      if (mStart !== monthFilter && mEnd !== monthFilter) return false;
+      const mEnd = (item.tglSelesai || item.tglMulai || '').slice(0, 7);
+      if (!mStart || !mEnd || monthFilter < mStart || monthFilter > mEnd) return false;
     }
     if (katFilter !== 'all' && item.kategori !== katFilter) return false;
     return true;
@@ -223,6 +264,12 @@ function renderIzinList() {
     const dateLabel = item.tglMulai === item.tglSelesai ? item.tglMulai : `${item.tglMulai} s.d. ${item.tglSelesai} (${item.totalDays || 1} hr)`;
     const noSuratHtml = item.noIzin ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">No. ${escapeHtml(item.noIzin)}</span>` : '';
 
+    const isFullyFrozen = Boolean(item.tglSelesai && PPNUStorageAdapter.isDateFrozen(item.tglSelesai));
+    const cancelBtnCls = isFullyFrozen
+      ? 'min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 text-[11px] font-bold transition ml-auto'
+      : 'min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition ml-auto';
+    const cancelBtnLabel = isFullyFrozen ? '🔒 Arsip' : '🗑️ Batal';
+
     html += `
       <div class="p-3.5 rounded-2xl border ${borderCls} shadow-sm space-y-2.5 flex flex-col justify-between">
         <div class="space-y-2">
@@ -265,7 +312,7 @@ function renderIzinList() {
         <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="openModalIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">✏️ Edit</button>
           <button type="button" onclick="copySingleIzinWa('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">📋 WA</button>
-          <button type="button" onclick="batalkanSuratIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition ml-auto">🗑️ Batal</button>
+          <button type="button" onclick="batalkanSuratIzin('${sId}')" class="${cancelBtnCls}">${cancelBtnLabel}</button>
         </div>
       </div>
     `;

@@ -239,15 +239,59 @@ function populateIzinSantriDropdown() {
   }
 }
 
+function getAllowedIzinSessionIds(pin) {
+  const cleanPin = String(pin || '').toUpperCase().trim();
+  if (!cleanPin) return ['asrama_subuh', 'mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];
+  if (isPutriSantriPin(cleanPin)) return ['mdnu_pel1', 'mdnu_pel2'];
+  if (isSantriExemptAsrama(cleanPin)) return ['mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3'];
+  return ['asrama_subuh', 'mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];
+}
+
+function previewIzinBuiltKeys() {
+  const pin = String(document.getElementById('izinSantriPin')?.value || '').toUpperCase().trim();
+  const startDateISO = document.getElementById('izinTglMulai')?.value || '';
+  const endDateISO = document.getElementById('izinTglSelesai')?.value || '';
+  const modeSesi = document.querySelector('input[name="izinModeSesi"]:checked')?.value || 'all';
+  const startSesi = document.getElementById('izinSesiMulai')?.value || 'asrama_subuh';
+  const endSesi = document.getElementById('izinSesiSampai')?.value || 'asrama_malam';
+  const sessions = Array.from(document.querySelectorAll('input[name="izinSessCheck"]:checked')).map(c => c.value);
+  if (!pin || !/^\d{4}-\d{2}-\d{2}$/.test(startDateISO) || !/^\d{4}-\d{2}-\d{2}$/.test(endDateISO)) return null;
+  if (endDateISO < startDateISO || !window.PPNUStorageAdapter || !PPNUStorageAdapter.buildIzinSessionKeys) return null;
+  return PPNUStorageAdapter.buildIzinSessionKeys({
+    pin,
+    startDateISO,
+    endDateISO,
+    modeSesi,
+    startSesi,
+    endSesi,
+    sessions,
+    isExemptAsrama: isSantriExemptAsrama(pin),
+    isPutri: isPutriSantriPin(pin),
+    frozenUntilDate: getEffectiveFreezeDate(),
+  });
+}
+
 function updateIzinSantriStatusHint() {
   const sel = document.getElementById('izinSantriPin');
   const badge = document.getElementById('izinSantriStatusHint');
   const note = document.getElementById('izinLajuExemptNote');
   if (!sel || !badge || !note) return;
   const pin = String(sel.value || '').toUpperCase().trim();
+  const allowedSet = new Set(getAllowedIzinSessionIds(pin));
+  document.querySelectorAll('input[name="izinSessCheck"]').forEach(cb => {
+    const allowed = allowedSet.has(cb.value);
+    cb.disabled = !allowed;
+    if (!allowed) cb.checked = false;
+    const lbl = cb.closest('label');
+    if (lbl) {
+      lbl.classList.toggle('opacity-45', !allowed);
+      lbl.classList.toggle('cursor-not-allowed', !allowed);
+    }
+  });
   if (!pin) {
     badge.classList.add('hidden');
     note.classList.add('hidden');
+    updateIzinDatePreview();
     return;
   }
   const santri = getActiveNonBoyongSantri().find(s => s.pin === pin);
@@ -269,6 +313,7 @@ function updateIzinSantriStatusHint() {
     badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200';
     note.classList.add('hidden');
   }
+  updateIzinDatePreview();
 }
 
 function getNextSuggestedNoIzin() {
@@ -315,6 +360,8 @@ function isIzinFormValid() {
     return false;
   }
   if (modeSesi === 'custom' && checkedSess === 0) return false;
+  const built = previewIzinBuiltKeys();
+  if (built && (built.activeDays === 0 || !built.keys || built.keys.length === 0)) return false;
   return true;
 }
 
@@ -360,15 +407,25 @@ function updateIzinDatePreview() {
     } else if (isInvalidSameDaySess) {
       box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
       box.innerHTML = '<span>⚠️ Sesi selesai lebih awal dari sesi mulai!</span>';
-    } else if (days === 1) {
-      box.className = 'text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
-      const sessTxt = isCustomRangeSess ? ` (${startSesiLbl} s.d. ${endSesiLbl})` : '';
-      box.innerHTML = `<span>📅 ${escapeHtml(formatDateIndoShort(startISO))}${escapeHtml(sessTxt)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">1 Hari</span>`;
     } else {
-      box.className = 'text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
-      const startTxt = isCustomRangeSess ? `${formatDateIndoShort(startISO)} (${startSesiLbl})` : formatDateIndoShort(startISO);
-      const endTxt = isCustomRangeSess ? `${formatDateIndoShort(endISO)} (${endSesiLbl})` : formatDateIndoShort(endISO);
-      box.innerHTML = `<span>📅 ${escapeHtml(startTxt)} s.d. ${escapeHtml(endTxt)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">${days} Hari</span>`;
+      const built = previewIzinBuiltKeys();
+      const freezeDate = getEffectiveFreezeDate();
+      if (built && built.activeDays === 0) {
+        box.className = 'text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
+        box.innerHTML = `<span>🔒 Semua tanggal berada pada arsip terkunci (&le; ${escapeHtml(freezeDate)})!</span>`;
+      } else if (built && (!built.keys || built.keys.length === 0)) {
+        box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
+        box.innerHTML = '<span>⚠️ Tidak ada sesi yang berlaku untuk santri ini pada pilihan sesi tersebut!</span>';
+      } else if (days === 1) {
+        box.className = 'text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
+        const sessTxt = isCustomRangeSess ? ` (${startSesiLbl} s.d. ${endSesiLbl})` : '';
+        box.innerHTML = `<span>📅 ${escapeHtml(formatDateIndoShort(startISO))}${escapeHtml(sessTxt)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">1 Hari</span>`;
+      } else {
+        box.className = 'text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
+        const startTxt = isCustomRangeSess ? `${formatDateIndoShort(startISO)} (${startSesiLbl})` : formatDateIndoShort(startISO);
+        const endTxt = isCustomRangeSess ? `${formatDateIndoShort(endISO)} (${endSesiLbl})` : formatDateIndoShort(endISO);
+        box.innerHTML = `<span>📅 ${escapeHtml(startTxt)} s.d. ${escapeHtml(endTxt)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-800 text-white text-[10px] font-bold">${days} Hari</span>`;
+      }
     }
   }
 
@@ -594,6 +651,18 @@ function handleSimpanSuratIzin(e) {
     waktuDicatat: new Date().toISOString(),
   };
 
+  const takzirConflictKeys = built.keys.filter(key => {
+    const [kPin, kDate, kSess, kCat] = key.split('__');
+    const matData = kCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
+    const matRec = (matData && matData[kPin] && matData[kPin][kDate]) || {};
+    return matRec[kSess] === 'T' || (manualCellOverrides && manualCellOverrides[key] === 'T');
+  });
+  let overrideTakzir = false;
+  if (takzirConflictKeys.length > 0) {
+    overrideTakzir = confirm(`Terdapat ${takzirConflictKeys.length} sesi pada tanggal ini yang sedang berstatus Takzir (T).\nTimpa status Takzir menjadi Izin (I) sesuai surat izin resmi?`);
+    if (!overrideTakzir) return;
+  }
+
   built.keys.forEach(key => {
     const [kPin, kDate, kSess, kCat] = key.split('__');
     const matData = kCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
@@ -603,8 +672,12 @@ function handleSimpanSuratIzin(e) {
 
     updates[`${root}/permissionDetailsMap/${key}`] = permPayload;
 
-    // Jangan timpa Hadir ('H') atau scan finger nyata
-    if (!scanTime && curMatVal !== 'H') {
+    if (overrideTakzir && takzirConflictKeys.includes(key)) {
+      const matRoot = kCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
+      updates[`${root}/${matRoot}/${kPin}/${kDate}/${kSess}`] = 'I';
+      updates[`${root}/manualCellOverrides/${key}`] = 'I';
+      updates[`${root}/takzirDetailsMap/${key}`] = null;
+    } else if (!scanTime && curMatVal !== 'H') {
       if (manualCellOverrides && manualCellOverrides[key] === 'A') {
         updates[`${root}/manualCellOverrides/${key}`] = 'I';
       }
@@ -638,6 +711,7 @@ function handleSimpanSuratIzin(e) {
   };
 
   updates[`${root}/suratIzinList/${izinId}`] = record;
+  updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
 
   const btn = document.getElementById('btnSimpanIzin');
   if (btn) {
@@ -648,7 +722,7 @@ function handleSimpanSuratIzin(e) {
   db.ref().update(updates)
     .then(() => {
       suratIzinMap[izinId] = record;
-      try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
+      try { sessionStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
       closeModalIzin();
       populateIzinMonthOptions();
       populatePemberiIzinDatalist();

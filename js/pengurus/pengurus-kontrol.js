@@ -38,10 +38,10 @@ function renderKontrolPeriodPicker(options, selectedVal) {
       ? `<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`
       : `<span class="w-4 shrink-0"></span>`;
     const badgeHtml = item.badgeText
-      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${item.badgeTone === 'emerald' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'} shrink-0">${item.badgeText}</span>`
+      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${item.badgeTone === 'emerald' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'} shrink-0">${escapeHtml(item.badgeText)}</span>`
       : '';
-    const subHtml = item.subtitle ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${item.subtitle}</span>` : '';
-    return `<button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}" onclick="selectKontrolPeriodOption('${item.value}')" class="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left transition ${rowCls}"><span class="flex items-center gap-2 min-w-0">${checkSvg}<span class="min-w-0"><span class="block text-xs font-bold truncate">${item.shortTitle}</span>${subHtml}</span></span>${badgeHtml}</button>`;
+    const subHtml = item.subtitle ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${escapeHtml(item.subtitle)}</span>` : '';
+    return `<button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}" onclick="selectKontrolPeriodOption('${escapeJs(item.value)}')" class="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left transition ${rowCls}"><span class="flex items-center gap-2 min-w-0">${checkSvg}<span class="min-w-0"><span class="block text-xs font-bold truncate">${escapeHtml(item.shortTitle)}</span>${subHtml}</span></span>${badgeHtml}</button>`;
   };
 
   const semItems = parsed.filter(p => p.section === 'semester');
@@ -277,14 +277,17 @@ function computeKontrolDataset(periode, jalur) {
     const arc = semesterArchives && semesterArchives[semId];
     if (semObj && semObj.status === 'closed' && arc && arc.students && Object.keys(arc.students).length > 0) {
       Object.values(arc.students).forEach(st => {
+        const cleanPin = String(st.pin || '').toUpperCase().trim();
+        const isPutri = Boolean((window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(cleanPin)) || /^(2UB|2WB|1WB)/.test(cleanPin));
         const asr = st.asrama || {};
         const mdn = st.mdnu || {};
-        const isExemptAsrama = Boolean(st.isLaju && !st.hasMidSemesterLaju);
+        const isExemptAsrama = Boolean(isPutri || (st.isLaju && !st.hasMidSemesterLaju));
         pushKontrolEntry({
-          pin: st.pin,
+          pin: cleanPin,
           nama: st.nama,
           kelas: st.kelas,
           kamar: st.kamar,
+          isPutri,
           isExemptAsrama,
           asrH: asr.hadir || 0,
           asrI: asr.izin || 0,
@@ -454,6 +457,21 @@ function updateKontrolBadgeCount() {
   syncKontrolBadgeDom(items.length);
 }
 
+function populateKontrolKelasSelect() {
+  const sel = document.getElementById('selectKontrolKelas');
+  if (!sel || !window.PPNUConfig) return;
+  const curVal = sel.value || 'all';
+  const putra = Array.isArray(PPNUConfig.OFFICIAL_CLASSES) ? PPNUConfig.OFFICIAL_CLASSES : [];
+  const putri = Array.isArray(PPNUConfig.PUTRI_CLASSES) ? PPNUConfig.PUTRI_CLASSES : [];
+  const all = [...putra, ...putri];
+  if (!all.length) return;
+  let html = '<option value="all">Semua Kelas</option>';
+  putra.forEach(c => { html += `<option value="${escapeHtml(c)}">Kelas ${escapeHtml(c)}</option>`; });
+  putri.forEach(c => { html += `<option value="${escapeHtml(c)}">Kelas ${escapeHtml(c)} (Putri)</option>`; });
+  sel.innerHTML = html;
+  sel.value = (curVal !== 'all' && all.includes(curVal)) ? curVal : 'all';
+}
+
 function populateKontrolKamarSelect() {
   const sel = document.getElementById('selectKontrolKamar');
   if (!sel) return;
@@ -490,8 +508,10 @@ function renderKontrolList() {
   const container = document.getElementById('kontrolListContainer');
   if (!container) return;
 
+  populateKontrolKelasSelect();
   populateKontrolKamarSelect();
-  const periode = document.getElementById('selectKontrolPeriode')?.value || 'all';
+  const cfg = getNormalizedSemesterConfig();
+  const periode = document.getElementById('selectKontrolPeriode')?.value || `sem:${cfg.activeSemesterId}`;
   const jalur = document.getElementById('selectKontrolJalur')?.value || 'both';
   const kelasFilter = document.getElementById('selectKontrolKelas')?.value || 'all';
   const kamarFilter = document.getElementById('selectKontrolKamar')?.value || 'all';
@@ -597,7 +617,7 @@ function renderKontrolList() {
         <div>
           <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(item.nama)}</h4>
           <div class="text-[11px] font-mono text-slate-500 mt-0.5">
-            PIN: <b>${item.pin}</b> &bull; Kelas ${escapeHtml(item.kelas)} &bull; Kamar ${escapeHtml(item.kamar)}
+            PIN: <b>${escapeHtml(item.pin)}</b> &bull; Kelas ${escapeHtml(item.kelas)} &bull; Kamar ${escapeHtml(item.kamar)}
           </div>
         </div>
 
@@ -616,10 +636,10 @@ function renderKontrolList() {
         ${noteHtml}
 
         <div class="grid grid-cols-2 gap-2 pt-0.5">
-          <button type="button" onclick="openModalTindakLanjut('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+          <button type="button" onclick="openModalTindakLanjut('${escapeJs(item.pin)}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
             <span>✏️ Tindak Lanjut</span>
           </button>
-          <button type="button" onclick="bukaIzinDariKontrol('${item.pin}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+          <button type="button" onclick="bukaIzinDariKontrol('${escapeJs(item.pin)}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
             <span>📄 Input Izin</span>
           </button>
         </div>
@@ -675,6 +695,7 @@ function saveTindakLanjut() {
 
   const updates = {};
   updates[`${root}/kontrolAlphaNotes/${noteKey}/${pin}`] = payload;
+  updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
 
   const btn = document.getElementById('tlBtnSave');
   if (btn) {
@@ -687,7 +708,7 @@ function saveTindakLanjut() {
       if (!kontrolAlphaNotes[noteKey]) kontrolAlphaNotes[noteKey] = {};
       if (payload === null) delete kontrolAlphaNotes[noteKey][pin];
       else kontrolAlphaNotes[noteKey][pin] = payload;
-      try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
+      try { sessionStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
       closeModalTindakLanjut();
       renderKontrolList();
       showToast(`Catatan ${pin} tersimpan.`, '✅');

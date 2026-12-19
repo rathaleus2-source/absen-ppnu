@@ -2,7 +2,12 @@
  * pengurus-nakal-takzir.js - Meja Santri Nakal & Buku Takzir
  */
 function updateNakalBadge() {
-  const keys = Object.keys(penangguhanData || {});
+  const keys = Object.keys(penangguhanData || {}).sort((a, b) => {
+    const aItem = penangguhanData[a] || {};
+    const bItem = penangguhanData[b] || {};
+    return String(bItem.tanggal || '').localeCompare(String(aItem.tanggal || ''))
+      || String(bItem.waktuDicatat || '').localeCompare(String(aItem.waktuDicatat || ''));
+  });
   const hasItems = keys.length > 0;
   const badge = document.getElementById('badgeNakalCount');
   if (badge) badge.classList.toggle('hidden', !hasItems);
@@ -12,7 +17,12 @@ function renderNakalList() {
   const container = document.getElementById('nakalListContainer');
   if (!container) return;
 
-  const keys = Object.keys(penangguhanData || {});
+  const keys = Object.keys(penangguhanData || {}).sort((a, b) => {
+    const aItem = penangguhanData[a] || {};
+    const bItem = penangguhanData[b] || {};
+    return String(bItem.tanggal || '').localeCompare(String(aItem.tanggal || ''))
+      || String(bItem.waktuDicatat || '').localeCompare(String(aItem.waktuDicatat || ''));
+  });
   if (keys.length === 0) {
     container.innerHTML = `
       <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
@@ -119,6 +129,7 @@ function beriTakzirSantriNakal(alertKey, pin, nama) {
   };
   updates[`${root}/permissionDetailsMap/${detailKey}`] = null;
   updates[`${root}/penangguhanSantri/${alertKey}`] = null;
+  updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
 
   db.ref().update(updates)
     .then(() => {
@@ -134,32 +145,32 @@ function getActiveTakzirList() {
   const listTakzir = [];
   const seen = new Set();
 
+  // Pre-index manualCellOverrides sekali agar tidak meloop di dalam pins.forEach
+  const ovrIndex = { mdnu: {}, asrama: {} };
+  Object.entries(manualCellOverrides || {}).forEach(([ovrKey, val]) => {
+    const parts = ovrKey.split('__');
+    if (parts.length < 4) return;
+    const [oPin, oTgl, , oKat] = parts;
+    if (!oPin || !oTgl || (oKat !== 'mdnu' && oKat !== 'asrama')) return;
+    if (val === 'T') {
+      if (!ovrIndex[oKat][oPin]) ovrIndex[oKat][oPin] = new Set();
+      ovrIndex[oKat][oPin].add(oTgl);
+    }
+  });
+
   ['mdnu', 'asrama'].forEach(kat => {
     const sourceMatrix = (kat === 'asrama') ? asramaMatrixData : mdnuMatrixData;
     const sessionKeys = (kat === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
-    const pins = new Set(Object.keys(sourceMatrix || {}));
-
-    // Pastikan PIN yang di-override ke 'T' meski belum ada baris matrix ikut terbaca
-    Object.keys(manualCellOverrides || {}).forEach(ovrKey => {
-      if (ovrKey.endsWith(`__${kat}`) && manualCellOverrides[ovrKey] === 'T') {
-        const p = ovrKey.split('__')[0];
-        if (p) pins.add(p);
-      }
-    });
+    const pins = new Set([...Object.keys(sourceMatrix || {}), ...Object.keys(ovrIndex[kat])]);
 
     pins.forEach(pin => {
       const pinData = sourceMatrix[pin] || {};
       const dateSet = new Set(Object.keys(pinData));
-      Object.keys(manualCellOverrides || {}).forEach(ovrKey => {
-        if (ovrKey.startsWith(`${pin}__`) && ovrKey.endsWith(`__${kat}`)) {
-          const tgl = ovrKey.split('__')[1];
-          if (tgl) dateSet.add(tgl);
-        }
-      });
+      if (ovrIndex[kat][pin]) ovrIndex[kat][pin].forEach(t => dateSet.add(t));
 
       dateSet.forEach(tgl => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return;
-        if (PPNUStorageAdapter.isDateFrozen(tgl)) return;
+        const isFrozen = Boolean(PPNUStorageAdapter.isDateFrozen(tgl));
         const daySessions = pinData[tgl] || {};
 
         sessionKeys.forEach(sesi => {
@@ -167,9 +178,10 @@ function getActiveTakzirList() {
           const ovr = manualCellOverrides && manualCellOverrides[detailKey];
           const effectiveStatus = (ovr !== undefined) ? ovr : daySessions[sesi];
           if (effectiveStatus === 'T' && !seen.has(detailKey)) {
+            const takzirObj = (takzirDetailsMap && takzirDetailsMap[detailKey]) || null;
+            if (isFrozen && !takzirObj) return;
             seen.add(detailKey);
             const sObj = rawSantriList.find(s => String(s.pin).toUpperCase().trim() === pin);
-            const takzirObj = (takzirDetailsMap && takzirDetailsMap[detailKey]) || null;
             const legacyPerm = (permissionsMap && permissionsMap[detailKey]) || null;
             const hukuman = (takzirObj && (takzirObj.hukuman || takzirObj.alasan))
               || (legacyPerm && String(legacyPerm.alasan || '').startsWith('Takzir:') ? legacyPerm.alasan : '');
@@ -180,7 +192,8 @@ function getActiveTakzirList() {
               sesi,
               kategori: kat,
               scanTime: daySessions[`${sesi}_time`] || '',
-              hukuman
+              hukuman,
+              isFrozen,
             });
           }
         });
@@ -262,13 +275,22 @@ function renderTakzirList() {
     const ketHtml = item.hukuman
       ? `<div class="text-[10.5px] text-indigo-800 bg-indigo-50/70 border border-indigo-100 rounded-lg px-2 py-1 mt-1.5"><b>Catatan:</b> ${escapeHtml(item.hukuman)}</div>`
       : '';
+    const statusBadge = item.isFrozen
+      ? `<span class="text-[9px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">🔒 Arsip Terkunci (${escapeHtml(item.kategori.toUpperCase())})</span>`
+      : `<span class="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">⚠️ Status Takzir Aktif (${escapeHtml(item.kategori.toUpperCase())})</span>`;
+    const actionFooter = item.isFrozen
+      ? `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[10.5px] text-slate-500">Tanggal terkunci &mdash; hubungi Admin untuk buka gembok jika akan dibebaskan.</div>`
+      : `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] flex items-center justify-between">
+          <span class="text-slate-500">Hukuman Takzir Selesai?</span>
+          <button type="button" onclick="bebaskanTakzir('${escapeJs(item.pin)}', '${escapeJs(item.tanggal)}', '${escapeJs(item.sesi)}', '${escapeJs(item.kategori)}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-sm flex items-center gap-1">
+            <span>✓ Bebaskan (T &rarr; H)</span>
+          </button>
+        </div>`;
     html += `
-      <div class="p-3.5 rounded-2xl bg-white border border-indigo-200 shadow-sm space-y-2.5">
+      <div class="p-3.5 rounded-2xl bg-white border ${item.isFrozen ? 'border-slate-200' : 'border-indigo-200'} shadow-sm space-y-2.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
-            <span class="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">
-              ⚠️ Status Takzir Aktif (${escapeHtml(item.kategori.toUpperCase())})
-            </span>
+            ${statusBadge}
             <h4 class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(item.nama)}</h4>
             <div class="text-[10px] text-slate-500 mt-0.5 font-mono">
               PIN: <b>${escapeHtml(item.pin)}</b> &bull; ${escapeHtml(item.tanggal)} &bull; Sesi: <b>${escapeHtml(item.sesi.toUpperCase())}</b>
@@ -276,13 +298,7 @@ function renderTakzirList() {
             ${ketHtml}
           </div>
         </div>
-
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] flex items-center justify-between">
-          <span class="text-slate-500">Hukuman Takzir Selesai?</span>
-          <button type="button" onclick="bebaskanTakzir('${escapeJs(item.pin)}', '${escapeJs(item.tanggal)}', '${escapeJs(item.sesi)}', '${escapeJs(item.kategori)}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-sm flex items-center gap-1">
-            <span>✓ Bebaskan (T &rarr; H)</span>
-          </button>
-        </div>
+        ${actionFooter}
       </div>
     `;
   });
@@ -307,6 +323,8 @@ function bebaskanTakzir(pin, dateISO, sessionKey, category) {
   updates[`${root}/${rootMat}/${cleanPin}/${dateISO}/${sessionKey}`] = 'H';
   updates[`${root}/manualCellOverrides/${detailKey}`] = 'H';
   updates[`${root}/takzirDetailsMap/${detailKey}`] = null;
+  updates[`${root}/penangguhanSantri/${dateISO}__${cleanPin}__${sessionKey}`] = null;
+  updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
 
   // Bersihkan sisa entri takzir versi lama yang sempat masuk ke permissionDetailsMap
   const legacyPerm = permissionsMap && permissionsMap[detailKey];

@@ -41,6 +41,12 @@ function getNormalizedSemesterConfig() {
 }
 
 // State Portal Keamanan (Surat Izin, Kontrol >= 15%, Nakal, Takzir)
+const PENGURUS_SENSITIVE_CACHE_KEYS = [
+  'ppnu_cached_suratIzinList',
+  'ppnu_cached_kontrolAlphaNotes',
+  'ppnu_cached_takzirIzinList',
+  'ppnu_cached_takzirDetailsMap',
+];
 let activeTab = 'izin'; // 'izin' | 'kontrol' | 'nakal' | 'takzir'
 let izinQuickFilter = 'all'; // 'all' | 'hari_ini'
 let kontrolTierFilter = 'all'; // 'all' | 'ringan' | 'sedang' | 'berat'
@@ -111,8 +117,44 @@ function checkAuthSession() {
   });
 }
 
+function clearSensitivePengurusCache() {
+  PENGURUS_SENSITIVE_CACHE_KEYS.forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+    try { sessionStorage.removeItem(k); } catch (e) {}
+  });
+  suratIzinMap = {};
+  kontrolAlphaNotes = {};
+  takzirIzinMap = {};
+  penangguhanData = {};
+  takzirDetailsMap = {};
+}
+
+function loadSensitivePengurusSessionCache() {
+  try {
+    if (!Object.keys(takzirDetailsMap || {}).length) {
+      const c = sessionStorage.getItem('ppnu_cached_takzirDetailsMap');
+      if (c) takzirDetailsMap = JSON.parse(c);
+    }
+    if (!Object.keys(kontrolAlphaNotes || {}).length) {
+      const c = sessionStorage.getItem('ppnu_cached_kontrolAlphaNotes');
+      if (c) kontrolAlphaNotes = JSON.parse(c);
+    }
+    if (!Object.keys(suratIzinMap || {}).length) {
+      const c = sessionStorage.getItem('ppnu_cached_suratIzinList');
+      if (c) suratIzinMap = JSON.parse(c);
+    }
+    if (!Object.keys(takzirIzinMap || {}).length) {
+      const c = sessionStorage.getItem('ppnu_cached_takzirIzinList');
+      if (c) takzirIzinMap = JSON.parse(c);
+    }
+    populateIzinMonthOptions();
+    populatePemberiIzinDatalist();
+  } catch (e) {}
+}
+
 function showAuthGate() {
   isPengurusLoggedIn = false;
+  clearSensitivePengurusCache();
   if (typeof toggleMobileSidebarPengurus === 'function') toggleMobileSidebarPengurus(false);
   setPengurusNavVisible(false);
   const chk = document.getElementById('pengurusAuthCheckingSection');
@@ -124,6 +166,7 @@ function showAuthGate() {
 
 function showWorkspace() {
   isPengurusLoggedIn = true;
+  loadSensitivePengurusSessionCache();
   setPengurusNavVisible(true);
   const chk = document.getElementById('pengurusAuthCheckingSection');
   if (chk) chk.classList.add('hidden');
@@ -187,17 +230,7 @@ async function logoutPengurus() {
     stopPengurusDataListeners();
     sessionStorage.removeItem('ppnu_pengurus_session_token');
     sessionStorage.removeItem('ppnu_pengurus_logged');
-    try {
-      localStorage.removeItem('ppnu_cached_suratIzinList');
-      localStorage.removeItem('ppnu_cached_kontrolAlphaNotes');
-      localStorage.removeItem('ppnu_cached_takzirIzinList');
-      localStorage.removeItem('ppnu_cached_takzirDetailsMap');
-    } catch (e) {}
-    suratIzinMap = {};
-    kontrolAlphaNotes = {};
-    takzirIzinMap = {};
-    penangguhanData = {};
-    takzirDetailsMap = {};
+    clearSensitivePengurusCache();
     if (auth) {
       try { await auth.signOut(); } catch (e) {}
     }
@@ -225,14 +258,10 @@ function loadOfflineFirstData() {
     if (cachedLiburAsr) specialLiburAsrama = JSON.parse(cachedLiburAsr);
     const cachedSabtu = localStorage.getItem('ppnu_cached_settingMalamSabtu');
     if (cachedSabtu) settingMalamSabtuPerTanggal = JSON.parse(cachedSabtu);
-    const cachedTakzir = localStorage.getItem('ppnu_cached_takzirDetailsMap');
-    if (cachedTakzir) takzirDetailsMap = JSON.parse(cachedTakzir);
-    const cachedKontrolNotes = localStorage.getItem('ppnu_cached_kontrolAlphaNotes');
-    if (cachedKontrolNotes) kontrolAlphaNotes = JSON.parse(cachedKontrolNotes);
-    const cachedSuratIzin = localStorage.getItem('ppnu_cached_suratIzinList');
-    if (cachedSuratIzin) suratIzinMap = JSON.parse(cachedSuratIzin);
-    const cachedTakzirIzin = localStorage.getItem('ppnu_cached_takzirIzinList');
-    if (cachedTakzirIzin) takzirIzinMap = JSON.parse(cachedTakzirIzin);
+    // Bersihkan sisa cache sensitif legacy dari localStorage (sekarang hanya di sessionStorage setelah login)
+    PENGURUS_SENSITIVE_CACHE_KEYS.forEach(k => {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
     const cachedSemCfg = localStorage.getItem('ppnu_cached_semesterConfig');
     if (cachedSemCfg) semesterConfig = JSON.parse(cachedSemCfg);
     const cachedSemArc = localStorage.getItem('ppnu_cached_semesterArchives');
@@ -421,7 +450,7 @@ function startPengurusDataListeners() {
     });
     bindPengurusListener(db.ref(`${root}/takzirDetailsMap`), snap => {
       takzirDetailsMap = snap.val() || {};
-      try { localStorage.setItem('ppnu_cached_takzirDetailsMap', JSON.stringify(takzirDetailsMap)); } catch (e) {}
+      try { sessionStorage.setItem('ppnu_cached_takzirDetailsMap', JSON.stringify(takzirDetailsMap)); } catch (e) {}
       schedulePengurusRender();
     });
 
@@ -448,14 +477,14 @@ function startPengurusDataListeners() {
     // Catatan Tindak Lanjut Kontrol >= 15% Alpha
     bindPengurusListener(db.ref(`${root}/kontrolAlphaNotes`), snap => {
       kontrolAlphaNotes = snap.val() || {};
-      try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
+      try { sessionStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
       schedulePengurusRender();
     });
 
     // Daftar Surat Izin Santri Resmi (Pengganti Google Form)
     bindPengurusListener(db.ref(`${root}/suratIzinList`), snap => {
       suratIzinMap = snap.val() || {};
-      try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (e) {}
+      try { sessionStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (e) {}
       populateIzinMonthOptions();
       populatePemberiIzinDatalist();
       schedulePengurusRender();
@@ -464,7 +493,7 @@ function startPengurusDataListeners() {
     // Takzir Kembali Terlambat dari Surat Izin
     bindPengurusListener(db.ref(`${root}/takzirIzinList`), snap => {
       takzirIzinMap = snap.val() || {};
-      try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (e) {}
+      try { sessionStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (e) {}
       schedulePengurusRender();
     });
 
