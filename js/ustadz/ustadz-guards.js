@@ -273,6 +273,78 @@
     return isPiketMode ? 'Piket Pengelola' : 'Ustadz';
   }
 
+  function buildAutoHadirAsatidzUpdates({
+    root,
+    dateISO,
+    sessionKey,
+    kelasCode,
+    profile,
+    isPiketMode = false,
+    mergedSchedule = [],
+    asatidzMatrixData = {},
+    wibTime,
+    frozenUntilDate,
+    scheduleMod,
+  } = {}) {
+    const empty = { updates: {}, entries: [] };
+    if (isPiketMode) return empty;
+    const myName = profile && profile.nama ? String(profile.nama).trim() : '';
+    if (!myName) return empty;
+    const myKey = myName.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!dateISO || String(dateISO) <= getFrozenDate(frozenUntilDate)) return empty;
+
+    const sessionMap = { subuh: 'pagi', sore: 'sore', pel1: 'jam1', pel2: 'jam2', pel3: 'jam3' };
+    const asatidzSesi = sessionMap[String(sessionKey || '').toLowerCase().trim()];
+    if (!asatidzSesi) return empty;
+
+    const sched = getScheduleMod(scheduleMod);
+    if (!sched || typeof sched.getScheduleForDate !== 'function' || typeof sched.expandSlotEntries !== 'function') {
+      return empty;
+    }
+
+    const kCode = String(kelasCode || '').toUpperCase().trim();
+    const daySlots = sched.getScheduleForDate(dateISO, mergedSchedule, { sesi: asatidzSesi });
+    const dayMatrix = (asatidzMatrixData && asatidzMatrixData[dateISO]) || {};
+    const skipSet = sched.SKIP_MASTER_TEACHERS;
+    const updates = {};
+    const entries = [];
+
+    daySlots.forEach(sl => {
+      const slCode = String(sl.kelasCode || '').toUpperCase().trim();
+      const matchesClass = (slCode === kCode) || (asatidzSesi === 'pagi' && (slCode === 'ASRAMA' || slCode === 'QURAN'));
+      if (!matchesClass) return;
+
+      sched.expandSlotEntries(sl).forEach(entry => {
+        if (skipSet && skipSet.has(entry.teacherName)) return;
+        const entryKeyName = String(entry.teacherName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (entryKeyName !== myKey) return;
+
+        const existing = dayMatrix[entry.entryKey];
+        if (existing && existing.status) return;
+
+        const payload = {
+          status: 'H',
+          slotId: entry.slot.id,
+          sesi: entry.slot.sesi,
+          kelompok: entry.slot.kelompok || 'Putra',
+          kelasCode: entry.slot.kelasCode || '',
+          tipe: entry.slot.tipe || 'regular',
+          teacherName: myName,
+          badalName: '',
+          catatan: `Auto Hadir dari Absen Santri (${kCode})`,
+          waktu: (wibTime && wibTime.timeStr) || '',
+          dicatatOleh: `Auto Absen Santri (${myName})`,
+          autoFromSantri: true,
+          updatedAt: new Date().toISOString(),
+        };
+        updates[`/${root}/asatidzMatrix/${dateISO}/${entry.entryKey}`] = payload;
+        entries.push({ entryKey: entry.entryKey, payload });
+      });
+    });
+
+    return { updates, entries };
+  }
+
   function syncDateInputMinBounds() {
     if (typeof document === 'undefined') return;
     const minISO = getNextDayISO(getFrozenDate());
@@ -364,6 +436,7 @@
     hasClassSubmission,
     hasAsatidzSlotSantriSaved,
     getAsatidzActorLabel,
+    buildAutoHadirAsatidzUpdates,
     syncDateInputMinBounds,
     loadOfflineCalendarCache,
     recordLocalClassSubmission,

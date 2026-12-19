@@ -202,7 +202,8 @@ function renderAsatidzList() {
       } else if (st === 'K') {
         subInfo = `<div class="text-[10.5px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 mt-1">Kosong${rec && rec.catatan ? ' &bull; ' + escapeHtml(rec.catatan) : ''}</div>`;
       } else if (st === 'H' && rec && rec.waktu) {
-        subInfo = `<div class="text-[10px] font-mono text-emerald-700 mt-0.5">Tercatat Hadir &bull; ${escapeHtml(rec.waktu)}</div>`;
+        const hLabel = rec.autoFromSantri ? 'Tercatat Hadir (Auto Absen Santri)' : 'Tercatat Hadir';
+        subInfo = `<div class="text-[10px] font-mono text-emerald-700 mt-0.5">${hLabel} &bull; ${escapeHtml(rec.waktu)}</div>`;
       }
 
       entriesHtml += `

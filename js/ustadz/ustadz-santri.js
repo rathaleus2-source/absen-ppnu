@@ -642,6 +642,33 @@ async function simpanPresensiKelas() {
     await db.ref().update(payload.updates);
     if (window.PPNUUstadzGuards) PPNUUstadzGuards.recordLocalClassSubmission(subKey, subVal);
 
+    let autoMarkedCount = 0;
+    if (window.PPNUUstadzGuards && !isPiketModeUnlocked) {
+      try {
+        const autoRes = PPNUUstadzGuards.buildAutoHadirAsatidzUpdates({
+          root: PPNUConfig.ROOT_PATH,
+          dateISO: currentDateISO,
+          sessionKey: currentSessionKey,
+          kelasCode: currentClass,
+          profile: currentUstadzProfile,
+          isPiketMode: isPiketModeUnlocked,
+          mergedSchedule: typeof getEffectiveSchedule === 'function' ? getEffectiveSchedule() : [],
+          asatidzMatrixData,
+          wibTime: PPNURules.getWIBTime(),
+        });
+        if (autoRes.entries.length > 0) {
+          await db.ref().update(autoRes.updates);
+          if (!asatidzMatrixData[currentDateISO]) asatidzMatrixData[currentDateISO] = {};
+          autoRes.entries.forEach(item => { asatidzMatrixData[currentDateISO][item.entryKey] = item.payload; });
+          try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
+          if (typeof updateAsatidzPendingBadge === 'function') updateAsatidzPendingBadge();
+          autoMarkedCount = autoRes.entries.length;
+        }
+      } catch (autoErr) {
+        console.warn('Auto-hadir asatidz dilewati:', autoErr);
+      }
+    }
+
     const ovrPrefix = `/${PPNUConfig.ROOT_PATH}/manualCellOverrides/`;
     Object.keys(payload.updates || {}).forEach(fullPath => {
       if (fullPath.startsWith(ovrPrefix)) {
@@ -658,10 +685,11 @@ async function simpanPresensiKelas() {
     renderClassPills();
 
     if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    const autoNote = autoMarkedCount > 0 ? ' + Hadir Asatidz otomatis' : '';
     if (payload.santriNakal && payload.santriNakal.length > 0) {
-      tampilkanToast(`✅ Tersimpan (${SESSION_META[currentSessionKey].short})! ${payload.santriNakal.length} santri diteruskan ke Pengurus.`);
+      tampilkanToast(`✅ Tersimpan (${SESSION_META[currentSessionKey].short})${autoNote}! ${payload.santriNakal.length} santri diteruskan ke Pengurus.`);
     } else {
-      tampilkanToast(`🎉 Presensi ${currentClass} (${SESSION_META[currentSessionKey].short}) tersimpan.`);
+      tampilkanToast(`🎉 Presensi ${currentClass} (${SESSION_META[currentSessionKey].short}) tersimpan${autoNote}.`);
     }
   } catch (err) {
     console.error('Gagal simpan presensi:', err);
