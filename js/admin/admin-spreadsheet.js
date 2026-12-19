@@ -346,7 +346,7 @@ function renderMDNUSpreadsheet() {
   const bTitle = document.getElementById('bannerMDNUTitle');
   const bSub = document.getElementById('bannerMDNUSub');
   const kelasLabel = (filterKelas === 'all') ? 'SEMUA KELAS' : `KELAS ${filterKelas}`;
-  if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU PUTRA - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
+  if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
   if (bSub) {
     bSub.textContent = dateList.length > 0
       ? `${dateList.length} Tanggal Aktif (${dateList[0].dateISO} s.d ${dateList[dateList.length - 1].dateISO})`

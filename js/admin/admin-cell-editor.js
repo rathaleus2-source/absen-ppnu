@@ -187,7 +187,7 @@ function openModalBulkSession(category, dateISO, sessionKey) {
 
     const rawVal = cell[sessionKey] || '-';
     if (category === 'asrama' && (rawVal === 'LAJU' || cell.isLaju)) return;
-    if (rawVal === 'BELUM' || rawVal === 'BELUM_MULAI' || rawVal === 'K' || rawVal === 'KKN') return;
+    if (rawVal === 'LIBUR' || rawVal === 'BELUM' || rawVal === 'BELUM_MULAI' || rawVal === 'K' || rawVal === 'KKN') return;
 
     const normStatus = ['H', 'I', 'A', 'T'].includes(rawVal) ? rawVal : '-';
     const scanTime = cell[`${sessionKey}_time`] || '';
@@ -441,6 +441,7 @@ function exportToExcel(category) {
 
   let santriList = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
   if (category === 'asrama') {
+    santriList = santriList.filter(s => !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
     const filterStatus = document.getElementById('selectStatusAsrama')?.value || 'mukim';
     if (filterStatus === 'mukim') {
       santriList = santriList.filter(s => {

@@ -45,9 +45,12 @@ const PPNURulesCellEval = {
    * @param {string} sessionKey
    * @returns {boolean}
    */
-  hasSessionDataOnDate(matrix, manualCellOverrides, dateISO, category, sessionKey) {
+  hasSessionDataOnDate(matrix, manualCellOverrides, dateISO, category, sessionKey, opts = {}) {
+    const excludePutri = Boolean(opts && opts.excludePutri);
+    const isPutriPin = (p) => /^(2UB|2WB|1WB)/.test(String(p || '').toUpperCase().trim());
     if (matrix) {
       for (const pin in matrix) {
+        if (excludePutri && isPutriPin(pin)) continue;
         const day = matrix[pin] && matrix[pin][dateISO];
         if (!day) continue;
         const val = day[sessionKey];
@@ -60,6 +63,7 @@ const PPNURulesCellEval = {
     if (manualCellOverrides) {
       const needle = `__${dateISO}__${sessionKey}__${category}`;
       for (const k in manualCellOverrides) {
+        if (excludePutri && isPutriPin(String(k).split('__')[0])) continue;
         if (k.endsWith(needle)) return true;
       }
     }
@@ -384,8 +388,11 @@ const PPNURulesCellEval = {
       const isSpecialLibur = this.isSessionHoliday(holidaysData, dateISO, 'mdnu', sess);
 
       let isScheduled = false;
-      if (isPutri && (sess === 'sore' || sess === 'pel3')) {
-        isScheduled = false; // Kelas Putri hanya wajib Jam 1 & Jam 2 MDNU
+      if (isPutri) {
+        if (sess === 'sore' || sess === 'pel3') isScheduled = false;
+        else if (dayOfWeek === 4) isScheduled = false;
+        else if (dayOfWeek === 5) isScheduled = (sess === 'pel1'); // Jumat Putri: Jam 1 wajib absen, Jam 2 Kajian Romo Yai tanpa absen
+        else isScheduled = true;
       } else if (sess === 'sore') {
         if ((dayOfWeek === 6 || dayOfWeek === 0) && is1UA) isScheduled = true;
         else if (dayOfWeek === 4 && is2WA) isScheduled = true;
@@ -418,7 +425,7 @@ const PPNURulesCellEval = {
         res[sess] = 'K';
       } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && (raw[sess] !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
         res[sess] = raw[sess];
-      } else if (dateISO >= '2026-12-01' && (isPutri ? !this.hasClassSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, classPrefix, 'mdnu', sess) : !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess))) {
+      } else if (dateISO >= '2026-12-01' && (isPutri ? !this.hasClassSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, classPrefix, 'mdnu', sess) : !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess, { excludePutri: true }))) {
         res[sess] = 'LIBUR';
         res[`${sess}_time`] = '';
       } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {

@@ -215,7 +215,7 @@ function computeKontrolDataset(periode, jalur) {
   const notesPeriod = (kontrolAlphaNotes && (kontrolAlphaNotes[noteKey] || kontrolAlphaNotes[periode || 'all'])) || {};
   const out = [];
 
-  const pushKontrolEntry = ({ pin, nama, kelas, kamar, isExemptAsrama, asrH, asrI, asrTotalAlpha, mdnH, mdnI, mdnTotalAlpha }) => {
+  const pushKontrolEntry = ({ pin, nama, kelas, kamar, isPutri = false, isExemptAsrama, asrH, asrI, asrTotalAlpha, mdnH, mdnI, mdnTotalAlpha }) => {
     const asrTotalJP = asrH + asrI + asrTotalAlpha;
     const asrTier = isExemptAsrama
       ? PPNUStorageAdapter.classifyAlphaTier(0, 0)
@@ -259,6 +259,7 @@ function computeKontrolDataset(periode, jalur) {
       nama: nama || pin,
       kelas: kelas || '-',
       kamar: kamar || '-',
+      isPutri: Boolean(isPutri),
       isExemptAsrama,
       asrama: { hadir: asrH, izin: asrI, alpha: asrTotalAlpha, jp: asrTotalJP, ...asrTier },
       mdnu: { hadir: mdnH, izin: mdnI, alpha: mdnTotalAlpha, jp: mdnTotalJP, ...mdnTier },
@@ -331,7 +332,8 @@ function computeKontrolDataset(periode, jalur) {
     const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
     if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
 
-    const isLaju = (asrSt === 'laju' || asrSt === 'kantin' || mdnSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
+    const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(pin));
+    const isLaju = isPutri || (asrSt === 'laju' || asrSt === 'kantin' || mdnSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
     const hasMidLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
     const skipLiveAsrama = isLaju && !hasMidLaju;
 
@@ -412,6 +414,7 @@ function computeKontrolDataset(periode, jalur) {
       nama: s.nama || s.name || pin,
       kelas,
       kamar: s.kamar || '-',
+      isPutri,
       isExemptAsrama: skipLiveAsrama && !wasMukimInClosed,
       asrH,
       asrI,
@@ -554,9 +557,11 @@ function renderKontrolList() {
     const asrBoxCls = item.isExemptAsrama
       ? 'bg-slate-50 border-slate-200 text-slate-500'
       : (item.asrama.isOverLimit ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50/70 border-emerald-200 text-emerald-900');
-    const asrText = item.isExemptAsrama
-      ? '<div class="text-xs font-bold text-slate-500">Laju / Bebas</div><div class="text-[10px] text-slate-400">Tidak wajib asrama</div>'
-      : `<div class="text-sm font-black font-mono">${item.asrama.percentLabel}</div><div class="text-[10px] font-mono opacity-80">${item.asrama.alpha} Alpa / ${item.asrama.jp} JP</div>`;
+    const asrText = item.isPutri
+      ? '<div class="text-xs font-bold text-amber-900">MDNU Putri</div><div class="text-[10px] text-slate-400">Tidak wajib asrama</div>'
+      : (item.isExemptAsrama
+          ? '<div class="text-xs font-bold text-slate-500">Laju / Bebas</div><div class="text-[10px] text-slate-400">Tidak wajib asrama</div>'
+          : `<div class="text-sm font-black font-mono">${item.asrama.percentLabel}</div><div class="text-[10px] font-mono opacity-80">${item.asrama.alpha} Alpa / ${item.asrama.jp} JP</div>`);
 
     const mdnBoxCls = item.mdnu.isOverLimit
       ? 'bg-rose-50 border-rose-200 text-rose-900'
@@ -729,7 +734,7 @@ function copyKontrolWaReport() {
     if (!arr || arr.length === 0) return;
     lines.push(`*${title} (${arr.length} Santri)*`);
     arr.forEach((item, idx) => {
-      const asrStr = item.isExemptAsrama ? 'Laju' : `${item.asrama.percentLabel} (${item.asrama.alpha}/${item.asrama.jp})`;
+      const asrStr = item.isPutri ? 'Putri' : (item.isExemptAsrama ? 'Laju' : `${item.asrama.percentLabel} (${item.asrama.alpha}/${item.asrama.jp})`);
       const mdnStr = `${item.mdnu.percentLabel} (${item.mdnu.alpha}/${item.mdnu.jp})`;
       const fu = item.tlStatus !== 'belum' ? ` | ${getFollowUpStatusMeta(item.tlStatus).label}` : '';
       lines.push(`${idx + 1}. ${item.nama} (${item.kelas}/${item.kamar}) — Asr: ${asrStr} | MDNU: ${mdnStr}${fu}`);

@@ -68,6 +68,9 @@ const PPNURules = {
     '2WA': 'Kelas 2 Wustho (2WA)',
     '1UA': 'Kelas 1 Ulya (1UA)',
     '2UA': 'Kelas 2 Ulya (2UA)',
+    '2UB': 'Kelas 2 Ulya B (2UB)',
+    '2WB': 'Kelas 2 Wustho B (2WB)',
+    '1WB': 'Kelas 1 Wustho B (1WB)',
   },
 
   /**
@@ -169,7 +172,7 @@ const PPNURules = {
       if (category === 'mdnu') {
         if (sessionKey === 'sore' || sessionKey === 'pel3') return false;
         if (dayIndex === 4) return false;
-        if (dayIndex === 5) return sessionKey !== settingMalamSabtu;
+        if (dayIndex === 5) return sessionKey === 'pel1'; // Jumat Putri: Jam 1 wajib absen, Jam 2 Kajian Romo Yai tanpa absen
         return true;
       }
       return false;

@@ -130,7 +130,7 @@ function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabe
   if (bTitle) {
     bTitle.textContent = isAsr
       ? `REKAPITULASI ASRAMA PUTRA${labelKelas} - ${namaBulanLabel.toUpperCase()}`
-      : `TABEL REKAPITULASI MDNU PUTRA - ${labelKelas} (${namaBulanLabel.toUpperCase()})`;
+      : `TABEL REKAPITULASI MDNU - ${labelKelas} (${namaBulanLabel.toUpperCase()})`;
   }
   if (bSub) {
     const modeDesc = String(periodVal || '').trim() === 'all' ? 'Gabungan 1 Tahun' : 'Arsip Final';

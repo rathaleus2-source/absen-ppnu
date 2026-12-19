@@ -33,14 +33,14 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <!-- Modul Internal v2.0 -->
-  <script src="js/config.js?v=2.5.7"></script>
+  <script src="js/config.js?v=2.6.6"></script>
   <script src="js/shared-utils.js?v=2.5.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.5.0"></script>
-  <script src="js/session-rules.js?v=2.6.1"></script>
-  <script src="js/session-cell-eval.js?v=2.6.1"></script>
-  <script src="js/storage-adapter.js?v=2.6.2"></script>
-  <script src="js/semester-period.js?v=2.6.1"></script>
+  <script src="js/santri-store.js?v=2.6.6"></script>
+  <script src="js/session-rules.js?v=2.6.6"></script>
+  <script src="js/session-cell-eval.js?v=2.6.6"></script>
+  <script src="js/storage-adapter.js?v=2.6.6"></script>
+  <script src="js/semester-period.js?v=2.6.6"></script>
 
   <style>
     :root {
@@ -658,7 +658,7 @@
         <!-- 2. RAPOR MDNU (SYARAT AKADEMIK SEKOLAH NGAJI) -->
         <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
           <div class="flex items-center justify-between font-bold">
-            <span class="text-slate-800 flex items-center gap-1.5">
+            <span id="modalMdnuTitleText" class="text-slate-800 flex items-center gap-1.5">
               <span>🏢</span> Rapor Madrasah MDNU (Sore & Pel 1-3)
             </span>
             <span id="modalMdnuBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -687,7 +687,7 @@
         </div>
 
         <!-- 3. RAPOR ASRAMA PUTRA (SYARAT KEMUKIMAN PONDOK) -->
-        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+        <div id="modalAsramaCard" class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
           <div class="flex items-center justify-between font-bold">
             <span class="text-slate-800 flex items-center gap-1.5">
               <span>🕌</span> Rapor Asrama Putra (Subuh & Malam)
@@ -718,7 +718,7 @@
         </div>
 
         <!-- 4. LOG SCAN FINGERPRINT HARI INI -->
-        <div class="p-2.5 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] flex items-center justify-between">
+        <div id="modalFpLogBox" class="p-2.5 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] flex items-center justify-between">
           <span class="text-slate-500">Scan Finger Mesin Hari Ini:</span>
           <span class="font-mono font-bold text-emerald-700" id="modalFpLog">Belum Tap</span>
         </div>
@@ -774,9 +774,9 @@
   </div>
 
   <!-- ================= LOGIKA JAVASCRIPT & ENGINE REKAP ================= -->
-  <script src="js/santri/santri-core.js?v=2.5.5"></script>
-  <script src="js/santri/santri-spreadsheet.js?v=2.5.6"></script>
-  <script src="js/santri/santri-kartu.js?v=2.5.7"></script>
-  <script src="js/santri/santri-modal.js?v=2.5.5"></script>
+  <script src="js/santri/santri-core.js?v=2.6.6"></script>
+  <script src="js/santri/santri-spreadsheet.js?v=2.6.6"></script>
+  <script src="js/santri/santri-kartu.js?v=2.6.6"></script>
+  <script src="js/santri/santri-modal.js?v=2.6.6"></script>
 </body>
 </html>

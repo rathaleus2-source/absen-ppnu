@@ -205,7 +205,7 @@ function renderSessionPills() {
   if (access.restricted) {
     container.className = 'flex flex-wrap gap-1.5 md:justify-end';
     if (keys.length === 0) {
-      container.innerHTML = `<div class="text-[11px] font-semibold text-slate-500 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">Tidak ada jadwal Putra hari ini</div>`;
+      container.innerHTML = `<div class="text-[11px] font-semibold text-slate-500 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">Tidak ada jadwal mengajar hari ini</div>`;
       return;
     }
   } else {
@@ -391,6 +391,7 @@ function gantiKelas(newClass) {
   currentClass = newClass;
   hasUnsavedChanges = false;
   localAttendanceState = {};
+  evaluateActiveSession(PPNURules.getWIBTime());
   updateSaveButtonUI();
   renderClassPills();
   renderClassStudents();

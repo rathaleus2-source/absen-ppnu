@@ -13,8 +13,9 @@ function bukaModalDetail(pin) {
   const asramaStatus = isSnapMode
     ? String(santri.status || 'mukim').toLowerCase().trim()
     : String((statusSantriAsrama && statusSantriAsrama[pin]) || santri.status || 'mukim').toLowerCase().trim();
-  const isLaju = (asramaStatus === 'laju' || asramaStatus === 'kantin');
-  const isKantin = (asramaStatus === 'kantin');
+  const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(pin));
+  const isLaju = isPutri || (asramaStatus === 'laju' || asramaStatus === 'kantin');
+  const isKantin = (!isPutri && asramaStatus === 'kantin');
   const rekap = hitungRekapSantri(pin, isLaju, null, activePeriod);
 
   const cfg = getNormalizedSemesterConfig();
@@ -30,7 +31,8 @@ function bukaModalDetail(pin) {
   const fpTime = mToday.sore_time || mToday.pel1_time || mToday.pel2_time || mToday.pel3_time || aToday.subuh_time || aToday.malam_time || '';
 
   let domisiliText = 'Santri Mukim';
-  if (isKantin) domisiliText = 'Santri Kantin (Laju Khusus)';
+  if (isPutri) domisiliText = 'Santri Putri (MDNU)';
+  else if (isKantin) domisiliText = 'Santri Kantin (Laju Khusus)';
   else if (isLaju) domisiliText = 'Santri Laju';
   else if (asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) domisiliText = 'Santri Cuti';
 
@@ -42,18 +44,21 @@ function bukaModalDetail(pin) {
   const boxVonis = document.getElementById('modalVonisNaikKelas');
   if (rekap.isNaikKelasAman) {
     boxVonis.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1';
+    const amanDesc = isPutri
+      ? `Kehadiran MDNU (${rekap.mdnu.alphaPercent}%) aman di bawah batas toleransi 15%. Rapor siap diproses.`
+      : `Kehadiran MDNU (${rekap.mdnu.alphaPercent}%) dan Asrama (${rekap.asrama.alphaPercent}%) keduanya aman di bawah batas toleransi 15%. Rapor siap diproses.`;
     boxVonis.innerHTML = `
       <div class="flex items-center gap-1.5 font-bold text-xs text-emerald-800">
         <span>🎉 Selamat! Memenuhi Syarat Naik Kelas</span>
       </div>
       <p class="text-[11px] text-emerald-700 leading-relaxed">
-        Kehadiran MDNU (${rekap.mdnu.alphaPercent}%) dan Asrama (${rekap.asrama.alphaPercent}%) keduanya aman di bawah batas toleransi 15%. Rapor siap diproses.
+        ${amanDesc}
       </p>
     `;
   } else {
     let alasan = [];
     if (!rekap.mdnu.isSafe) alasan.push(`MDNU alpa ${rekap.mdnu.alphaPercent}% (butuh +${rekap.mdnu.neededSessions} jam)`);
-    if (!rekap.asrama.isSafe) alasan.push(`Asrama alpa ${rekap.asrama.alphaPercent}% (butuh +${rekap.asrama.neededSessions} sesi)`);
+    if (!isPutri && !rekap.asrama.isSafe) alasan.push(`Asrama alpa ${rekap.asrama.alphaPercent}% (butuh +${rekap.asrama.neededSessions} sesi)`);
 
     boxVonis.className = 'p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1';
     boxVonis.innerHTML = `
@@ -67,6 +72,12 @@ function bukaModalDetail(pin) {
   }
 
   // 2. Data Rapor MDNU
+  const mdnuTitleEl = document.getElementById('modalMdnuTitleText');
+  if (mdnuTitleEl) {
+    mdnuTitleEl.innerHTML = isPutri
+      ? '<span>🏢</span> Rapor Madrasah MDNU (Jam 1 &amp; 2)'
+      : '<span>🏢</span> Rapor Madrasah MDNU (Sore &amp; Pel 1-3)';
+  }
   const mdnuBadge = document.getElementById('modalMdnuBadge');
   mdnuBadge.className = rekap.mdnu.isSafe 
     ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800'
@@ -79,6 +90,10 @@ function bukaModalDetail(pin) {
   document.getElementById('modalMdnuCalcMsg').innerText = rekap.mdnu.message;
 
   // 3. Data Rapor Asrama
+  const asramaCard = document.getElementById('modalAsramaCard');
+  if (asramaCard) asramaCard.classList.toggle('hidden', isPutri);
+  const fpLogBox = document.getElementById('modalFpLogBox');
+  if (fpLogBox) fpLogBox.classList.toggle('hidden', isPutri);
   const asramaBadge = document.getElementById('modalAsramaBadge');
   asramaBadge.className = rekap.asrama.isSafe 
     ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
@@ -243,6 +258,7 @@ function renderModalTimeline() {
   const pin = currentModalPin;
   const container = document.getElementById('modalTimelineContainer');
   if (!pin || !container) return;
+  const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(pin));
 
   const mdnuHistory = mdnuMatrixData[pin] || {};
   const asramaHistory = asramaMatrixData[pin] || {};
@@ -363,14 +379,19 @@ function renderModalTimeline() {
         })
       : { subuh: '-', malam: '-' };
 
-    const mdnuList = [
-      { key: 'sore', label: 'Sore', val: mdnCell.sore, time: mdnCell.sore_time, manual: Boolean(mdnCell.sore_manual) },
-      { key: 'pel1', label: 'Pel 1', val: mdnCell.pel1, time: mdnCell.pel1_time, manual: Boolean(mdnCell.pel1_manual) },
-      { key: 'pel2', label: 'Pel 2', val: mdnCell.pel2, time: mdnCell.pel2_time, manual: Boolean(mdnCell.pel2_manual) },
-      { key: 'pel3', label: 'Pel 3', val: mdnCell.pel3, time: mdnCell.pel3_time, manual: Boolean(mdnCell.pel3_manual) }
-    ];
+    const mdnuList = isPutri
+      ? [
+          { key: 'pel1', label: 'Jam 1', val: mdnCell.pel1, time: mdnCell.pel1_time, manual: Boolean(mdnCell.pel1_manual) },
+          { key: 'pel2', label: 'Jam 2', val: mdnCell.pel2, time: mdnCell.pel2_time, manual: Boolean(mdnCell.pel2_manual) }
+        ]
+      : [
+          { key: 'sore', label: 'Sore', val: mdnCell.sore, time: mdnCell.sore_time, manual: Boolean(mdnCell.sore_manual) },
+          { key: 'pel1', label: 'Pel 1', val: mdnCell.pel1, time: mdnCell.pel1_time, manual: Boolean(mdnCell.pel1_manual) },
+          { key: 'pel2', label: 'Pel 2', val: mdnCell.pel2, time: mdnCell.pel2_time, manual: Boolean(mdnCell.pel2_manual) },
+          { key: 'pel3', label: 'Pel 3', val: mdnCell.pel3, time: mdnCell.pel3_time, manual: Boolean(mdnCell.pel3_manual) }
+        ];
 
-    const asramaList = [
+    const asramaList = isPutri ? [] : [
       { key: 'subuh', label: 'Subuh', val: asrCell.subuh, time: asrCell.subuh_time, manual: Boolean(asrCell.subuh_manual) },
       { key: 'malam', label: 'Malam', val: asrCell.malam, time: asrCell.malam_time, manual: Boolean(asrCell.malam_manual) }
     ];
@@ -502,23 +523,23 @@ function renderModalTimeline() {
         <div class="bg-white/90 p-2 rounded-xl border border-slate-150 space-y-1">
           <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span class="flex items-center gap-1">🏢 <span>MDNU (Ngaji Kitab)</span></span>
-            <span class="text-[9px] font-mono text-slate-400 font-normal">Sore & Pel 1-3</span>
+            <span class="text-[9px] font-mono text-slate-400 font-normal">${isPutri ? 'Jam 1 &amp; 2' : 'Sore &amp; Pel 1-3'}</span>
           </div>
-          <div class="grid grid-cols-4 gap-1">
+          <div class="grid ${isPutri ? 'grid-cols-2' : 'grid-cols-4'} gap-1">
             ${r.mdnuList.map(s => renderSessionBadge(s.label, s.val, s.time, s.manual)).join('')}
           </div>
         </div>
 
-        <!-- Sesi Asrama -->
+        ${!isPutri ? `<!-- Sesi Asrama -->
         <div class="bg-white/90 p-2 rounded-xl border border-slate-150 space-y-1">
           <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span class="flex items-center gap-1">🕌 <span>Asrama Pondok</span></span>
-            <span class="text-[9px] font-mono text-slate-400 font-normal">Subuh & Malam</span>
+            <span class="text-[9px] font-mono text-slate-400 font-normal">Subuh &amp; Malam</span>
           </div>
           <div class="grid grid-cols-2 gap-1">
             ${r.asramaList.map(s => renderSessionBadge(s.label, s.val, s.time, s.manual)).join('')}
           </div>
-        </div>
+        </div>` : ''}
 
         <!-- Catatan Surat Izin jika ada -->
         ${r.permList && r.permList.length > 0 ? r.permList.map(p => `

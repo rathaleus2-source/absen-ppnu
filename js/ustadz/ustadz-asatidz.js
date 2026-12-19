@@ -161,6 +161,7 @@ function renderAsatidzList() {
       ? PPNUUstadzGuards.evaluateAsatidzEntryGuard({
           sesi: slot.sesi,
           targetDateISO: dateISO,
+          classId: slot.kelasCode,
           isPiketMode: isPiketModeUnlocked,
         })
       : PPNUAsatidzSchedule.evaluateSessionTimeLock({
@@ -255,10 +256,12 @@ function renderAsatidzList() {
 function getAsatidzEntryLock(entryKey, dateISO) {
   const entry = window._asatidzEntryMap && window._asatidzEntryMap[entryKey];
   const sesi = (entry && entry.slot && entry.slot.sesi) || 'jam1';
+  const classId = (entry && entry.slot && entry.slot.kelasCode) || '';
   if (window.PPNUUstadzGuards) {
     return PPNUUstadzGuards.evaluateAsatidzEntryGuard({
       sesi,
       targetDateISO: dateISO,
+      classId,
       isPiketMode: isPiketModeUnlocked,
     });
   }

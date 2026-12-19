@@ -562,7 +562,7 @@ function ubahTanggalUstadz() {
 
 function evaluateActiveSession(wib) {
   const liveKey = window.PPNUUstadzGuards
-    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib })
+    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: currentClass })
     : '';
 
   liveDetectedSessionKey = liveKey;
@@ -592,6 +592,7 @@ function evaluateActiveSession(wib) {
     ? PPNUUstadzGuards.evaluateSantriSessionGuard({
         sessionKey: currentSessionKey,
         targetDateISO: currentDateISO,
+        classId: currentClass,
         wibTime: wib,
         isPiketMode: isPiketModeUnlocked,
       })

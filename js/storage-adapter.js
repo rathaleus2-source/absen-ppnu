@@ -321,7 +321,7 @@ const PPNUStorageAdapter = {
    * dengan menghormati gembok freeze, pembebasan asrama santri Laju/Kantin,
    * serta rentang Mulai Sesi s.d. Sampai Sesi lintas hari.
    */
-  buildIzinSessionKeys({ pin, startDateISO, endDateISO, modeSesi = 'all', startSesi = 'asrama_subuh', endSesi = 'asrama_malam', sessions = [], isExemptAsrama = false, frozenUntilDate = null } = {}) {
+  buildIzinSessionKeys({ pin, startDateISO, endDateISO, modeSesi = 'all', startSesi = 'asrama_subuh', endSesi = 'asrama_malam', sessions = [], isExemptAsrama = false, isPutri = null, frozenUntilDate = null } = {}) {
     const cleanPin = this.sanitizePin(pin);
     if (!cleanPin || !/^\d{4}-\d{2}-\d{2}$/.test(String(startDateISO || ''))) {
       return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
@@ -330,6 +330,16 @@ const PPNUStorageAdapter = {
     if (endISO < startDateISO) {
       return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
     }
+
+    const putriFlag = (isPutri === null || isPutri === undefined)
+      ? /^(2UB|2WB|1WB)/.test(cleanPin)
+      : Boolean(isPutri);
+    const exemptAsr = Boolean(isExemptAsrama || putriFlag);
+    const isAllowedForStudent = (s) => {
+      if (exemptAsr && s.cat === 'asrama') return false;
+      if (putriFlag && !(s.id === 'mdnu_pel1' || s.id === 'mdnu_pel2')) return false;
+      return true;
+    };
 
     const ORDERED_SESSIONS = [
       { id: 'asrama_subuh', cat: 'asrama', sess: 'subuh', order: 0 },
@@ -355,7 +365,7 @@ const PPNUStorageAdapter = {
       (Array.isArray(sessions) ? sessions : []).forEach(s => {
         const mapped = byId[s];
         if (!mapped) return;
-        if (isExemptAsrama && mapped.cat === 'asrama') return;
+        if (!isAllowedForStudent(mapped)) return;
         customPairs.push(mapped);
       });
     } else {
@@ -392,7 +402,7 @@ const PPNUStorageAdapter = {
           const dayMin = (dateISO === startDateISO) ? startOrder : 0;
           const dayMax = (dateISO === endISO) ? endOrder : 5;
           ORDERED_SESSIONS.forEach(s => {
-            if (s.order >= dayMin && s.order <= dayMax && !(isExemptAsrama && s.cat === 'asrama')) {
+            if (s.order >= dayMin && s.order <= dayMax && isAllowedForStudent(s)) {
               keys.push(`${cleanPin}__${dateISO}__${s.sess}__${s.cat}`);
             }
           });

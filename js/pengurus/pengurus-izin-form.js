@@ -42,8 +42,17 @@ function getEffectiveFreezeDate() {
   return '2026-11-30';
 }
 
+function isPutriSantriPin(pin) {
+  const cleanPin = String(pin || '').toUpperCase().trim();
+  if (window.PPNUSantriStore && typeof window.PPNUSantriStore.isPutriClass === 'function') {
+    return window.PPNUSantriStore.isPutriClass(cleanPin);
+  }
+  return /^(2UB|2WB|1WB)/.test(cleanPin);
+}
+
 function isSantriExemptAsrama(pin, sObj) {
   const cleanPin = String(pin || '').toUpperCase().trim();
+  if (isPutriSantriPin(cleanPin)) return true;
   const asr = String((statusAsramaMap && statusAsramaMap[cleanPin]) || (sObj && sObj.status) || 'mukim').toLowerCase().trim();
   const mdn = String((statusMDNUMap && statusMDNUMap[cleanPin]) || '').toLowerCase().trim();
   return asr === 'laju' || asr === 'kantin' || mdn === 'kantin';
@@ -65,6 +74,7 @@ function getActiveNonBoyongSantri() {
       nama: s.nama || s.name || pin,
       kelas: kelas || '-',
       kamar: s.kamar || '-',
+      isPutri: isPutriSantriPin(pin),
       isExemptAsrama: isSantriExemptAsrama(pin, s),
     });
   });
@@ -98,9 +108,10 @@ function formatSantriMetaCompact(s) {
   if (!s) return 'Santri Aktif';
   const kls = (s.kelas && s.kelas !== '-') ? String(s.kelas).trim() : '';
   const kmRaw = String(s.kamar || '').trim();
-  const kmIsTag = ['-', 'laju', 'kantin', 'laju/kantin'].includes(kmRaw.toLowerCase());
+  const kmIsTag = ['-', 'laju', 'kantin', 'laju/kantin', 'putri'].includes(kmRaw.toLowerCase());
   const kmPart = (!kmIsTag && kmRaw) ? `Km. ${kmRaw}` : '';
-  const statusPart = s.isExemptAsrama ? 'Laju/Kantin' : '';
+  const isPutri = Boolean(s.isPutri || isPutriSantriPin(s.pin));
+  const statusPart = isPutri ? 'Putri (MDNU)' : (s.isExemptAsrama ? 'Laju/Kantin' : '');
   return [kls, kmPart, statusPart].filter(Boolean).join(' • ') || 'Santri Aktif';
 }
 
@@ -240,11 +251,18 @@ function updateIzinSantriStatusHint() {
     return;
   }
   const santri = getActiveNonBoyongSantri().find(s => s.pin === pin);
+  const isPutri = santri ? Boolean(santri.isPutri) : isPutriSantriPin(pin);
   const isExempt = santri ? santri.isExemptAsrama : isSantriExemptAsrama(pin);
   badge.classList.remove('hidden');
-  if (isExempt) {
+  if (isPutri) {
+    badge.innerText = 'Santri Putri (MDNU)';
+    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+    note.innerHTML = 'ℹ️ Surat izin santri <b>Putri (MDNU)</b> otomatis hanya diterapkan pada <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Asrama, Sore, &amp; Jam 3).';
+    note.classList.remove('hidden');
+  } else if (isExempt) {
     badge.innerText = 'Santri Laju / Kantin';
     badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+    note.innerHTML = 'ℹ️ Santri <b>Laju / Kantin</b> otomatis dibebaskan dari sesi Asrama (Subuh &amp; Malam). Izin hanya diterapkan pada sesi MDNU.';
     note.classList.remove('hidden');
   } else {
     badge.innerText = 'Santri Mukim';
@@ -528,6 +546,7 @@ function handleSimpanSuratIzin(e) {
     endSesi,
     sessions,
     isExemptAsrama,
+    isPutri: isPutriSantriPin(pin),
     frozenUntilDate: freezeDate,
   });
 

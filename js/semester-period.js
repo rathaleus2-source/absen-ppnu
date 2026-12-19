@@ -376,12 +376,14 @@ const PPNUSemesterPeriod = {
     (santriList || []).forEach(s => {
       if (!s || !s.pin || s.pin === '-') return;
       const pin = this.sanitizePin(s.pin);
+      if (tanggalMulaiSantri && tanggalMulaiSantri[pin] && sem.endDate && tanggalMulaiSantri[pin] > sem.endDate) return;
       const statusAsrama = String((statusSantriAsrama && statusSantriAsrama[pin]) || s.status || 'mukim').toLowerCase().trim();
       const statusMDNU = String((statusSantriMDNU && statusSantriMDNU[pin]) || s.status || 'mukim').toLowerCase().trim();
       if (statusAsrama === 'boyong' || statusMDNU === 'boyong' || s.status === 'boyong') return;
 
-      const isKantin = (statusAsrama === 'kantin');
-      const isLaju = (statusAsrama === 'laju' || isKantin);
+      const isPutri = /^(2UB|2WB|1WB)/.test(pin);
+      const isKantin = (!isPutri && statusAsrama === 'kantin');
+      const isLaju = isPutri || (statusAsrama === 'laju' || isKantin);
       const hasMidSemesterLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
 
       // 1. MDNU

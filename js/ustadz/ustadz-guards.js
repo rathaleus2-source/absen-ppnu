@@ -3,7 +3,13 @@
  */
 (function (globalObj) {
   const PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
+  const PUTRI_CLASSES = ['2UB', '2WB', '1WB'];
   const DEFAULT_FROZEN = '2026-11-30';
+
+  function isPutriCode(code) {
+    const clean = String(code || '').toUpperCase().trim();
+    return PUTRI_CLASSES.some(c => clean.startsWith(c));
+  }
 
   const state = {
     holidaysMap: {},
@@ -73,40 +79,68 @@
     return { cat: 'mdnu', sess: s || 'pel1' };
   }
 
-  function isSessionOffByCalendar({ sessionKey, dateISO, holidaysMap, malamSabtuMap, rules } = {}) {
+  function isSessionOffByCalendar({ sessionKey, dateISO, classId = '', holidaysMap, malamSabtuMap, rules } = {}) {
     if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) {
       return { isOff: false, reason: '', badgeText: '', message: '' };
     }
     const { cat, sess } = mapAsatidzSesiToCategorySession(sessionKey);
     const dow = getDayIndexFromISO(dateISO);
+    const isPutri = isPutriCode(classId);
 
-    if (sess === 'subuh' && (dow === 0 || dow === 5)) {
-      return {
-        isOff: true,
-        reason: 'routine_holiday',
-        badgeText: '🔒 Libur Rutin Subuh',
-        message: 'Sesi Pagi libur rutin Jumat & Ahad. Buka Mode Piket jika ada kegiatan khusus.',
-      };
-    }
-
-    if (dow === 4 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
-      return {
-        isOff: true,
-        reason: 'thursday_night_holiday',
-        badgeText: '🔒 Libur Kamis Malam',
-        message: 'Kamis malam (Malam Jumat) rutin libur MDNU.',
-      };
-    }
-
-    if (dow === 5 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
-      const borrowed = getBorrowedMalamSabtuSession(dateISO, malamSabtuMap);
-      if (sess === borrowed) {
+    if (isPutri) {
+      if (sess === 'subuh' || sess === 'sore' || sess === 'pel3') {
         return {
           isOff: true,
-          reason: 'malam_sabtu_borrowed',
-          badgeText: '🔒 Dipakai Asrama',
-          message: 'Sesi ini dipakai kegiatan Asrama (Malam Sabtu), tidak ada kelas MDNU.',
+          reason: 'putri_no_session',
+          badgeText: '🔒 Di Luar Sesi Putri',
+          message: 'Kelas Putri hanya mengikuti MDNU Jam 1 & Jam 2.',
         };
+      }
+      if (dow === 4) {
+        return {
+          isOff: true,
+          reason: 'thursday_night_holiday',
+          badgeText: '🔒 Libur Kamis Malam',
+          message: 'Kamis malam (Malam Jumat) rutin libur MDNU.',
+        };
+      }
+      if (dow === 5 && sess === 'pel2') {
+        return {
+          isOff: true,
+          reason: 'putri_friday_kajian',
+          badgeText: '🔒 Kajian Umum (Tanpa Absen)',
+          message: 'Jumat malam Jam 2 (Kajian Romo Yai) kelas Putri ngaji tanpa absen.',
+        };
+      }
+    } else {
+      if (sess === 'subuh' && (dow === 0 || dow === 5)) {
+        return {
+          isOff: true,
+          reason: 'routine_holiday',
+          badgeText: '🔒 Libur Rutin Subuh',
+          message: 'Sesi Pagi libur rutin Jumat & Ahad. Buka Mode Piket jika ada kegiatan khusus.',
+        };
+      }
+
+      if (dow === 4 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
+        return {
+          isOff: true,
+          reason: 'thursday_night_holiday',
+          badgeText: '🔒 Libur Kamis Malam',
+          message: 'Kamis malam (Malam Jumat) rutin libur MDNU.',
+        };
+      }
+
+      if (dow === 5 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
+        const borrowed = getBorrowedMalamSabtuSession(dateISO, malamSabtuMap);
+        if (sess === borrowed) {
+          return {
+            isOff: true,
+            reason: 'malam_sabtu_borrowed',
+            badgeText: '🔒 Dipakai Asrama',
+            message: 'Sesi ini dipakai kegiatan Asrama (Malam Sabtu), tidak ada kelas MDNU.',
+          };
+        }
       }
     }
 
@@ -125,7 +159,7 @@
     return { isOff: false, reason: '', badgeText: '', message: '' };
   }
 
-  function detectLiveSantriSession({ wibTime, holidaysMap, malamSabtuMap, rules } = {}) {
+  function detectLiveSantriSession({ wibTime, classId = '', holidaysMap, malamSabtuMap, rules } = {}) {
     if (!wibTime || !wibTime.dateISO || !wibTime.timeStr) return '';
     const time = String(wibTime.timeStr).slice(0, 5);
     const dateISO = wibTime.dateISO;
@@ -139,13 +173,14 @@
     else if (time >= '21:00' && time <= '22:30') candidate = 'pel3';
 
     if (!candidate) return '';
-    const off = isSessionOffByCalendar({ sessionKey: candidate, dateISO, holidaysMap, malamSabtuMap, rules });
+    const off = isSessionOffByCalendar({ sessionKey: candidate, dateISO, classId, holidaysMap, malamSabtuMap, rules });
     return off.isOff ? '' : candidate;
   }
 
   function evaluateSantriSessionGuard({
     sessionKey,
     targetDateISO,
+    classId = '',
     wibTime,
     isPiketMode = false,
     holidaysMap,
@@ -165,7 +200,7 @@
       };
     }
 
-    const off = isSessionOffByCalendar({ sessionKey, dateISO: targetDateISO, holidaysMap, malamSabtuMap, rules });
+    const off = isSessionOffByCalendar({ sessionKey, dateISO: targetDateISO, classId, holidaysMap, malamSabtuMap, rules });
     if (!isPiketMode && off.isOff) {
       return {
         allowed: false,
@@ -190,13 +225,14 @@
   function evaluateAsatidzEntryGuard({
     sesi,
     targetDateISO,
+    classId = '',
     isPiketMode = false,
     holidaysMap,
     malamSabtuMap,
     frozenUntilDate,
     rules,
   } = {}) {
-    const holidayInfo = isSessionOffByCalendar({ sessionKey: sesi, dateISO: targetDateISO, holidaysMap, malamSabtuMap, rules });
+    const holidayInfo = isSessionOffByCalendar({ sessionKey: sesi, dateISO: targetDateISO, classId, holidaysMap, malamSabtuMap, rules });
     const frozen = getFrozenDate(frozenUntilDate);
     if (targetDateISO && String(targetDateISO) <= frozen) {
       return {
@@ -232,6 +268,7 @@
     return isSessionOffByCalendar({
       sessionKey: slot.sesi,
       dateISO,
+      classId: slot.kelasCode || '',
       holidaysMap,
       malamSabtuMap,
       rules,

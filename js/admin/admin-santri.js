@@ -9,18 +9,20 @@ function renderSantriIndukList() {
   const search = (document.getElementById('inputSearchSantriInduk')?.value || '').toLowerCase().trim();
 
   // Counts
-  let cAll = list.length, cMukim = 0, cLaju = 0, cKantin = 0, cCuti = 0, cBoyong = 0;
+  let cAll = list.length, cMukim = 0, cLaju = 0, cPutri = 0, cKantin = 0, cCuti = 0, cBoyong = 0;
   list.forEach(s => {
     const pin = s.pin;
+    const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
     const stAsr = (pin && statusSantriAsrama[pin]) || s.status;
     const stMdn = (pin && statusSantriMDNU[pin]) || '';
     const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
     const isCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
-    const isKantin = (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
-    const isLaju = (stAsr === 'laju' || s.status === 'laju');
+    const isKantin = !isPutriPin && (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
+    const isLaju = !isPutriPin && (stAsr === 'laju' || s.status === 'laju');
 
     if (isBoyong) cBoyong++;
     else if (isCuti) cCuti++;
+    else if (isPutriPin) cPutri++;
     else if (isKantin) cKantin++;
     else if (isLaju) cLaju++;
     else cMukim++;
@@ -30,6 +32,8 @@ function renderSantriIndukList() {
   document.getElementById('countFsAll').textContent = cAll;
   document.getElementById('countFsMukim').textContent = cMukim;
   document.getElementById('countFsLaju').textContent = cLaju;
+  const elCountPutri = document.getElementById('countFsPutri');
+  if (elCountPutri) elCountPutri.textContent = cPutri;
   document.getElementById('countFsKantin').textContent = cKantin;
   const elCountCuti = document.getElementById('countFsCuti');
   if (elCountCuti) elCountCuti.textContent = cCuti;
@@ -38,16 +42,18 @@ function renderSantriIndukList() {
   // Filter by active tab & search
   let filtered = list.filter(s => {
     const pin = s.pin;
+    const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
     const stAsr = (pin && statusSantriAsrama[pin]) || s.status;
     const stMdn = (pin && statusSantriMDNU[pin]) || '';
     const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
     const isCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
-    const isKantin = (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
-    const isLaju = (stAsr === 'laju' || s.status === 'laju');
-    const isMukim = (!isBoyong && !isCuti && !isKantin && !isLaju);
+    const isKantin = !isPutriPin && (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
+    const isLaju = !isPutriPin && (stAsr === 'laju' || s.status === 'laju');
+    const isMukim = (!isPutriPin && !isBoyong && !isCuti && !isKantin && !isLaju);
 
     if (filterSantriIndukActive === 'mukim' && !isMukim) return false;
     if (filterSantriIndukActive === 'laju' && !isLaju) return false;
+    if (filterSantriIndukActive === 'putri' && !isPutriPin) return false;
     if (filterSantriIndukActive === 'kantin' && !isKantin) return false;
     if (filterSantriIndukActive === 'cuti' && !isCuti) return false;
     if (filterSantriIndukActive === 'boyong' && !isBoyong) return false;
@@ -154,7 +160,7 @@ function renderSantriIndukList() {
 
 function setFilterSantriInduk(key) {
   filterSantriIndukActive = key;
-  const keys = ['all', 'mukim', 'laju', 'kantin', 'cuti', 'boyong'];
+  const keys = ['all', 'mukim', 'laju', 'putri', 'kantin', 'cuti', 'boyong'];
   keys.forEach(k => {
     const btn = document.getElementById('btnFs' + k.charAt(0).toUpperCase() + k.slice(1));
     if (!btn) return;
@@ -312,10 +318,13 @@ async function openModalTambahSantri() {
   const defaultKelas = (window.PPNUSantriStore && window.PPNUSantriStore.extractClassFromPin(cleanPin) !== 'OTHER')
     ? window.PPNUSantriStore.extractClassFromPin(cleanPin)
     : "1UA";
-  const kelas = prompt("Masukkan Kelas MDNU (1UA / 2UA / 1WA / 2WA / 2AA):", defaultKelas);
+  const kelas = prompt("Masukkan Kelas MDNU (1UA / 2UA / 1WA / 2WA / 2AA / 2UB / 2WB / 1WB):", defaultKelas);
   if (!kelas) return;
 
-  const kamar = prompt("Masukkan Kamar Asrama (Contoh: A-01 / B-02):", "-");
+  const isPutriNew = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(cleanPin));
+  const kamar = isPutriNew
+    ? 'Putri'
+    : prompt("Masukkan Kamar Asrama (Contoh: A-01 / B-02):", "-");
 
   const cleanNama = nama.trim();
   const newSantri = {
@@ -324,7 +333,7 @@ async function openModalTambahSantri() {
     name: cleanNama,
     kelas: kelas.toUpperCase().trim(),
     kamar: (kamar || '-').trim(),
-    status: 'mukim'
+    status: isPutriNew ? 'laju' : 'mukim'
   };
 
   try {
@@ -332,6 +341,13 @@ async function openModalTambahSantri() {
     const updates = {};
     updates[`${root}/dataSantriInduk/${cleanPin}`] = newSantri;
     updates[`${root}/santriList/${cleanPin}`] = newSantri;
+    if (isPutriNew) {
+      const todayISO = getAdminTodayISO();
+      updates[`${root}/statusSantriAsrama/${cleanPin}`] = 'laju';
+      updates[`${root}/tanggalMulaiSantri/${cleanPin}`] = todayISO;
+      statusSantriAsrama[cleanPin] = 'laju';
+      tanggalMulaiSantri[cleanPin] = todayISO;
+    }
 
     if (db) {
       await db.ref().update(updates);
