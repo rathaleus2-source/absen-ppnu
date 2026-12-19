@@ -82,6 +82,7 @@ async function applyCellStatus(newStatus) {
     } else {
       updates[`${root}/${matrixName}/${pin}/${dateISO}/${sessionKey}`] = newStatus;
       updates[`${root}/manualCellOverrides/${detailKey}`] = newStatus;
+      if (manualCellOverrides) manualCellOverrides[detailKey] = newStatus;
 
       if (newStatus !== 'H' && newStatus !== 'T') {
         updates[`${root}/${matrixName}/${pin}/${dateISO}/${sessionKey}_time`] = null;
@@ -187,9 +188,9 @@ function openModalBulkSession(category, dateISO, sessionKey) {
 
     const rawVal = cell[sessionKey] || '-';
     if (category === 'asrama' && (rawVal === 'LAJU' || cell.isLaju)) return;
-    if (rawVal === 'LIBUR' || rawVal === 'BELUM' || rawVal === 'BELUM_MULAI' || rawVal === 'K' || rawVal === 'KKN') return;
+    if (rawVal === 'LIBUR' || rawVal === 'BELUM' || rawVal === 'BELUM_MULAI' || rawVal === 'KKN') return;
 
-    const normStatus = ['H', 'I', 'A', 'T'].includes(rawVal) ? rawVal : '-';
+    const normStatus = ['H', 'I', 'A', 'T', 'K'].includes(rawVal) ? rawVal : '-';
     const scanTime = cell[`${sessionKey}_time`] || '';
     const permObj = permissionDetailsMap[`${pin}__${dateISO}__${sessionKey}__${category}`];
     const izinNote = permObj ? (typeof permObj === 'object' ? (permObj.alasan || 'Izin Resmi') : String(permObj)) : '';
@@ -239,8 +240,12 @@ function setBulkStudentStatus(pin, newStatus) {
 
 function bulkFillEmpty(targetStatus) {
   if (!bulkSessionState) return;
+  const q = (document.getElementById('inputBulkSearch')?.value || '').toLowerCase().trim();
+  const targetList = q
+    ? bulkSessionState.students.filter(s => s.nama.toLowerCase().includes(q) || s.pin.toLowerCase().includes(q))
+    : bulkSessionState.students;
   let changed = 0;
-  bulkSessionState.students.forEach(item => {
+  targetList.forEach(item => {
     if (!item.status || item.status === '-') {
       item.status = targetStatus;
       item.dirty = true;
@@ -248,7 +253,9 @@ function bulkFillEmpty(targetStatus) {
     }
   });
   if (changed === 0) {
-    alert('Tidak ada santri berstatus kosong (-) di daftar ini.');
+    alert(q
+      ? 'Tidak ada santri berstatus kosong (-) yang cocok dengan pencarian.'
+      : 'Tidak ada santri berstatus kosong (-) di daftar ini.');
     return;
   }
   renderBulkSessionRows();
@@ -261,7 +268,7 @@ function renderBulkSessionRows() {
   const q = (document.getElementById('inputBulkSearch')?.value || '').toLowerCase().trim();
 
   const allStudents = bulkSessionState.students;
-  const counts = { H: 0, I: 0, A: 0, T: 0, '-': 0, dirty: 0 };
+  const counts = { H: 0, I: 0, A: 0, T: 0, K: 0, '-': 0, dirty: 0 };
   allStudents.forEach(s => {
     counts[s.status] = (counts[s.status] || 0) + 1;
     if (s.dirty) counts.dirty++;
@@ -274,6 +281,7 @@ function renderBulkSessionRows() {
         <span class="text-amber-700 font-bold">I:${counts.I}</span>
         <span class="text-rose-700 font-bold">A:${counts.A}</span>
         <span class="text-indigo-700 font-bold">T:${counts.T}</span>
+        <span class="text-teal-700 font-bold">K:${counts.K}</span>
         <span class="text-slate-500">Kosong:${counts['-']}</span>
       </div>
       <span class="font-bold ${counts.dirty > 0 ? 'text-sky-700' : 'text-slate-400'}">Diubah: ${counts.dirty}</span>
@@ -295,6 +303,7 @@ function renderBulkSessionRows() {
     { val: 'I', label: 'I', activeCls: 'bg-amber-500 text-white border-amber-500' },
     { val: 'A', label: 'A', activeCls: 'bg-rose-600 text-white border-rose-600' },
     { val: 'T', label: 'T', activeCls: 'bg-indigo-600 text-white border-indigo-600' },
+    { val: 'K', label: 'K', activeCls: 'bg-teal-600 text-white border-teal-600' },
     { val: '-', label: '-', activeCls: 'bg-slate-700 text-white border-slate-700' },
   ];
 
@@ -439,24 +448,32 @@ function exportToExcel(category) {
     dayOfWeek: d.dayOfWeek,
   }));
 
+  const isBoyong = (s) => (statusSantriAsrama[s.pin] === 'boyong' || statusSantriMDNU[s.pin] === 'boyong' || s.status === 'boyong');
+  const exportStartISO = resolvedExp.minStartISO || '';
+
   let santriList = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
   if (category === 'asrama') {
     santriList = santriList.filter(s => !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
     const filterStatus = document.getElementById('selectStatusAsrama')?.value || 'mukim';
     if (filterStatus === 'mukim') {
       santriList = santriList.filter(s => {
+        if (isBoyong(s)) return false;
         const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-        return st !== 'laju' && st !== 'kantin' && st !== 'boyong';
+        if (st === 'laju' || st === 'kantin') {
+          const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[s.pin]) || s.tglMulaiLaju;
+          return Boolean(tglLaju && exportStartISO && exportStartISO < tglLaju);
+        }
+        return true;
       });
     } else {
-      santriList = santriList.filter(s => (statusSantriAsrama[s.pin] !== 'boyong'));
+      santriList = santriList.filter(s => !isBoyong(s));
     }
     const filterKelas = document.getElementById('selectKelasAsrama')?.value || 'all';
     if (filterKelas !== 'all') {
       santriList = santriList.filter(s => matchSantriClass(s, filterKelas));
     }
   } else {
-    santriList = santriList.filter(s => (statusSantriMDNU[s.pin] !== 'boyong'));
+    santriList = santriList.filter(s => !isBoyong(s));
     const filterKelas = document.getElementById('selectKelasMDNU')?.value || 'all';
     if (filterKelas !== 'all') {
       santriList = santriList.filter(s => matchSantriClass(s, filterKelas));
@@ -539,9 +556,10 @@ function exportToExcel(category) {
     });
 
     const totalJP = countH + countA + countI + countT;
+    const totalAlphaWithTakzir = countA + countT;
     const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
-      ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
-      : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%` };
+      ? window.PPNUStorageAdapter.formatAlphaPercent(totalAlphaWithTakzir, totalJP)
+      : { label: `${totalJP > 0 ? Math.round((totalAlphaWithTakzir / totalJP) * 100) : 0}%` };
 
     row.push(countH, countA, countI, countT, totalJP, alphaFmt.label);
     rows.push(row);

@@ -68,7 +68,7 @@ function evalAdminLiveCounts(pin, category, dateList) {
         totalJP++;
         if (val === 'H') countH++;
         else if (val === 'I') countI++;
-        else if (val === 'A') countA++;
+        else if (val === 'A' || val === 'T') countA++;
       }
     });
   });

@@ -280,11 +280,7 @@ function handleAiChatSubmit(e) {
 async function sendAiPrompt(msg) {
   const url = String(aiAdminConfig.webhookUrl || '').trim();
   if (!url) {
-    const history = aiChatMessagesList
-    .filter(m => m && (m.role === 'user' || m.role === 'ai') && m.text)
-    .slice(-6)
-    .map(m => ({ role: m.role, text: m.text }));
-  aiLastUserPrompt = msg;
+    aiLastUserPrompt = msg;
     aiChatMessagesList.push({ role: 'user', text: msg });
     aiChatMessagesList.push({ role: 'error', text: 'URL Webhook Asisten AI belum diatur. Buka Pengaturan AI untuk menghubungkan ke n8n/VPS.' });
     renderAiChatMessages();

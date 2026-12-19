@@ -245,6 +245,7 @@ async function handleHapusPerTanggal(e) {
     const root = getDbRoot();
     const santriList = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
     const updates = {};
+    updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
 
     santriList.forEach(s => {
       if (target === 'asrama' || target === 'both') {
@@ -257,7 +258,7 @@ async function handleHapusPerTanggal(e) {
       }
     });
 
-    // Bersihkan juga manualCellOverrides pada tanggal yang dihapus sesuai target
+    // Bersihkan manualCellOverrides & takzirDetailsMap pada tanggal yang dihapus (surat izin resmi tetap utuh)
     if (manualCellOverrides) {
       Object.keys(manualCellOverrides).forEach(ovrKey => {
         if (!ovrKey.includes(`__${dateISO}__`)) return;
@@ -266,6 +267,17 @@ async function handleHapusPerTanggal(e) {
         if (matchAsr || matchMdn) {
           updates[`${root}/manualCellOverrides/${ovrKey}`] = null;
           delete manualCellOverrides[ovrKey];
+        }
+      });
+    }
+    if (takzirDetailsMap) {
+      Object.keys(takzirDetailsMap).forEach(tkKey => {
+        if (!tkKey.includes(`__${dateISO}__`)) return;
+        const matchAsr = (target === 'asrama' || target === 'both') && tkKey.endsWith('__asrama');
+        const matchMdn = (target === 'mdnu' || target === 'both') && tkKey.endsWith('__mdnu');
+        if (matchAsr || matchMdn) {
+          updates[`${root}/takzirDetailsMap/${tkKey}`] = null;
+          delete takzirDetailsMap[tkKey];
         }
       });
     }
@@ -408,13 +420,18 @@ async function handleTambahAkunUstadz(e) {
     await secondaryApp.auth().signOut();
 
     const root = getDbRoot();
-    await db.ref(`${root}/ustadzAccounts/${newUid}`).set({
-      nama,
-      username: rawId,
-      email,
-      active: true,
-      createdAt: new Date().toISOString()
-    });
+    try {
+      await db.ref(`${root}/ustadzAccounts/${newUid}`).set({
+        nama,
+        username: rawId,
+        email,
+        active: true,
+        createdAt: new Date().toISOString()
+      });
+    } catch (rtdbErr) {
+      try { await cred.user.delete(); } catch (_) {}
+      throw rtdbErr;
+    }
 
     document.getElementById('newUstNama').value = '';
     document.getElementById('newUstId').value = '';

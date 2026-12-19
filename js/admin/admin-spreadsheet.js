@@ -88,6 +88,13 @@ function buildAdminSpreadsheetDateList(periodVal, category, activePins, hideEmpt
   return { label: resolved.label, mode: resolved.mode, dateList };
 }
 
+function isSantriBoyong(s) {
+  const pin = String(s?.pin || '').toUpperCase().trim();
+  const stAsr = (pin && statusSantriAsrama && statusSantriAsrama[pin]) || s?.status;
+  const stMdn = (pin && statusSantriMDNU && statusSantriMDNU[pin]) || '';
+  return stAsr === 'boyong' || stMdn === 'boyong' || s?.status === 'boyong';
+}
+
 function renderAsramaSpreadsheet() {
   const table = document.getElementById('tableAsrama');
   if (!table) return;
@@ -97,18 +104,25 @@ function renderAsramaSpreadsheet() {
   const filterStatus = document.getElementById('selectStatusAsrama').value;
   const hideEmptyLibur = document.getElementById('chkHideEmptyAsrama').checked;
 
+  const periodRange = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+    ? window.PPNUStorageAdapter.resolvePeriodDateRange(monthVal, 'asrama', getNormalizedSemesterConfig(), getAdminTodayISO(), !/^\d{4}-\d{2}$/.test(String(monthVal || '')))
+    : null;
+  const periodStartISO = periodRange?.minStartISO || '';
+
   // Filter santri (Santri Putri disembunyikan total dari Asrama Putra)
   let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
   if (filterStatus === 'mukim') {
     list = list.filter(s => {
+      if (isSantriBoyong(s)) return false;
       const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-      return st !== 'laju' && st !== 'kantin' && st !== 'boyong';
+      if (st === 'laju' || st === 'kantin') {
+        const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[s.pin]) || s.tglMulaiLaju;
+        return Boolean(tglLaju && periodStartISO && periodStartISO < tglLaju);
+      }
+      return true;
     });
   } else {
-    list = list.filter(s => {
-      const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-      return st !== 'boyong';
-    });
+    list = list.filter(s => !isSantriBoyong(s));
   }
 
   if (filterKelas !== 'all') {
@@ -178,7 +192,7 @@ function renderAsramaSpreadsheet() {
           </div>`;
       }
     }
-    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${d.holidayDesc}">
+    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${escapeHtml(d.holidayDesc)}">
       <span class="block text-xs font-black uppercase">${d.dayName}</span>
       <span class="block text-[10.5px] font-mono font-semibold">${displayLabel}</span>
       ${malamSabtuSelector}
@@ -255,7 +269,7 @@ function renderAsramaSpreadsheet() {
           totalJP++;
           if (val === 'H') countH++;
           else if (val === 'I') countI++;
-          else if (val === 'A') countA++;
+          else if (val === 'A' || val === 'T') countA++;
         }
 
         const isManual = Boolean(cell[sess + '_manual']);
@@ -277,15 +291,15 @@ function renderAsramaSpreadsheet() {
     const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
 
     html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
-      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${santri.pin}</td>
-      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${santri.name}">
+      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${escapeHtml(santri.pin)}</td>
+      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${escapeHtml(santri.name)}">
         <div class="flex flex-col justify-center min-w-0">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="truncate">${santri.name}</span>
+            <span class="truncate">${escapeHtml(santri.name)}</span>
             ${isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
             ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
           </div>
-          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${santri.pin}</span>
+          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${escapeHtml(santri.pin)}</span>
         </div>
       </td>
       <td class="col-stat font-mono font-bold text-emerald-900 bg-emerald-50/40">${countH}</td>
@@ -316,7 +330,7 @@ function renderMDNUSpreadsheet() {
 
   // Filter santri
   let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
-  list = list.filter(s => ((statusSantriMDNU[s.pin] !== 'boyong') && s.status !== 'boyong'));
+  list = list.filter(s => !isSantriBoyong(s));
   if (filterKelas !== 'all') {
     list = list.filter(s => matchSantriClass(s, filterKelas));
   }
@@ -384,7 +398,7 @@ function renderMDNUSpreadsheet() {
           </div>`;
       }
     }
-    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${d.holidayDesc}">
+    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${escapeHtml(d.holidayDesc)}">
       <span class="block text-xs font-black uppercase">${d.dayName}</span>
       <span class="block text-[10.5px] font-mono font-semibold">${displayLabel}</span>
       ${malamSabtuSelector}
@@ -462,7 +476,7 @@ function renderMDNUSpreadsheet() {
           totalJP++;
           if (val === 'H') countH++;
           else if (val === 'I') countI++;
-          else if (val === 'A') countA++;
+          else if (val === 'A' || val === 'T') countA++;
         }
 
         const isManual = Boolean(cell[sess + '_manual']);
@@ -479,14 +493,14 @@ function renderMDNUSpreadsheet() {
     const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
 
     html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">
-      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${santri.pin}</td>
-      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${santri.name}">
+      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${escapeHtml(santri.pin)}</td>
+      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick" title="${escapeHtml(santri.name)}">
         <div class="flex flex-col justify-center min-w-0">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="truncate">${santri.name}</span>
+            <span class="truncate">${escapeHtml(santri.name)}</span>
             ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
           </div>
-          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${santri.pin}</span>
+          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${escapeHtml(santri.pin)}</span>
         </div>
       </td>
       <td class="col-stat font-mono font-bold text-indigo-900 bg-indigo-50/40">${countH}</td>

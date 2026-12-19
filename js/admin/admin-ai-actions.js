@@ -424,8 +424,16 @@ async function executeAiActionProposal(msgIdx) {
       const pin = String(p.pin || '').toUpperCase().trim();
       const category = p.category === 'asrama' ? 'asrama' : 'mdnu';
       const dateISO = String(p.dateISO || '').trim();
-      const sessionKey = String(p.sessionKey || '').trim();
+      const sessionKey = String(p.sessionKey || '').trim().toLowerCase();
       const newStatus = String(p.status || '').toUpperCase().trim();
+      const validSessions = category === 'asrama' ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+      const validStatuses = ['H', 'I', 'A', 'T', 'K', '-'];
+      if (!validSessions.includes(sessionKey)) {
+        throw new Error(`Sesi "${sessionKey}" tidak valid untuk ${category.toUpperCase()}.`);
+      }
+      if (!validStatuses.includes(newStatus)) {
+        throw new Error(`Status "${newStatus}" tidak valid (harus H/I/A/T/K/-).`);
+      }
       if (!pin || !dateISO || dateISO <= frozenDate) throw new Error(`Tanggal ${dateISO || '-'} terkunci (<= ${frozenDate}).`);
       const matrixName = category === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
       const detailKey = `${pin}__${dateISO}__${sessionKey}__${category}`;
@@ -453,11 +461,18 @@ async function executeAiActionProposal(msgIdx) {
           delete targetMat[pin][dateISO][`${sessionKey}_time`];
         } else {
           targetMat[pin][dateISO][sessionKey] = newStatus;
+          if (newStatus !== 'H' && newStatus !== 'T') {
+            delete targetMat[pin][dateISO][`${sessionKey}_time`];
+          }
         }
       }
       if (typeof manualCellOverrides !== 'undefined') {
         if (newStatus === '-') delete manualCellOverrides[detailKey];
         else manualCellOverrides[detailKey] = newStatus;
+      }
+      if (newStatus === '-') {
+        if (typeof permissionDetailsMap !== 'undefined') delete permissionDetailsMap[detailKey];
+        if (typeof takzirDetailsMap !== 'undefined') delete takzirDetailsMap[detailKey];
       }
       if (category === 'asrama' && typeof renderAsramaSpreadsheet === 'function') renderAsramaSpreadsheet();
       if (category === 'mdnu' && typeof renderMDNUSpreadsheet === 'function') renderMDNUSpreadsheet();
@@ -484,6 +499,19 @@ async function executeAiActionProposal(msgIdx) {
       await ref.update(updates);
       if (typeof statusSantriAsrama !== 'undefined') statusSantriAsrama[pin] = stAsr;
       if (typeof statusSantriMDNU !== 'undefined') statusSantriMDNU[pin] = stMdn;
+      if (typeof tglMulaiLajuSantri !== 'undefined') {
+        if ((stAsr === 'laju' || stAsr === 'kantin') && p.tglMulaiLaju) tglMulaiLajuSantri[pin] = p.tglMulaiLaju;
+        else if (stAsr !== 'laju' && stAsr !== 'kantin') delete tglMulaiLajuSantri[pin];
+      }
+      if (typeof cutiSantri !== 'undefined') {
+        if (st === 'cuti') cutiSantri[pin] = { mulai: p.cutiMulai || '', selesai: p.cutiSelesai || '', alasan: p.alasanCuti || '' };
+        else delete cutiSantri[pin];
+      }
+      try {
+        if (typeof statusSantriAsrama !== 'undefined') localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusSantriAsrama));
+        if (typeof statusSantriMDNU !== 'undefined') localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusSantriMDNU));
+        if (typeof cutiSantri !== 'undefined') localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri));
+      } catch (e) {}
       if (typeof renderSantriIndukList === 'function') renderSantriIndukList();
       if (typeof renderAsramaSpreadsheet === 'function') renderAsramaSpreadsheet();
       if (typeof renderMDNUSpreadsheet === 'function') renderMDNUSpreadsheet();

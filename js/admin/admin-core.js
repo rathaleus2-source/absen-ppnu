@@ -5,8 +5,8 @@ let adminFirebaseApp = null;
 let db = null;
 let currentAdminTab = 'asrama';
 let filterSantriIndukActive = 'all';
-let cloudAdminPassword = null;
 let cloudFrozenUntilDate = null;
+let dataSantriIndukKeyByPin = {};
 let holidaysData = {};
 let statusSantriAsrama = {};
 let statusSantriMDNU = {};
@@ -238,6 +238,10 @@ function parsePeriodOptionMeta(opt) {
     badgeText = 'Terkunci';
     badgeTone = 'locked';
     body = body.replace(/\(Terkunci\)/gi, '').trim();
+  } else if (/\(Arsip\)/i.test(body)) {
+    badgeText = 'Arsip';
+    badgeTone = 'slate';
+    body = body.replace(/\(Arsip\)/gi, '').trim();
   } else if (/\bAktif\b/i.test(body)) {
     badgeText = 'Aktif';
     badgeTone = 'emerald';
@@ -506,6 +510,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (typeof closeAiDrawer === 'function') closeAiDrawer();
   if (typeof closeModalEditSantri === 'function') closeModalEditSantri();
+  if (typeof closeModalTambahSantri === 'function') closeModalTambahSantri();
   if (typeof closeModalEditCell === 'function') closeModalEditCell();
   if (typeof closeModalBulkSession === 'function') closeModalBulkSession();
   togglePeriodPicker('asrama', true);
@@ -559,6 +564,11 @@ function switchAdminTab(tab) {
     libur: { btn: document.getElementById('tabNavLibur'), panel: document.getElementById('panelLibur'), title: 'Jadwal Hari Libur' },
     security: { btn: document.getElementById('tabNavSecurity'), panel: document.getElementById('panelSecurity'), title: 'Reset Data & Keamanan' }
   };
+
+  if (!tabConfig[tab]) {
+    tab = 'asrama';
+    currentAdminTab = 'asrama';
+  }
 
   const topbarTitle = document.getElementById('topbarPageTitle');
   if (topbarTitle && tabConfig[tab]) {

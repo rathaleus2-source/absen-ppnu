@@ -1,30 +1,6 @@
 /**
  * admin-auth-sync.js - Autentikasi Admin, Listener Firebase & Sinkronisasi Cloud
  */
-const PPNU_SALT = 'PPNU_SECURE_SALT_2026_';
-
-async function hashPassword(plainText) {
-  if (!plainText) return '';
-  const msgUint8 = new TextEncoder().encode(PPNU_SALT + plainText.trim());
-  if (window.crypto && window.crypto.subtle) {
-    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  return plainText.trim();
-}
-
-async function verifyPassword(inputPassword, storedHashOrPlain) {
-  if (!inputPassword || !storedHashOrPlain) return false;
-  const cleanInput = inputPassword.trim();
-  const cleanStored = storedHashOrPlain.trim();
-  if (cleanStored.length === 64) {
-    const computedHash = await hashPassword(cleanInput);
-    return computedHash === cleanStored;
-  }
-  return cleanInput === cleanStored;
-}
-
 let auth = null;
 let adminDataLoaded = false;
 let ustadzAccountsMap = {};
@@ -223,7 +199,17 @@ function initFirebaseAdmin() {
     db.ref(`${root}/dataSantriInduk`).on('value', snap => {
       const val = snap.val();
       if (val) {
-        const arr = Array.isArray(val) ? val : Object.values(val);
+        dataSantriIndukKeyByPin = {};
+        const entries = Array.isArray(val) ? val.map((v, i) => [String(i), v]) : Object.entries(val);
+        entries.forEach(([key, s]) => {
+          if (!s || !s.pin) return;
+          const pin = String(s.pin).toUpperCase().trim();
+          if (!pin || pin === '-') return;
+          if (!dataSantriIndukKeyByPin[pin] || key === pin) {
+            dataSantriIndukKeyByPin[pin] = String(key);
+          }
+        });
+        const arr = entries.map(([, v]) => v);
         rawSantriList = arr.filter(s => s && (s.nama || s.pin)).map(s => {
           const pin = String(s.pin || '').toUpperCase().trim();
           const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : (pin && pin !== '-' ? pin.substring(0, 3) : '-'));

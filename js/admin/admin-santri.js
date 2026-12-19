@@ -113,15 +113,15 @@ function renderSantriIndukList() {
 
     html += `<tr class="hover:bg-slate-50 transition">
       <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${idx + 1}</td>
-      <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${s.pin}</td>
-      <td class="py-2.5 px-3 font-semibold text-slate-900">${sName}</td>
-      <td class="py-2.5 px-3 font-mono font-bold text-slate-600">${sKamar}</td>
-      <td class="py-2.5 px-3 font-mono font-bold text-slate-600">${sKelas}</td>
+      <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${escapeHtml(s.pin)}</td>
+      <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(sName)}</td>
+      <td class="py-2.5 px-3 font-mono font-bold text-slate-600">${escapeHtml(sKamar)}</td>
+      <td class="py-2.5 px-3 font-mono font-bold text-slate-600">${escapeHtml(sKelas)}</td>
       <td class="py-2.5 px-3">${badgeAsr}</td>
       <td class="py-2.5 px-3">${badgeMdn}</td>
-      <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600">${tglInfo}</td>
+      <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600">${escapeHtml(tglInfo)}</td>
       <td class="py-2.5 px-3 text-center">
-        <button type="button" onclick="openModalEditSantri('${s.pin}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
+        <button type="button" onclick="openModalEditSantri('${escapeHtml(s.pin)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
           Edit
         </button>
       </td>
@@ -131,19 +131,19 @@ function renderSantriIndukList() {
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">${s.pin}</span>
-            <span class="text-[11px] font-mono font-bold text-slate-500">${sKelas} • Kamar ${sKamar}</span>
+            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(s.pin)}</span>
+            <span class="text-[11px] font-mono font-bold text-slate-500">${escapeHtml(sKelas)} • Kamar ${escapeHtml(sKamar)}</span>
           </div>
-          <div class="text-sm font-extrabold text-slate-900 mt-1 leading-snug">${sName}</div>
+          <div class="text-sm font-extrabold text-slate-900 mt-1 leading-snug">${escapeHtml(sName)}</div>
         </div>
-        <button type="button" onclick="openModalEditSantri('${s.pin}')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 active:scale-95 transition">
+        <button type="button" onclick="openModalEditSantri('${escapeHtml(s.pin)}')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 active:scale-95 transition">
           Edit
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 text-[11px]">
         <span class="text-slate-400 font-semibold">Asrama:</span>${badgeAsr}
         <span class="text-slate-400 font-semibold ml-1">MDNU:</span>${badgeMdn}
-        ${tglInfo !== '-' ? `<span class="w-full text-[11px] font-mono text-slate-600 mt-0.5">${tglInfo}</span>` : ''}
+        ${tglInfo !== '-' ? `<span class="w-full text-[11px] font-mono text-slate-600 mt-0.5">${escapeHtml(tglInfo)}</span>` : ''}
       </div>
     </div>`;
   });
@@ -176,15 +176,41 @@ function setFilterSantriInduk(key) {
 function openModalEditSantri(pin) {
   const santri = getSantriMasterList().find(s => s.pin === pin);
   const name = santri ? (santri.name || santri.nama || pin) : pin;
-  const stAsr = (statusSantriAsrama && statusSantriAsrama[pin]) || santri?.status || 'mukim';
-  const stMdn = (statusSantriMDNU && statusSantriMDNU[pin]) || 'aktif';
-  const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[pin]) || '';
+  const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
+  const rawKelas = (santri && santri.kelas) || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : '1UA');
+  const normKelas = (window.PPNUSantriStore && window.PPNUSantriStore.extractClassFromPin(rawKelas) !== 'OTHER')
+    ? window.PPNUSantriStore.extractClassFromPin(rawKelas)
+    : (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : '1UA');
+  const kamar = (santri && santri.kamar && santri.kamar !== '-') ? santri.kamar : (isPutriPin ? 'Putri' : '');
+  const stAsr = (statusSantriAsrama && statusSantriAsrama[pin]) || santri?.status || (isPutriPin ? 'laju' : 'mukim');
+  const stMdn = (statusSantriMDNU && statusSantriMDNU[pin]) || (stAsr === 'boyong' ? 'boyong' : 'aktif');
+  const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[pin]) || santri?.tglMulaiLaju || '';
+  const tglMulai = (tanggalMulaiSantri && tanggalMulaiSantri[pin]) || '';
+  const tglBoyong = (santri && santri.tglBoyong) || '';
   const cutiInfo = (cutiSantri && cutiSantri[pin]) || {};
 
   document.getElementById('editSantriPinHidden').value = pin;
   document.getElementById('editSantriPin').textContent = `PIN: ${pin}`;
   document.getElementById('editSantriNama').textContent = name;
-  document.getElementById('editStatusAsrama').value = stAsr;
+  const elNamaIn = document.getElementById('editSantriNamaInput');
+  if (elNamaIn) elNamaIn.value = name;
+  const elKelas = document.getElementById('editSantriKelas');
+  if (elKelas && Array.from(elKelas.options).some(o => o.value === normKelas)) elKelas.value = normKelas;
+  const elKamar = document.getElementById('editSantriKamar');
+  if (elKamar) elKamar.value = kamar;
+  const elMulai = document.getElementById('editTglMulaiMondok');
+  if (elMulai) elMulai.value = tglMulai;
+  const elBoyong = document.getElementById('editTglBoyong');
+  if (elBoyong) elBoyong.value = tglBoyong;
+
+  const elAsr = document.getElementById('editStatusAsrama');
+  const elPutriNote = document.getElementById('editAsramaPutriNote');
+  if (elAsr) {
+    elAsr.value = (isPutriPin && stAsr !== 'boyong') ? 'laju' : stAsr;
+    elAsr.disabled = isPutriPin && stAsr !== 'boyong' && stMdn !== 'boyong';
+  }
+  if (elPutriNote) elPutriNote.classList.toggle('hidden', !isPutriPin);
+
   document.getElementById('editStatusMDNU').value = stMdn;
   document.getElementById('editTglMulaiLaju').value = (tglLaju && tglLaju !== '-') ? tglLaju : '';
   document.getElementById('editTglMulaiCuti').value = cutiInfo.mulai || '';
@@ -208,40 +234,72 @@ function closeModalEditSantri() {
   }
 }
 
-function toggleStatusFieldsVisibility(isOpening = false) {
-  const stAsr = document.getElementById('editStatusAsrama').value;
-  const stMdn = document.getElementById('editStatusMDNU').value;
+function toggleStatusFieldsVisibility(isOpening = false, changedField = '') {
+  const elAsr = document.getElementById('editStatusAsrama');
+  const elMdn = document.getElementById('editStatusMDNU');
+  const pin = document.getElementById('editSantriPinHidden')?.value || '';
+  const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
+
+  if (!isOpening && changedField === 'asrama' && elAsr && elAsr.value === 'boyong' && elMdn) {
+    elMdn.value = 'boyong';
+  } else if (!isOpening && changedField === 'mdnu' && elMdn && elMdn.value === 'boyong' && elAsr) {
+    elAsr.value = 'boyong';
+  } else if (!isOpening && changedField === 'mdnu' && elMdn && elMdn.value !== 'boyong' && elAsr && elAsr.value === 'boyong') {
+    elAsr.value = isPutriPin ? 'laju' : 'mukim';
+  }
+
+  const stAsr = elAsr ? elAsr.value : 'mukim';
+  const stMdn = elMdn ? elMdn.value : 'aktif';
   const rowLaju = document.getElementById('rowTglMulaiLaju');
-  if (stAsr === 'laju' || stAsr === 'kantin') {
-    rowLaju.classList.remove('hidden');
-  } else {
-    rowLaju.classList.add('hidden');
+  if (rowLaju) {
+    rowLaju.classList.toggle('hidden', isPutriPin || (stAsr !== 'laju' && stAsr !== 'kantin'));
+  }
+
+  const rowBoyong = document.getElementById('rowTglBoyong');
+  if (rowBoyong) {
+    rowBoyong.classList.toggle('hidden', stAsr !== 'boyong' && stMdn !== 'boyong');
   }
 
   const rowCuti = document.getElementById('rowJadwalCuti');
-  if (stAsr === 'cuti' || stMdn === 'cuti') {
-    rowCuti.classList.remove('hidden');
-    const elMulaiCuti = document.getElementById('editTglMulaiCuti');
-    if (!isOpening && elMulaiCuti && !elMulaiCuti.value) {
-      const todayWib = (window.PPNURules && window.PPNURules.getWIBTime)
-        ? window.PPNURules.getWIBTime().dateISO
-        : new Date().toISOString().slice(0, 10);
-      elMulaiCuti.value = todayWib;
+  if (rowCuti) {
+    if (stAsr === 'cuti' || stMdn === 'cuti') {
+      rowCuti.classList.remove('hidden');
+      const elMulaiCuti = document.getElementById('editTglMulaiCuti');
+      if (!isOpening && elMulaiCuti && !elMulaiCuti.value) {
+        elMulaiCuti.value = getAdminTodayISO();
+      }
+    } else {
+      rowCuti.classList.add('hidden');
     }
-  } else {
-    rowCuti.classList.add('hidden');
   }
 }
 
 async function handleSimpanStatusSantri(e) {
   e.preventDefault();
-  const pin = document.getElementById('editSantriPinHidden').value;
-  const stAsr = document.getElementById('editStatusAsrama').value;
-  const stMdn = document.getElementById('editStatusMDNU').value;
+  const pin = String(document.getElementById('editSantriPinHidden').value || '').toUpperCase().trim();
+  const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
+  const namaBaru = (document.getElementById('editSantriNamaInput')?.value || '').trim();
+  const kelasBaru = (document.getElementById('editSantriKelas')?.value || '').toUpperCase().trim();
+  const kamarBaru = (document.getElementById('editSantriKamar')?.value || '').trim() || '-';
+  const tglMulaiMondok = (document.getElementById('editTglMulaiMondok')?.value || '').trim();
+  const tglBoyong = (document.getElementById('editTglBoyong')?.value || '').trim();
+  let stAsr = document.getElementById('editStatusAsrama').value;
+  let stMdn = document.getElementById('editStatusMDNU').value;
   const tglLaju = document.getElementById('editTglMulaiLaju').value;
   const tglMulaiCuti = document.getElementById('editTglMulaiCuti').value.trim();
   const tglSelesaiCuti = document.getElementById('editTglSelesaiCuti').value.trim();
   const alasanCuti = document.getElementById('editAlasanCuti').value.trim();
+
+  if (!namaBaru) {
+    alert('Nama lengkap santri wajib diisi.');
+    return;
+  }
+  if (stAsr === 'boyong' || stMdn === 'boyong') {
+    stAsr = 'boyong';
+    stMdn = 'boyong';
+  } else if (isPutriPin) {
+    stAsr = 'laju';
+  }
 
   const isCuti = (stAsr === 'cuti' || stMdn === 'cuti');
   if (isCuti && tglMulaiCuti && tglSelesaiCuti && tglSelesaiCuti < tglMulaiCuti) {
@@ -251,14 +309,24 @@ async function handleSimpanStatusSantri(e) {
 
   try {
     const root = getDbRoot();
+    const fbKey = (typeof dataSantriIndukKeyByPin !== 'undefined' && dataSantriIndukKeyByPin[pin]) || pin;
     const updates = {};
+    updates[`${root}/dataSantriInduk/${fbKey}/nama`] = namaBaru;
+    updates[`${root}/dataSantriInduk/${fbKey}/name`] = namaBaru;
+    updates[`${root}/dataSantriInduk/${fbKey}/kelas`] = kelasBaru;
+    updates[`${root}/dataSantriInduk/${fbKey}/kamar`] = kamarBaru;
+    updates[`${root}/dataSantriInduk/${fbKey}/status`] = stAsr;
+    updates[`${root}/dataSantriInduk/${fbKey}/tglBoyong`] = (stAsr === 'boyong') ? tglBoyong : '';
+    updates[`${root}/dataSantriInduk/${fbKey}/tglMulaiLaju`] = ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin) ? (tglLaju || '') : '';
+
     updates[`${root}/statusSantriAsrama/${pin}`] = stAsr;
     updates[`${root}/statusSantriMDNU/${pin}`] = stMdn;
-    if ((stAsr === 'laju' || stAsr === 'kantin') && tglLaju) {
+    if ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin && tglLaju) {
       updates[`${root}/tglMulaiLajuSantri/${pin}`] = tglLaju;
     } else if (stAsr !== 'laju' && stAsr !== 'kantin') {
       updates[`${root}/tglMulaiLajuSantri/${pin}`] = null;
     }
+    updates[`${root}/tanggalMulaiSantri/${pin}`] = tglMulaiMondok || null;
 
     if (isCuti) {
       updates[`${root}/cutiSantri/${pin}`] = {
@@ -270,16 +338,41 @@ async function handleSimpanStatusSantri(e) {
       updates[`${root}/cutiSantri/${pin}`] = null;
     }
 
-    if (db) {
-      await db.ref().update(updates);
-    } else if (adminFirebaseApp) {
-      await adminFirebaseApp.database().ref().update(updates);
+    const dbRef = db || (adminFirebaseApp && adminFirebaseApp.database());
+    if (dbRef) {
+      const listSnap = await dbRef.ref(`${root}/santriList`).once('value');
+      const listVal = listSnap.val();
+      if (listVal) {
+        const entries = Array.isArray(listVal) ? listVal.map((v, i) => [String(i), v]) : Object.entries(listVal);
+        const match = entries.find(([, item]) => item && String(item.pin || '').toUpperCase().trim() === pin);
+        if (match) {
+          updates[`${root}/santriList/${match[0]}/nama`] = namaBaru;
+          updates[`${root}/santriList/${match[0]}/kelas`] = kelasBaru;
+        }
+      }
+      await dbRef.ref().update(updates);
     }
 
+    const idx = rawSantriList.findIndex(s => String(s.pin).toUpperCase().trim() === pin);
+    if (idx >= 0) {
+      rawSantriList[idx] = {
+        ...rawSantriList[idx],
+        nama: namaBaru,
+        name: namaBaru,
+        kelas: kelasBaru,
+        kamar: kamarBaru,
+        status: stAsr,
+        tglBoyong: (stAsr === 'boyong') ? tglBoyong : '',
+        tglMulaiLaju: ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin) ? (tglLaju || '') : ''
+      };
+    }
     statusSantriAsrama[pin] = stAsr;
     statusSantriMDNU[pin] = stMdn;
-    if ((stAsr === 'laju' || stAsr === 'kantin') && tglLaju) tglMulaiLajuSantri[pin] = tglLaju;
+    if ((stAsr === 'laju' || stAsr === 'kantin') && !isPutriPin && tglLaju) tglMulaiLajuSantri[pin] = tglLaju;
     else delete tglMulaiLajuSantri[pin];
+
+    if (tglMulaiMondok) tanggalMulaiSantri[pin] = tglMulaiMondok;
+    else delete tanggalMulaiSantri[pin];
 
     if (isCuti) {
       cutiSantri[pin] = {
@@ -292,12 +385,14 @@ async function handleSimpanStatusSantri(e) {
     }
 
     try {
+      localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList));
       localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusSantriAsrama));
       localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusSantriMDNU));
+      localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri));
       localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri));
     } catch (e) {}
 
-    alert("Status santri berhasil diperbarui!");
+    alert("Data & status santri berhasil diperbarui!");
     closeModalEditSantri();
     renderSantriIndukList();
     renderAsramaSpreadsheet();
@@ -307,64 +402,141 @@ async function handleSimpanStatusSantri(e) {
   }
 }
 
-async function openModalTambahSantri() {
-  const pin = prompt("Masukkan PIN Santri Baru (Contoh: 1UA20):");
-  if (!pin) return;
-  const cleanPin = pin.toUpperCase().trim();
+function openModalTambahSantri() {
+  const pinEl = document.getElementById('addSantriPin');
+  const namaEl = document.getElementById('addSantriNama');
+  const kelasEl = document.getElementById('addSantriKelas');
+  const kamarEl = document.getElementById('addSantriKamar');
+  const stEl = document.getElementById('addSantriStatusAsrama');
+  const tglEl = document.getElementById('addSantriTglMulai');
+  if (pinEl) pinEl.value = '';
+  if (namaEl) namaEl.value = '';
+  if (kelasEl) kelasEl.value = '1UA';
+  if (kamarEl) kamarEl.value = '';
+  if (stEl) { stEl.value = 'mukim'; stEl.disabled = false; }
+  if (tglEl) tglEl.value = getAdminTodayISO();
 
-  const nama = prompt("Masukkan Nama Lengkap Santri:");
-  if (!nama) return;
+  const modal = document.getElementById('modalTambahSantri');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+  if (pinEl) setTimeout(() => pinEl.focus(), 60);
+}
 
-  const defaultKelas = (window.PPNUSantriStore && window.PPNUSantriStore.extractClassFromPin(cleanPin) !== 'OTHER')
-    ? window.PPNUSantriStore.extractClassFromPin(cleanPin)
-    : "1UA";
-  const kelas = prompt("Masukkan Kelas MDNU (1UA / 2UA / 1WA / 2WA / 2AA / 2UB / 2WB / 1WB):", defaultKelas);
-  if (!kelas) return;
+function closeModalTambahSantri() {
+  const modal = document.getElementById('modalTambahSantri');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
 
+function onTambahSantriPinInput() {
+  const pin = (document.getElementById('addSantriPin')?.value || '').toUpperCase().trim();
+  const kelasEl = document.getElementById('addSantriKelas');
+  const stEl = document.getElementById('addSantriStatusAsrama');
+  const kamarEl = document.getElementById('addSantriKamar');
+  if (window.PPNUSantriStore) {
+    const ext = window.PPNUSantriStore.extractClassFromPin(pin);
+    if (ext !== 'OTHER' && kelasEl) kelasEl.value = ext;
+    const isPutriNew = window.PPNUSantriStore.isPutriClass(pin);
+    if (stEl) {
+      if (isPutriNew) {
+        stEl.value = 'laju';
+        stEl.disabled = true;
+      } else {
+        stEl.disabled = false;
+      }
+    }
+    if (kamarEl && isPutriNew && !kamarEl.value) kamarEl.value = 'Putri';
+  }
+}
+
+async function handleTambahSantriSubmit(e) {
+  e.preventDefault();
+  const cleanPin = (document.getElementById('addSantriPin')?.value || '').toUpperCase().trim();
+  const cleanNama = (document.getElementById('addSantriNama')?.value || '').trim();
+  const cleanKelas = (document.getElementById('addSantriKelas')?.value || '1UA').toUpperCase().trim();
   const isPutriNew = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(cleanPin));
-  const kamar = isPutriNew
-    ? 'Putri'
-    : prompt("Masukkan Kamar Asrama (Contoh: A-01 / B-02):", "-");
+  const rawKamar = (document.getElementById('addSantriKamar')?.value || '').trim();
+  const cleanKamar = rawKamar || (isPutriNew ? 'Putri' : '-');
+  const statusAsrama = isPutriNew ? 'laju' : (document.getElementById('addSantriStatusAsrama')?.value || 'mukim');
+  const tglMulai = (document.getElementById('addSantriTglMulai')?.value || '').trim();
 
-  const cleanNama = nama.trim();
+  if (!cleanPin || !cleanNama) {
+    alert('PIN dan nama lengkap santri wajib diisi.');
+    return;
+  }
+  const exists = getSantriMasterList().some(s => String(s.pin || '').toUpperCase().trim() === cleanPin);
+  if (exists) {
+    alert(`PIN ${cleanPin} sudah terdaftar! Gunakan tombol Edit pada daftar santri.`);
+    return;
+  }
+
+  const btn = document.getElementById('btnSubmitTambahSantri');
+  if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
   const newSantri = {
     pin: cleanPin,
     nama: cleanNama,
     name: cleanNama,
-    kelas: kelas.toUpperCase().trim(),
-    kamar: (kamar || '-').trim(),
-    status: isPutriNew ? 'laju' : 'mukim'
+    kelas: cleanKelas,
+    kamar: cleanKamar,
+    status: statusAsrama
   };
 
   try {
     const root = getDbRoot();
     const updates = {};
     updates[`${root}/dataSantriInduk/${cleanPin}`] = newSantri;
-    updates[`${root}/santriList/${cleanPin}`] = newSantri;
-    if (isPutriNew) {
-      const todayISO = getAdminTodayISO();
-      updates[`${root}/statusSantriAsrama/${cleanPin}`] = 'laju';
-      updates[`${root}/tanggalMulaiSantri/${cleanPin}`] = todayISO;
-      statusSantriAsrama[cleanPin] = 'laju';
-      tanggalMulaiSantri[cleanPin] = todayISO;
+    updates[`${root}/statusSantriAsrama/${cleanPin}`] = statusAsrama;
+    updates[`${root}/statusSantriMDNU/${cleanPin}`] = 'aktif';
+    if (tglMulai) {
+      updates[`${root}/tanggalMulaiSantri/${cleanPin}`] = tglMulai;
     }
 
-    if (db) {
-      await db.ref().update(updates);
-    } else if (adminFirebaseApp) {
-      await adminFirebaseApp.database().ref().update(updates);
+    const dbRef = db || (adminFirebaseApp && adminFirebaseApp.database());
+    if (dbRef) {
+      const listSnap = await dbRef.ref(`${root}/santriList`).once('value');
+      const listVal = listSnap.val();
+      let nextIdx = 0;
+      let alreadyInList = false;
+      if (Array.isArray(listVal)) {
+        nextIdx = listVal.length;
+        alreadyInList = listVal.some(item => item && String(item.pin || '').toUpperCase().trim() === cleanPin);
+      } else if (listVal && typeof listVal === 'object') {
+        const numericKeys = Object.keys(listVal).map(k => Number(k)).filter(n => Number.isInteger(n) && n >= 0);
+        nextIdx = numericKeys.length ? Math.max(...numericKeys) + 1 : Object.keys(listVal).length;
+        alreadyInList = Object.values(listVal).some(item => item && String(item.pin || '').toUpperCase().trim() === cleanPin);
+      }
+      if (!alreadyInList) {
+        updates[`${root}/santriList/${nextIdx}`] = { nama: cleanNama, pin: cleanPin, kelas: cleanKelas };
+      }
+      await dbRef.ref().update(updates);
     }
 
-    const existingIdx = rawSantriList.findIndex(s => String(s.pin).toUpperCase().trim() === cleanPin);
-    if (existingIdx >= 0) rawSantriList[existingIdx] = newSantri;
-    else rawSantriList.push(newSantri);
-    try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
+    if (typeof dataSantriIndukKeyByPin !== 'undefined') dataSantriIndukKeyByPin[cleanPin] = cleanPin;
+    rawSantriList.push(newSantri);
+    statusSantriAsrama[cleanPin] = statusAsrama;
+    statusSantriMDNU[cleanPin] = 'aktif';
+    if (tglMulai) tanggalMulaiSantri[cleanPin] = tglMulai;
 
+    try {
+      localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList));
+      localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusSantriAsrama));
+      localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusSantriMDNU));
+      localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri));
+    } catch (e) {}
+
+    closeModalTambahSantri();
     alert(`Santri ${cleanNama} (${cleanPin}) berhasil ditambahkan!`);
     renderSantriIndukList();
     renderAsramaSpreadsheet();
     renderMDNUSpreadsheet();
   } catch (err) {
     alert("Gagal menambahkan santri: " + err.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Simpan Santri'; }
   }
 }

@@ -216,46 +216,58 @@ async function ubahSettingMalamSabtuTanggal(dateISO, sesi) {
   const updates = {};
   updates[`${root}/settingMalamSabtuPerTanggal/${dateISO}`] = sesi;
 
-  const allPins = Object.keys(rawSantriList.reduce((acc, s) => { acc[s.pin] = true; return acc; }, {}));
+  const allPins = Object.keys(rawSantriList.reduce((acc, s) => { if (s && s.pin && s.pin !== '-') acc[s.pin] = true; return acc; }, {}));
   allPins.forEach(pin => {
     const a_rec = (asramaMatrixData[pin] && asramaMatrixData[pin][dateISO]) || {};
     const m_rec = (mdnuMatrixData[pin] && mdnuMatrixData[pin][dateISO]) || {};
-    if (!a_rec.malam_time && !m_rec.pel1_time && !m_rec.pel2_time && !m_rec.pel3_time) return;
+    const hasAnyScan = Boolean(a_rec.malam_time || m_rec.pel1_time || m_rec.pel2_time || m_rec.pel3_time);
+    const hasOldLibur = (m_rec.pel1 === 'LIBUR' || m_rec.pel2 === 'LIBUR' || m_rec.pel3 === 'LIBUR');
+    if (!hasAnyScan && !hasOldLibur) return;
 
     const resolved = (window.PPNURules && window.PPNURules.resolveMalamSabtuScans)
       ? window.PPNURules.resolveMalamSabtuScans(a_rec, m_rec)
       : { j1: '', j2: '', j3: '' };
 
-    const newA = Object.assign({}, a_rec);
-    const newM = Object.assign({}, m_rec);
+    const slotMap = { pel1: 'j1', pel2: 'j2', pel3: 'j3' };
+    if (!asramaMatrixData[pin]) asramaMatrixData[pin] = {};
+    if (!asramaMatrixData[pin][dateISO]) asramaMatrixData[pin][dateISO] = {};
+    if (!mdnuMatrixData[pin]) mdnuMatrixData[pin] = {};
+    if (!mdnuMatrixData[pin][dateISO]) mdnuMatrixData[pin][dateISO] = {};
 
-    if (sesi === 'pel1') {
-      if (resolved.j1) { newA.malam = 'H'; newA.malam_time = resolved.j1; }
-      else { newA.malam = 'A'; newA.malam_time = ''; }
-      newM.pel1 = 'LIBUR'; delete newM.pel1_time;
-      if (resolved.j2) { newM.pel2 = 'H'; newM.pel2_time = resolved.j2; }
-      if (resolved.j3) { newM.pel3 = 'H'; newM.pel3_time = resolved.j3; }
-    } else if (sesi === 'pel2') {
-      if (resolved.j2) { newA.malam = 'H'; newA.malam_time = resolved.j2; }
-      else { newA.malam = 'A'; newA.malam_time = ''; }
-      if (resolved.j1) { newM.pel1 = 'H'; newM.pel1_time = resolved.j1; }
-      newM.pel2 = 'LIBUR'; delete newM.pel2_time;
-      if (resolved.j3) { newM.pel3 = 'H'; newM.pel3_time = resolved.j3; }
-    } else if (sesi === 'pel3') {
-      if (resolved.j3) { newA.malam = 'H'; newA.malam_time = resolved.j3; }
-      else { newA.malam = 'A'; newA.malam_time = ''; }
-      if (resolved.j1) { newM.pel1 = 'H'; newM.pel1_time = resolved.j1; }
-      if (resolved.j2) { newM.pel2 = 'H'; newM.pel2_time = resolved.j2; }
-      newM.pel3 = 'LIBUR'; delete newM.pel3_time;
+    const borrowedTime = resolved[slotMap[sesi]] || '';
+    if (borrowedTime) {
+      updates[`${root}/asramaMatrix/${pin}/${dateISO}/malam`] = 'H';
+      updates[`${root}/asramaMatrix/${pin}/${dateISO}/malam_time`] = borrowedTime;
+      asramaMatrixData[pin][dateISO].malam = 'H';
+      asramaMatrixData[pin][dateISO].malam_time = borrowedTime;
+    } else {
+      updates[`${root}/asramaMatrix/${pin}/${dateISO}/malam`] = null;
+      updates[`${root}/asramaMatrix/${pin}/${dateISO}/malam_time`] = null;
+      delete asramaMatrixData[pin][dateISO].malam;
+      delete asramaMatrixData[pin][dateISO].malam_time;
     }
 
-    if (!asramaMatrixData[pin]) asramaMatrixData[pin] = {};
-    if (!mdnuMatrixData[pin]) mdnuMatrixData[pin] = {};
-    asramaMatrixData[pin][dateISO] = newA;
-    mdnuMatrixData[pin][dateISO] = newM;
-
-    updates[`${root}/asramaMatrix/${pin}/${dateISO}`] = newA;
-    updates[`${root}/mdnuMatrix/${pin}/${dateISO}`] = newM;
+    ['pel1', 'pel2', 'pel3'].forEach(slot => {
+      if (slot === sesi) {
+        updates[`${root}/mdnuMatrix/${pin}/${dateISO}/${slot}`] = 'LIBUR';
+        updates[`${root}/mdnuMatrix/${pin}/${dateISO}/${slot}_time`] = null;
+        mdnuMatrixData[pin][dateISO][slot] = 'LIBUR';
+        delete mdnuMatrixData[pin][dateISO][`${slot}_time`];
+      } else {
+        const slotTime = resolved[slotMap[slot]] || '';
+        if (slotTime) {
+          updates[`${root}/mdnuMatrix/${pin}/${dateISO}/${slot}`] = 'H';
+          updates[`${root}/mdnuMatrix/${pin}/${dateISO}/${slot}_time`] = slotTime;
+          mdnuMatrixData[pin][dateISO][slot] = 'H';
+          mdnuMatrixData[pin][dateISO][`${slot}_time`] = slotTime;
+        } else if (m_rec[slot] === 'LIBUR') {
+          updates[`${root}/mdnuMatrix/${pin}/${dateISO}/${slot}`] = null;
+          updates[`${root}/mdnuMatrix/${pin}/${dateISO}/${slot}_time`] = null;
+          delete mdnuMatrixData[pin][dateISO][slot];
+          delete mdnuMatrixData[pin][dateISO][`${slot}_time`];
+        }
+      }
+    });
   });
 
   try {
@@ -323,18 +335,18 @@ function renderLiburTable() {
           'mdnu_pel3': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 3</span>',
         };
         const sessList = Array.isArray(item.sessions) ? item.sessions : [];
-        const tags = sessList.map(s => labelMap[s] || `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-700">${s}</span>`);
+        const tags = sessList.map(s => labelMap[s] || `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-700">${escapeHtml(s)}</span>`);
         badgeHtml = `<div class="flex flex-wrap gap-1">${tags.join('')}</div>`;
       }
     }
 
     html += `<tr class="hover:bg-slate-50 transition">
       <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${idx + 1}</td>
-      <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${dateISO}</td>
-      <td class="py-2.5 px-3 font-medium text-slate-800">${desc}</td>
+      <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(dateISO)}</td>
+      <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(desc)}</td>
       <td class="py-2.5 px-3">${badgeHtml}</td>
       <td class="py-2.5 px-3 text-center">
-        <button type="button" onclick="handleHapusLibur('${dateISO}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
+        <button type="button" onclick="handleHapusLibur('${escapeHtml(dateISO)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
           Hapus
         </button>
       </td>
@@ -343,10 +355,10 @@ function renderLiburTable() {
     cardsHtml += `<div class="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${dateISO}</span>
-          <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${desc}</div>
+          <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(dateISO)}</span>
+          <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(desc)}</div>
         </div>
-        <button type="button" onclick="handleHapusLibur('${dateISO}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
+        <button type="button" onclick="handleHapusLibur('${escapeHtml(dateISO)}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
           Hapus
         </button>
       </div>
