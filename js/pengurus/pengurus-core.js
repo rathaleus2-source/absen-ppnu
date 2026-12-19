@@ -179,13 +179,24 @@ function showWorkspace() {
   renderCurrentTab();
 }
 
+let isLoggingInPengurus = false;
+
 async function handleLoginSubmit(e) {
   e.preventDefault();
+  if (isLoggingInPengurus) return;
   const input = document.getElementById('inputPasswordPengurus');
   const val = (input.value || '').trim();
   const err = document.getElementById('authErrorMsg');
   if (err) err.classList.add('hidden');
   if (!auth || !val) return;
+
+  const submitBtn = e && e.target ? e.target.querySelector('button[type="submit"]') : null;
+  const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+  isLoggingInPengurus = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Memeriksa sandi...';
+  }
 
   const pengurusEmail = (window.PPNUConfig && window.PPNUConfig.PENGURUS_EMAIL) || 'pengurus@ppnu.internal';
   const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
@@ -201,21 +212,33 @@ async function handleLoginSubmit(e) {
     showWorkspace();
     showToast('🔓 Pos Keamanan dibuka! Selamat bertugas.', '🛡️');
   } catch (e1) {
-    try {
-      await auth.signInWithEmailAndPassword(adminEmail, val);
-      input.value = '';
-      if (!pengurusListenersStarted) {
-        pengurusListenersStarted = true;
-        startPengurusDataListeners();
-      }
-      showWorkspace();
-      showToast('🔓 Pos Keamanan dibuka (Mode Admin)!', '🛡️');
-    } catch (e2) {
-      err.innerText = (e2 && e2.code === 'auth/too-many-requests')
-        ? 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.'
-        : 'Kata sandi tidak sesuai! Silakan periksa kembali.';
+    if (e1 && e1.code === 'auth/too-many-requests') {
+      err.innerText = 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.';
       err.classList.remove('hidden');
       input.select();
+    } else {
+      try {
+        await auth.signInWithEmailAndPassword(adminEmail, val);
+        input.value = '';
+        if (!pengurusListenersStarted) {
+          pengurusListenersStarted = true;
+          startPengurusDataListeners();
+        }
+        showWorkspace();
+        showToast('🔓 Pos Keamanan dibuka (Mode Admin)!', '🛡️');
+      } catch (e2) {
+        err.innerText = (e2 && e2.code === 'auth/too-many-requests')
+          ? 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.'
+          : 'Kata sandi tidak sesuai! Silakan periksa kembali.';
+        err.classList.remove('hidden');
+        input.select();
+      }
+    }
+  } finally {
+    isLoggingInPengurus = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origBtnHtml;
     }
   }
 }
@@ -551,6 +574,8 @@ window.addEventListener('resize', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (typeof toggleKontrolPeriodPicker === 'function') toggleKontrolPeriodPicker(true);
+  if (typeof closeModalIzin === 'function') closeModalIzin();
+  if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   toggleMobileSidebarPengurus(false);
 });
 
@@ -591,14 +616,18 @@ function renderCurrentTab() {
   else if (activeTab === 'takzir') renderTakzirList();
 }
 
+let _pengurusToastTimer = null;
+
 function showToast(msg, icon = '✅') {
   const toast = document.getElementById('toastNotification');
   document.getElementById('toastMessage').innerText = msg;
   document.getElementById('toastIcon').innerText = icon;
 
   toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
-  setTimeout(() => {
+  if (_pengurusToastTimer) clearTimeout(_pengurusToastTimer);
+  _pengurusToastTimer = setTimeout(() => {
     toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+    _pengurusToastTimer = null;
   }, 2500);
 }
 

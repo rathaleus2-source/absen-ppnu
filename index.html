@@ -36,7 +36,7 @@
   <script src="js/config.js?v=2.6.6"></script>
   <script src="js/shared-utils.js?v=2.5.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/santri-store.js?v=2.6.6"></script>
+  <script src="js/santri-store.js?v=2.6.7"></script>
   <script src="js/session-rules.js?v=2.6.6"></script>
   <script src="js/session-cell-eval.js?v=2.6.6"></script>
   <script src="js/storage-adapter.js?v=2.6.6"></script>
@@ -366,7 +366,7 @@
           <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Mading Presensi
           </div>
-          <button type="button" onclick="switchSantriTab('asrama')" id="tabBtnAsrama" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs">
+          <button type="button" onclick="switchSantriTab('asrama')" id="tabBtnAsrama" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-sm">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             <span class="sidebar-text truncate">Master Asrama</span>
           </button>
@@ -424,7 +424,7 @@
         <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-2">
           <div class="w-full relative">
             <label for="inputSearchSantri" class="sr-only">Cari nama atau PIN santri</label>
-            <input type="text" id="inputSearchSantri" oninput="handleSearchFilter()" placeholder="Cari nama atau PIN santri..." class="w-full pl-9 pr-3 py-2 min-h-[42px] rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-700">
+            <input type="text" id="inputSearchSantri" oninput="handleSearchFilter()" placeholder="Cari nama atau PIN santri..." class="w-full pl-9 pr-3 py-2 min-h-[42px] rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700">
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           </div>
         </div>
@@ -432,15 +432,15 @@
     <!-- ================= TAB 1: SPREADSHEET ASRAMA PUTRA ================= -->
     <section id="panelAsrama" class="space-y-3">
       <!-- CONTROL TOOLBAR ASRAMA (SESUAI ANOTASI: TANPA DOWNLOAD EXCEL & AUTO-HIDE LIBUR) -->
-      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <div class="min-w-0 relative" data-period-picker="asrama">
             <label for="selectMonthAsrama" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode / Bulan</label>
             <select id="selectMonthAsrama" name="selectMonthAsrama" tabindex="-1" aria-hidden="true" class="sr-only">
-              <option value="2026-11" selected>November 2026 (Aktif)</option>
+              <option value="sem:sem1_2026" selected>Memuat periode...</option>
             </select>
             <button type="button" id="periodBtnAsrama" onclick="togglePeriodPicker('asrama')" aria-haspopup="listbox" aria-expanded="false"
-              class="w-full sm:min-w-[180px] min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              class="w-full sm:min-w-[180px] min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-sm">
               <span class="flex items-center gap-2 min-w-0">
                 <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 <span id="periodBtnLabelAsrama" class="truncate">Semester 1</span>
@@ -483,12 +483,12 @@
         <div class="rounded-t-xl bg-slate-900 text-white px-4 py-2.5 border border-b-0 border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <span class="text-xs font-extrabold tracking-wide uppercase" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA - OKTOBER 2026</span>
+            <span class="text-xs font-extrabold tracking-wide uppercase" id="bannerAsramaTitle">REKAPITULASI ASRAMA PUTRA</span>
           </div>
           <div class="text-[11px] font-mono text-emerald-300 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-full font-bold" id="bannerAsramaSub">Memuat tanggal...</div>
         </div>
 
-        <div id="containerTableAsrama" class="overflow-x-auto bg-white border border-slate-300 rounded-b-xl shadow-2xs max-h-[75vh]">
+        <div id="containerTableAsrama" class="overflow-x-auto bg-white border border-slate-300 rounded-b-xl shadow-sm max-h-[75vh]">
           <table id="tableAsrama" class="app-table">
             <!-- Rendered dynamically by JS -->
           </table>
@@ -499,15 +499,15 @@
     <!-- ================= TAB 2: SPREADSHEET MDNU PUTRA ================= -->
     <section id="panelMDNU" class="space-y-3 hidden">
       <!-- CONTROL TOOLBAR MDNU (SESUAI ANOTASI: TANPA DOWNLOAD EXCEL & AUTO-HIDE LIBUR) -->
-      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <div class="min-w-0 relative" data-period-picker="mdnu">
             <label for="selectMonthMDNU" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode / Bulan</label>
             <select id="selectMonthMDNU" name="selectMonthMDNU" tabindex="-1" aria-hidden="true" class="sr-only">
-              <option value="2026-11" selected>November 2026 (Aktif)</option>
+              <option value="sem:sem1_2026" selected>Memuat periode...</option>
             </select>
             <button type="button" id="periodBtnMDNU" onclick="togglePeriodPicker('mdnu')" aria-haspopup="listbox" aria-expanded="false"
-              class="w-full sm:min-w-[180px] min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              class="w-full sm:min-w-[180px] min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-sm">
               <span class="flex items-center gap-2 min-w-0">
                 <svg class="w-4 h-4 text-teal-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 <span id="periodBtnLabelMDNU" class="truncate">Semester 1</span>
@@ -558,7 +558,7 @@
           <div class="text-[11px] font-mono text-indigo-200 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-full font-bold" id="bannerMDNUSub">Memuat tanggal...</div>
         </div>
 
-        <div id="containerTableMDNU" class="overflow-x-auto bg-white border border-slate-300 rounded-b-xl shadow-2xs max-h-[75vh]">
+        <div id="containerTableMDNU" class="overflow-x-auto bg-white border border-slate-300 rounded-b-xl shadow-sm max-h-[75vh]">
           <table id="tableMDNU" class="app-table">
             <!-- Rendered dynamically by JS -->
           </table>
@@ -569,7 +569,7 @@
     <!-- ================= TAB 3: KARTU SANTRI & DUAL-TRACK EVALUASI ================= -->
     <section id="panelKartu" class="space-y-3 hidden">
       <!-- BANNER ATURAN 15% DUAL-TRACK (MDNU & ASRAMA) -->
-      <div class="rounded-xl bg-slate-900 text-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs border border-slate-800">
+      <div class="rounded-xl bg-slate-900 text-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm border border-slate-800">
         <div class="flex items-center gap-2">
           <span class="text-base shrink-0">⚖️</span>
           <span class="text-xs font-medium text-slate-200 leading-snug">
@@ -582,7 +582,7 @@
       </div>
 
       <!-- CONTROL TOOLBAR KARTU SANTRI -->
-      <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+      <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-sm space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
           <div>
             <span class="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">PERIODE REKAP RAPOR</span>
@@ -633,7 +633,7 @@
   </div>
 
   <!-- ================= MODAL DETAIL SANTRI: DUAL-RAPOR & TIMELINE ================= -->
-  <div id="detailModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden" onclick="tutupModalDetail(event)">
+  <div id="detailModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 hidden" onclick="tutupModalDetail(event)">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
       
       <!-- HEADER MODAL -->
@@ -734,14 +734,14 @@
 
           <div class="flex items-center justify-between gap-2">
             <label for="selectModalTimelineMonth" class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0">Filter Bulan</label>
-            <select id="selectModalTimelineMonth" onchange="setTimelineMonth(this.value)" title="Filter Bulan Riwayat" aria-label="Filter Bulan Riwayat" class="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+            <select id="selectModalTimelineMonth" onchange="setTimelineMonth(this.value)" title="Filter Bulan Riwayat" aria-label="Filter Bulan Riwayat" class="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer">
               <option value="all">Semua Bulan</option>
             </select>
           </div>
 
           <!-- Filter Pills -->
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-[11px]">
-            <button type="button" onclick="setTimelineFilter('all')" id="tabTlAll" class="px-2.5 py-1 rounded-lg font-bold transition shrink-0 bg-slate-900 text-white shadow-2xs">
+            <button type="button" onclick="setTimelineFilter('all')" id="tabTlAll" class="px-2.5 py-1 rounded-lg font-bold transition shrink-0 bg-slate-900 text-white shadow-sm">
               Semua
             </button>
             <button type="button" onclick="setTimelineFilter('alpha')" id="tabTlAlpha" class="px-2.5 py-1 rounded-lg font-bold transition shrink-0 bg-slate-100 text-rose-700 hover:bg-rose-50 border border-slate-200">
@@ -774,9 +774,10 @@
   </div>
 
   <!-- ================= LOGIKA JAVASCRIPT & ENGINE REKAP ================= -->
-  <script src="js/santri/santri-core.js?v=2.6.6"></script>
-  <script src="js/santri/santri-spreadsheet.js?v=2.6.6"></script>
-  <script src="js/santri/santri-kartu.js?v=2.6.6"></script>
-  <script src="js/santri/santri-modal.js?v=2.6.6"></script>
+  <script src="js/santri/santri-core.js?v=2.6.7"></script>
+  <script src="js/santri/santri-period-picker.js?v=2.6.7"></script>
+  <script src="js/santri/santri-spreadsheet.js?v=2.6.7"></script>
+  <script src="js/santri/santri-kartu.js?v=2.6.7"></script>
+  <script src="js/santri/santri-modal.js?v=2.6.7"></script>
 </body>
 </html>

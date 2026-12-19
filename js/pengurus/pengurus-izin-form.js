@@ -614,6 +614,16 @@ function handleSimpanSuratIzin(e) {
 
   const izinId = editId || `izin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const existing = editId && suratIzinMap ? suratIzinMap[editId] : null;
+  const existingFrozenKeys = (existing && Array.isArray(existing.keys))
+    ? existing.keys.filter(k => {
+        const dISO = String(k || '').split('__')[1];
+        return Boolean(dISO && PPNUStorageAdapter.isDateFrozen(dISO));
+      })
+    : [];
+  if (existing && existingFrozenKeys.length > 0 && pin !== String(existing.pin || '').toUpperCase().trim()) {
+    alert('Ditolak: Santri pada surat izin yang sebagian tanggalnya berada di arsip terkunci tidak dapat diganti. Buat surat baru atau ubah tanggal aktifnya saja.');
+    return;
+  }
   const root = PPNUConfig.ROOT_PATH;
   const updates = {};
 
@@ -688,6 +698,12 @@ function handleSimpanSuratIzin(e) {
     }
   });
 
+  const effectiveTglMulai = (existingFrozenKeys.length > 0 && existing && existing.tglMulai && existing.tglMulai < tglMulai)
+    ? existing.tglMulai
+    : tglMulai;
+  const mergedKeys = Array.from(new Set([...existingFrozenKeys, ...built.keys]));
+  const effectiveTotalDays = calcIzinDurationDays(effectiveTglMulai, tglSelesai) || built.totalDays;
+
   const record = {
     id: izinId,
     pin,
@@ -695,9 +711,9 @@ function handleSimpanSuratIzin(e) {
     kelas: santriObj.kelas || (existing && existing.kelas) || '-',
     kamar: santriObj.kamar || (existing && existing.kamar) || '-',
     kategori,
-    tglMulai,
+    tglMulai: effectiveTglMulai,
     tglSelesai,
-    totalDays: built.totalDays,
+    totalDays: effectiveTotalDays,
     modeSesi,
     startSesi: modeSesi === 'custom' ? '' : startSesi,
     endSesi: modeSesi === 'custom' ? '' : endSesi,
@@ -705,7 +721,7 @@ function handleSimpanSuratIzin(e) {
     noIzin,
     pemberiIzin,
     alasan,
-    keys: built.keys,
+    keys: mergedKeys,
     createdAt: (existing && existing.createdAt) || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };

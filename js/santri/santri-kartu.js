@@ -62,7 +62,7 @@ function renderPeriodTabsKartu() {
   container.innerHTML = items.map(it => {
     const isActive = (it.value === currentPeriodKartu);
     const cls = isActive
-      ? 'bg-emerald-700 text-white font-extrabold shadow-xs'
+      ? 'bg-emerald-700 text-white font-extrabold shadow-sm'
       : 'bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50';
     return `<button type="button" onclick="gantiPeriodKartu('${it.value}')" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs transition active:scale-95 shrink-0 flex items-center gap-1.5 ${cls}">${it.label}</button>`;
   }).join('');
@@ -503,14 +503,14 @@ function renderKartuSantri() {
       ? window.PPNURules.getDispensasiOnDate(pin, currentDateISO, dispensasiSantri)
       : null;
     const dispBadgeHtml = activeDisp
-      ? `<span class="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 border border-teal-300 font-bold" title="Dispensasi: ${escapeHtml(activeDisp.ket || 'KKN / Tugas Pondok')} (${escapeHtml(activeDisp.dari)} s.d. ${escapeHtml(activeDisp.sampai)})">${escapeHtml(activeDisp.ket || 'Dispensasi')}</span>`
+      ? `<span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-300 font-bold" title="Dispensasi: ${escapeHtml(activeDisp.ket || 'KKN / Tugas Pondok')} (${escapeHtml(activeDisp.dari)} s.d. ${escapeHtml(activeDisp.sampai)})">${escapeHtml(activeDisp.ket || 'Dispensasi')}</span>`
       : '';
     const tapBadgeHtml = (!isSnapMode && c.fpTime)
       ? `<span class="text-slate-300">&bull;</span><span class="font-mono text-emerald-700 font-bold">Tap ${escapeHtml(c.fpTime)}</span>`
       : '';
 
     html += `
-      <div onclick="bukaModalDetail('${escapeHtml(pin)}')" class="bg-white rounded-xl p-3 border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer active:scale-[0.99] space-y-2 flex flex-col justify-between">
+      <div onclick="bukaModalDetail('${escapeJs(pin)}')" class="bg-white rounded-xl p-3 border border-slate-200/90 shadow-sm hover:border-emerald-300 hover:shadow-md transition cursor-pointer active:scale-[0.99] space-y-2 flex flex-col justify-between">
         <div class="space-y-1.5">
           <!-- Header Kartu: Index, PIN, Nama, dan Kependudukan -->
           <div class="flex items-start justify-between gap-2">
@@ -522,7 +522,7 @@ function renderKartuSantri() {
                   <h4 class="text-xs font-bold text-slate-900 truncate" title="${escapeHtml(s.name || s.nama)}">${escapeHtml(s.name || s.nama)}</h4>
                 </div>
                 <div class="text-[10px] text-slate-500 mt-1 font-medium flex items-center gap-1.5 flex-wrap">
-                  <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-bold">Kelas ${escapeHtml(s.kelas || '-')}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">Kelas ${escapeHtml(s.kelas || '-')}</span>
                   <span class="text-slate-300">&bull;</span>
                   <span class="text-slate-600">${statusDomisiliLabel}</span>
                   ${dispBadgeHtml}

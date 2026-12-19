@@ -1,10 +1,41 @@
 /**
  * santri-modal.js - Modal Detail Rapor & Timeline Jurnal Presensi Santri
  */
-function bukaModalDetail(pin) {
+let currentModalPeriod = null;
+
+function resolveModalPeriodFromInput(periodOverride) {
+  const cfg = getNormalizedSemesterConfig();
+  const fallbackPeriod = currentPeriodKartu || `sem:${cfg.activeSemesterId}`;
+  const raw = String(periodOverride || '').trim();
+  if (!raw) {
+    return { period: fallbackPeriod, timelineMonth: 'all' };
+  }
+  if (raw === 'all' || raw.startsWith('sem:')) {
+    return { period: raw, timelineMonth: 'all' };
+  }
+  if (/^\d{4}-\d{2}$/.test(raw)) {
+    const mStart = `${raw}-01`;
+    const [yy, mm] = raw.split('-').map(Number);
+    const lastDay = String(new Date(Date.UTC(yy, mm, 0)).getUTCDate()).padStart(2, '0');
+    const mEnd = `${raw}-${lastDay}`;
+    const matched = (cfg.semesters || []).find(sem => {
+      const sStart = sem.asramaStart || sem.mdnuStart || '0000-01-01';
+      const sEnd = sem.endDate || '9999-12-31';
+      return mStart <= sEnd && mEnd >= sStart;
+    });
+    return {
+      period: matched ? `sem:${matched.id}` : `sem:${cfg.activeSemesterId}`,
+      timelineMonth: raw,
+    };
+  }
+  return { period: fallbackPeriod, timelineMonth: 'all' };
+}
+
+function bukaModalDetail(pin, periodOverride = null) {
   if (!pin) return;
   pin = String(pin).toUpperCase().trim();
-  const activePeriod = currentPeriodKartu || `sem:${getNormalizedSemesterConfig().activeSemesterId}`;
+  const { period: activePeriod, timelineMonth: initTimelineMonth } = resolveModalPeriodFromInput(periodOverride);
+  currentModalPeriod = activePeriod;
   const isSnapMode = Boolean(getClosedSnapshotForPeriod(activePeriod));
   let santri = buildKartuMasterList(activePeriod).find(s => String(s.pin).toUpperCase().trim() === pin);
   if (!santri) santri = getSantriMasterList().find(s => String(s.pin).toUpperCase().trim() === pin);
@@ -57,16 +88,27 @@ function bukaModalDetail(pin) {
     `;
   } else {
     let alasan = [];
-    if (!rekap.mdnu.isSafe) alasan.push(`MDNU alpa ${rekap.mdnu.alphaPercent}% (butuh +${rekap.mdnu.neededSessions} jam)`);
-    if (!isPutri && !rekap.asrama.isSafe) alasan.push(`Asrama alpa ${rekap.asrama.alphaPercent}% (butuh +${rekap.asrama.neededSessions} sesi)`);
+    if (!rekap.mdnu.isSafe) {
+      alasan.push(isSnapMode
+        ? `MDNU alpa ${rekap.mdnu.alphaPercent}%`
+        : `MDNU alpa ${rekap.mdnu.alphaPercent}% (butuh +${rekap.mdnu.neededSessions} jam)`);
+    }
+    if (!isPutri && !rekap.asrama.isSafe) {
+      alasan.push(isSnapMode
+        ? `Asrama alpa ${rekap.asrama.alphaPercent}%`
+        : `Asrama alpa ${rekap.asrama.alphaPercent}% (butuh +${rekap.asrama.neededSessions} sesi)`);
+    }
 
     boxVonis.className = 'p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1';
+    const warningBody = isSnapMode
+      ? `Arsip final periode telah ditutup. Kendala presensi: <b>${alasan.join(' dan ')}</b>. Hubungi Pengurus Keamanan / Madrasah untuk klarifikasi rapor.`
+      : `Kendala presensi: <b>${alasan.join(' dan ')}</b>. Segera penuhi jam kehadiran tanpa bolos atau hubungi Pengurus Keamanan!`;
     boxVonis.innerHTML = `
       <div class="flex items-center gap-1.5 font-bold text-xs text-rose-800">
         <span>⚠️ Peringatan: Terancam Tidak Naik Kelas</span>
       </div>
       <p class="text-[11px] text-rose-700 leading-relaxed">
-        Kendala presensi: <b>${alasan.join(' dan ')}</b>. Segera penuhi jam kehadiran tanpa bolos atau hubungi Pengurus Keamanan!
+        ${warningBody}
       </p>
     `;
   }
@@ -87,7 +129,11 @@ function bukaModalDetail(pin) {
   document.getElementById('modalMdnuI').innerText = rekap.mdnu.izin;
   document.getElementById('modalMdnuA').innerText = rekap.mdnu.alpha;
   document.getElementById('modalMdnuT').innerText = rekap.mdnu.takzir;
-  document.getElementById('modalMdnuCalcMsg').innerText = rekap.mdnu.message;
+  document.getElementById('modalMdnuCalcMsg').innerText = isSnapMode
+    ? (rekap.mdnu.isSafe
+        ? 'Arsip final MDNU berstatus aman (< 15% alpa).'
+        : `Arsip final MDNU mencapai ${rekap.mdnu.alphaPercent}% alpa (batas aman < 15%).`)
+    : rekap.mdnu.message;
 
   // 3. Data Rapor Asrama
   const asramaCard = document.getElementById('modalAsramaCard');
@@ -103,9 +149,18 @@ function bukaModalDetail(pin) {
   document.getElementById('modalAsramaI').innerText = rekap.asrama.izin;
   document.getElementById('modalAsramaA').innerText = rekap.asrama.alpha;
   document.getElementById('modalAsramaT').innerText = rekap.asrama.takzir;
-  document.getElementById('modalAsramaCalcMsg').innerText = (isLaju && rekap.asrama.isExempt)
-    ? 'Santri Laju/Kantin (Bebas kewajiban absensi asrama, otomatis memenuhi syarat).' 
-    : (rekap.asrama.message || 'Kehadiran Asrama Putra (Subuh & Malam).');
+  let asramaMsg = '';
+  if (isLaju && rekap.asrama.isExempt) {
+    asramaMsg = 'Santri Laju/Kantin (Bebas kewajiban absensi asrama, otomatis memenuhi syarat).';
+  } else if (isSnapMode) {
+    asramaMsg = rekap.asrama.isSafe
+      ? 'Arsip final Asrama berstatus aman (< 15% alpa).'
+      : `Arsip final Asrama mencapai ${rekap.asrama.alphaPercent}% alpa (batas aman < 15%).`;
+  } else {
+    asramaMsg = (rekap.asrama.message || 'Kehadiran Asrama Putra (Subuh & Malam).')
+      .replace(/jam pelajaran/gi, 'sesi asrama');
+  }
+  document.getElementById('modalAsramaCalcMsg').innerText = asramaMsg;
 
   // 4. Log Scan Finger
   document.getElementById('modalFpLog').innerText = fpTime ? `Tap ${fpTime} WIB` : 'Belum Tap';
@@ -113,7 +168,7 @@ function bukaModalDetail(pin) {
   // 5. Render Timeline Per Tanggal
   currentModalPin = pin;
   currentTimelineFilter = 'all';
-  currentTimelineMonth = 'all';
+  currentTimelineMonth = initTimelineMonth || 'all';
   updateTimelineFilterTabsUI();
   renderModalTimeline();
 
@@ -125,6 +180,7 @@ function tutupModalDetail(e) {
   const modalEl = document.getElementById('detailModal');
   if (modalEl) modalEl.classList.add('hidden');
   currentModalPin = null;
+  currentModalPeriod = null;
 }
 
 function setTimelineFilter(filter) {
@@ -204,7 +260,7 @@ function renderSessionBadge(title, val, time, isManual = false) {
   }
   if (val === 'A') {
     return `
-      <div class="p-1 rounded-lg bg-rose-100 border ${isManual ? 'border-dashed border-rose-400' : 'border-rose-300'} text-center animate-pulse" title="${isManual ? 'ALPHA (Diubah Manual)' : 'ALPHA'}">
+      <div class="p-1 rounded-lg bg-rose-100 border ${isManual ? 'border-dashed border-rose-400' : 'border-rose-300'} text-center" title="${isManual ? 'ALPHA (Diubah Manual)' : 'ALPHA'}">
         <div class="text-[8.5px] text-rose-600 font-bold">${title}</div>
         <div class="text-[10px] font-black text-rose-800">ALPHA</div>
         <div class="text-[8px] text-rose-600 font-semibold">${isManual ? 'Manual' : 'Bolos'}</div>
@@ -290,7 +346,7 @@ function renderModalTimeline() {
   }
 
   const allDatesRaw = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
-  const activePeriod = currentPeriodKartu || `sem:${getNormalizedSemesterConfig().activeSemesterId}`;
+  const activePeriod = currentModalPeriod || currentPeriodKartu || `sem:${getNormalizedSemesterConfig().activeSemesterId}`;
   const cfg = getNormalizedSemesterConfig();
   const todayISO = getSantriTodayISO();
   const resAsr = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
@@ -493,9 +549,9 @@ function renderModalTimeline() {
     let statusPill = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Hadir Sebagian</span>`;
 
     if (r.hasA) {
-      cardBorder = 'border-rose-300 bg-rose-50/30 shadow-2xs';
+      cardBorder = 'border-rose-300 bg-rose-50/30 shadow-sm';
       statusPill = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> Ada Alpha
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Ada Alpha
       </span>`;
     } else if (r.hasI) {
       cardBorder = 'border-amber-300 bg-amber-50/30';
@@ -514,13 +570,13 @@ function renderModalTimeline() {
         <div class="flex items-center justify-between text-xs">
           <div class="font-extrabold text-slate-800 flex items-center gap-1.5">
             <span>${r.indoDate}</span>
-            ${r.isToday ? '<span class="text-[9px] bg-slate-900 text-white font-bold px-1.5 py-0.2 rounded-full">Hari Ini</span>' : ''}
+            ${r.isToday ? '<span class="text-[9px] bg-slate-900 text-white font-bold px-1.5 py-0.5 rounded-full">Hari Ini</span>' : ''}
           </div>
           <div>${statusPill}</div>
         </div>
 
         <!-- Sesi MDNU -->
-        <div class="bg-white/90 p-2 rounded-xl border border-slate-150 space-y-1">
+        <div class="bg-white/90 p-2 rounded-xl border border-slate-200 space-y-1">
           <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span class="flex items-center gap-1">🏢 <span>MDNU (Ngaji Kitab)</span></span>
             <span class="text-[9px] font-mono text-slate-400 font-normal">${isPutri ? 'Jam 1 &amp; 2' : 'Sore &amp; Pel 1-3'}</span>
@@ -531,7 +587,7 @@ function renderModalTimeline() {
         </div>
 
         ${!isPutri ? `<!-- Sesi Asrama -->
-        <div class="bg-white/90 p-2 rounded-xl border border-slate-150 space-y-1">
+        <div class="bg-white/90 p-2 rounded-xl border border-slate-200 space-y-1">
           <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span class="flex items-center gap-1">🕌 <span>Asrama Pondok</span></span>
             <span class="text-[9px] font-mono text-slate-400 font-normal">Subuh &amp; Malam</span>

@@ -146,9 +146,12 @@ function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLab
     const countH = Number(track.hadir || 0);
     const countI = Number(track.izin || 0);
     const countA = Number(track.alpha || 0) + Number(track.takzir || 0);
-    const totalJP = Number(track.total || (countH + countI + countA));
-    const isOverLimit = !track.isSafe && totalJP > 0;
-    const pctLabel = track.alphaPercentLabel || (totalJP > 0 ? `${((countA / totalJP) * 100).toFixed(1).replace('.', ',')}%` : '0%');
+    const totalJP = Number(track.totalSesi !== undefined ? track.totalSesi : (countH + countI + countA));
+    const alphaFmt = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.formatAlphaPercent)
+      ? window.PPNUStorageAdapter.formatAlphaPercent(countA, totalJP)
+      : { label: `${track.alphaPercent || '0'}%`, isOverLimit: !track.isSafe && totalJP > 0 };
+    const isOverLimit = alphaFmt.isOverLimit;
+    const pctLabel = alphaFmt.label;
     const cellPercentClass = isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
     const statusPill = totalJP === 0
       ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Belum Ada Sesi</span>'
@@ -157,13 +160,13 @@ function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLab
           : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aman &lt; 15%</span>');
 
     html += `<tr class="${rowBg} ${rowHover} transition">
-      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer ${accentText} transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk Rapor & Riwayat Lengkap ${escapeHtml(santri.name)}">${escapeHtml(santri.pin)}</td>
-      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer ${accentText} hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${escapeHtml(santri.name)}">
+      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer ${accentText} transition" onclick="bukaModalDetail('${escapeJs(santri.pin)}', '${escapeJs(periodVal)}')" title="Klik untuk Rapor & Riwayat Lengkap ${escapeHtml(santri.name)}">${escapeHtml(santri.pin)}</td>
+      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer ${accentText} hover:underline transition" onclick="bukaModalDetail('${escapeJs(santri.pin)}', '${escapeJs(periodVal)}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${escapeHtml(santri.name)}">
         <div class="flex flex-col justify-center min-w-0">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="truncate">${escapeHtml(santri.name)}</span>
-            ${isAsr && isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
-            ${isCuti ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            ${isAsr && isLaju ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
+            ${isCuti ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
           </div>
           <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${escapeHtml(santri.pin)}</span>
         </div>
@@ -193,11 +196,21 @@ function renderAsramaSpreadsheet() {
   const filterKelas = document.getElementById('selectKelasAsrama')?.value || 'all';
   const hideEmptyLibur = true; // REVISI SENIOR: AUTO HIDE LIBUR SELALU TRUE
 
-  // Filter santri: TETAPKAN HANYA UNTUK SANTRI MUKIM PUTRA (PUTRI, LAJU, KANTIN & BOYONG TIDAK ADA DI ASRAMA)
+  const periodRange = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
+    ? window.PPNUStorageAdapter.resolvePeriodDateRange(monthVal, 'asrama', getNormalizedSemesterConfig(), getSantriTodayISO(), !/^\d{4}-\d{2}$/.test(String(monthVal || '')))
+    : null;
+  const periodStartISO = periodRange?.minStartISO || '';
+
+  // Filter santri: Putri & Boyong disembunyikan; Laju/Kantin tetap tampil jika mulai laju di tengah periode
   let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
   list = list.filter(s => {
+    if (isSantriBoyong(s)) return false;
     const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-    return st !== 'laju' && st !== 'kantin' && st !== 'boyong';
+    if (st === 'laju' || st === 'kantin') {
+      const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[s.pin]) || s.tglMulaiLaju;
+      return Boolean(tglLaju && periodStartISO && periodStartISO < tglLaju);
+    }
+    return true;
   });
 
   // Filter per kelas
@@ -206,6 +219,8 @@ function renderAsramaSpreadsheet() {
   }
   list.sort(compareSantri);
 
+  // Hitung activePins SEBELUM filter pencarian agar kolom tanggal aktif tidak ikut tersembunyi
+  const activePinsAsr = list.map(s => s.pin);
   if (searchQuery) {
     list = list.filter(s => {
       const matchName = (s.name || s.nama || '').toLowerCase().includes(searchQuery);
@@ -214,7 +229,6 @@ function renderAsramaSpreadsheet() {
     });
   }
 
-  const activePinsAsr = list.map(s => s.pin);
   const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur);
   const summaryAsr = isSantriSummaryPeriod(monthVal);
   const navAsr = document.getElementById('scrollNavAsrama');
@@ -252,9 +266,9 @@ function renderAsramaSpreadsheet() {
     if (d.isJumat) {
       const curVal = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[d.dateISO]) || 'pel1';
       const slotName = curVal === 'pel1' ? 'Jam 1' : (curVal === 'pel2' ? 'Jam 2' : 'Jam 3');
-      malamSabtuBadge = `<div class="mt-0.5"><span class="text-[9px] font-bold text-amber-900 bg-amber-200/90 px-1 py-0.2 rounded-md leading-tight">Mlm Sabtu: ${slotName}</span></div>`;
+      malamSabtuBadge = `<div class="mt-0.5"><span class="text-[9px] font-bold text-amber-900 bg-amber-200/90 px-1 py-0.5 rounded-md leading-tight">Mlm Sabtu: ${slotName}</span></div>`;
     }
-    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${d.holidayDesc}">
+    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${escapeHtml(d.holidayDesc)}">
       <span class="block text-xs font-black uppercase">${d.dayName}</span>
       <span class="block text-[10.5px] font-mono font-semibold">${displayLabel}</span>
       ${malamSabtuBadge}
@@ -326,7 +340,7 @@ function renderAsramaSpreadsheet() {
           totalJP++;
           if (val === 'H') countH++;
           else if (val === 'I') countI++;
-          else if (val === 'A') countA++;
+          else if (val === 'A' || val === 'T') countA++;
         }
 
         // READ-ONLY: Santri tidak bisa mengedit sel (tidak ada onclick modal)
@@ -347,16 +361,17 @@ function renderAsramaSpreadsheet() {
 
     const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
 
+    const sName = santri.name || santri.nama || santri.pin;
     html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
-      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer hover:text-emerald-700 transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk Rapor & Riwayat Lengkap ${santri.name}">${santri.pin}</td>
-      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer hover:text-emerald-700 hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${santri.name}">
+      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer hover:text-emerald-700 transition" onclick="bukaModalDetail('${escapeJs(santri.pin)}', '${escapeJs(monthVal)}')" title="Klik untuk Rapor & Riwayat Lengkap ${escapeHtml(sName)}">${escapeHtml(santri.pin)}</td>
+      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer hover:text-emerald-700 hover:underline transition" onclick="bukaModalDetail('${escapeJs(santri.pin)}', '${escapeJs(monthVal)}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${escapeHtml(sName)}">
         <div class="flex flex-col justify-center min-w-0">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="truncate">${santri.name}</span>
-            ${isLaju ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
-            ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            <span class="truncate">${escapeHtml(sName)}</span>
+            ${isLaju ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold border border-amber-300 shrink-0">LAJU</span>' : ''}
+            ${isCutiAsrNow ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
           </div>
-          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${santri.pin}</span>
+          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${escapeHtml(santri.pin)}</span>
         </div>
       </td>
       <td class="col-stat font-mono font-bold text-emerald-900 bg-emerald-50/40">${countH}</td>
@@ -367,6 +382,11 @@ function renderAsramaSpreadsheet() {
       ${sessionCells}
     </tr>`;
   });
+
+  if (list.length === 0) {
+    const totalColsAsr = 7 + dateList.reduce((acc, d) => acc + d.sessions.length, 0);
+    html += `<tr><td colspan="${totalColsAsr}" class="py-6 text-center text-slate-400 text-xs">Tidak ada santri yang cocok dengan pencarian/filter.</td></tr>`;
+  }
 
   html += `</tbody>`;
   table.innerHTML = html;
@@ -381,13 +401,14 @@ function renderMDNUSpreadsheet() {
   const hideEmptyLibur = true; // REVISI SENIOR: AUTO HIDE LIBUR SELALU TRUE
 
   // Filter santri
-  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
-  list = list.filter(s => (statusSantriMDNU[s.pin] !== 'boyong' && s.status !== 'boyong'));
+  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !isSantriBoyong(s));
   if (filterKelas !== 'all') {
     list = list.filter(s => matchSantriClass(s, filterKelas));
   }
   list.sort(compareSantri);
 
+  // Hitung activePins SEBELUM filter pencarian agar kolom tanggal aktif tidak ikut tersembunyi
+  const activePinsMDN = list.map(s => s.pin);
   if (searchQuery) {
     list = list.filter(s => {
       const matchName = (s.name || s.nama || '').toLowerCase().includes(searchQuery);
@@ -396,7 +417,6 @@ function renderMDNUSpreadsheet() {
     });
   }
 
-  const activePinsMDN = list.map(s => s.pin);
   const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur);
   const summaryMdn = isSantriSummaryPeriod(monthVal);
   const navMdn = document.getElementById('scrollNavMDNU');
@@ -434,9 +454,9 @@ function renderMDNUSpreadsheet() {
     if (d.isJumat) {
       const curVal = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[d.dateISO]) || 'pel1';
       const slotName = curVal === 'pel1' ? 'Jam 1 Asr' : (curVal === 'pel2' ? 'Jam 2 Asr' : 'Jam 3 Asr');
-      malamSabtuBadge = `<div class="mt-0.5"><span class="text-[9px] font-bold text-amber-900 bg-amber-200/90 px-1 py-0.2 rounded-md leading-tight">Mlm Sabtu: ${slotName}</span></div>`;
+      malamSabtuBadge = `<div class="mt-0.5"><span class="text-[9px] font-bold text-amber-900 bg-amber-200/90 px-1 py-0.5 rounded-md leading-tight">Mlm Sabtu: ${slotName}</span></div>`;
     }
-    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${d.holidayDesc}">
+    html += `<th colspan="${d.sessions.length}" data-date="${d.dateISO}" class="${bgHead} border-r-thick py-1 px-1" title="${escapeHtml(d.holidayDesc)}">
       <span class="block text-xs font-black uppercase">${d.dayName}</span>
       <span class="block text-[10.5px] font-mono font-semibold">${displayLabel}</span>
       ${malamSabtuBadge}
@@ -509,7 +529,7 @@ function renderMDNUSpreadsheet() {
           totalJP++;
           if (val === 'H') countH++;
           else if (val === 'I') countI++;
-          else if (val === 'A') countA++;
+          else if (val === 'A' || val === 'T') countA++;
         }
 
         // READ-ONLY: Santri tidak bisa mengedit sel (tidak ada onclick modal)
@@ -525,15 +545,16 @@ function renderMDNUSpreadsheet() {
 
     const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
 
+    const sName = santri.name || santri.nama || santri.pin;
     html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">
-      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer hover:text-indigo-700 transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk Rapor & Riwayat Lengkap ${santri.name}">${santri.pin}</td>
-      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer hover:text-indigo-700 hover:underline transition" onclick="bukaModalDetail('${santri.pin}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${santri.name}">
+      <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700 cursor-pointer hover:text-indigo-700 transition" onclick="bukaModalDetail('${escapeJs(santri.pin)}', '${escapeJs(monthVal)}')" title="Klik untuk Rapor & Riwayat Lengkap ${escapeHtml(sName)}">${escapeHtml(santri.pin)}</td>
+      <td class="col-nama sticky-col-nama font-semibold text-slate-900 border-r-thick cursor-pointer hover:text-indigo-700 hover:underline transition" onclick="bukaModalDetail('${escapeJs(santri.pin)}', '${escapeJs(monthVal)}')" title="Klik untuk melihat Rapor & Riwayat Lengkap ${escapeHtml(sName)}">
         <div class="flex flex-col justify-center min-w-0">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="truncate">${santri.name}</span>
-            ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
+            <span class="truncate">${escapeHtml(sName)}</span>
+            ${isCutiMdnNow ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold border border-sky-300 shrink-0">CUTI</span>' : ''}
           </div>
-          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${santri.pin}</span>
+          <span class="block sm:hidden text-[9px] font-mono font-bold text-slate-500 leading-tight">${escapeHtml(santri.pin)}</span>
         </div>
       </td>
       <td class="col-stat font-mono font-bold text-indigo-900 bg-indigo-50/40">${countH}</td>
@@ -544,6 +565,11 @@ function renderMDNUSpreadsheet() {
       ${sessionCells}
     </tr>`;
   });
+
+  if (list.length === 0) {
+    const totalColsMdn = 7 + dateList.reduce((acc, d) => acc + d.sessions.length, 0);
+    html += `<tr><td colspan="${totalColsMdn}" class="py-6 text-center text-slate-400 text-xs">Tidak ada santri yang cocok dengan pencarian/filter.</td></tr>`;
+  }
 
   html += `</tbody>`;
   table.innerHTML = html;

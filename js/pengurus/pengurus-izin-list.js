@@ -270,6 +270,10 @@ function renderIzinList() {
       : 'min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition ml-auto';
     const cancelBtnLabel = isFullyFrozen ? '🔒 Arsip' : '🗑️ Batal';
 
+    const santriMetaLine = (typeof formatSantriMetaCompact === 'function')
+      ? formatSantriMetaCompact({ pin: item.pin, kelas: item.kelas, kamar: item.kamar })
+      : `Kls ${item.kelas || '-'} • Km. ${item.kamar || '-'}`;
+
     html += `
       <div class="p-3.5 rounded-2xl border ${borderCls} shadow-sm space-y-2.5 flex flex-col justify-between">
         <div class="space-y-2">
@@ -284,7 +288,7 @@ function renderIzinList() {
           <div>
             <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(item.nama || item.pin)}</h4>
             <div class="text-[11px] font-mono text-slate-500 mt-0.5">
-              PIN: <b>${escapeHtml(item.pin)}</b> &bull; Kls ${escapeHtml(item.kelas || '-')} &bull; Km. ${escapeHtml(item.kamar || '-')}
+              PIN: <b>${escapeHtml(item.pin)}</b> &bull; ${escapeHtml(santriMetaLine)}
             </div>
           </div>
 
