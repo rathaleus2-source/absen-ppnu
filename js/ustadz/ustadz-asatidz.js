@@ -42,14 +42,9 @@ function updateAsatidzPendingBadge() {
     });
   });
   const b1 = document.getElementById('badgeAsatidzPending');
-  const b2 = document.getElementById('mobBadgeAsatidzPending');
   if (b1) {
     b1.innerText = pending;
     b1.classList.toggle('hidden', pending <= 0);
-  }
-  if (b2) {
-    b2.innerText = pending;
-    b2.classList.toggle('hidden', pending <= 0);
   }
 }
 
@@ -110,6 +105,7 @@ function renderAsatidzList() {
   });
 
   const dayMatrix = (asatidzMatrixData && asatidzMatrixData[dateISO]) || {};
+  const skipSet = PPNUAsatidzSchedule.SKIP_MASTER_TEACHERS;
 
   let totalEntries = 0;
   let countH = 0;
@@ -120,6 +116,7 @@ function renderAsatidzList() {
   allDaySlots.forEach(sl => {
     const entries = PPNUAsatidzSchedule.expandSlotEntries(sl);
     entries.forEach(en => {
+      if (skipSet && skipSet.has(en.teacherName)) return;
       totalEntries++;
       const st = (dayMatrix[en.entryKey] && dayMatrix[en.entryKey].status) || '';
       if (st === 'H') countH++;
@@ -190,6 +187,15 @@ function renderAsatidzList() {
 
     let entriesHtml = '';
     entries.forEach(en => {
+      if (skipSet && skipSet.has(en.teacherName)) {
+        entriesHtml += `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-slate-800 leading-snug">${escapeHtml(en.teacherName)}</div>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 shrink-0">Tanpa Absen Asatidz</span>
+          </div>
+        `;
+        return;
+      }
       slotEntryRegistry[en.entryKey] = en;
       const rec = dayMatrix[en.entryKey] || null;
       const st = rec ? rec.status : '';

@@ -28,7 +28,6 @@ function getUstadzAllowedSantriAccess(dateISO) {
       allowedSessions: ALL_SANTRI_SESSIONS.slice(),
       classesBySession,
       slotMetaByKey: {},
-      hasPutriOnlySchedule: false,
       totalSlots: Object.values(classesBySession).reduce((acc, arr) => acc + arr.length, 0),
     };
   }
@@ -40,7 +39,6 @@ function getUstadzAllowedSantriAccess(dateISO) {
       allowedSessions: [],
       classesBySession: {},
       slotMetaByKey: {},
-      hasPutriOnlySchedule: false,
       totalSlots: 0,
     };
   }
@@ -53,7 +51,6 @@ function getUstadzAllowedSantriAccess(dateISO) {
 
   const classesSetBySession = {};
   const slotMetaByKey = {};
-  let hasPutriOnlySchedule = false;
 
   function addAccess(asatidzSesi, kelasCode, meta) {
     const sKey = ASATIDZ_TO_SANTRI_SESSION[String(asatidzSesi || '').toLowerCase().trim()];
@@ -121,7 +118,6 @@ function getUstadzAllowedSantriAccess(dateISO) {
     allowedSessions,
     classesBySession,
     slotMetaByKey,
-    hasPutriOnlySchedule,
     totalSlots,
   };
 }
@@ -265,7 +261,11 @@ function isClassSubmittedForSession(cls) {
         statusMDNUMap,
         currentDateISO,
         cutiSantriMap,
-        dispensasiSantriMap
+        dispensasiSantriMap,
+        {
+          tglMulaiLajuSantri: typeof tglMulaiLajuMap !== 'undefined' ? tglMulaiLajuMap : {},
+          tanggalMulaiSantri: typeof tanggalMulaiSantriMap !== 'undefined' ? tanggalMulaiSantriMap : {},
+        }
       )
     : [];
   if (window.PPNUUstadzGuards) {
@@ -313,7 +313,11 @@ function renderClassPills() {
       statusMDNUMap,
       currentDateISO,
       cutiSantriMap,
-      dispensasiSantriMap
+      dispensasiSantriMap,
+      {
+        tglMulaiLajuSantri: typeof tglMulaiLajuMap !== 'undefined' ? tglMulaiLajuMap : {},
+        tanggalMulaiSantri: typeof tanggalMulaiSantriMap !== 'undefined' ? tanggalMulaiSantriMap : {},
+      }
     ).length;
 
     const activeClass = isActive
@@ -413,9 +417,6 @@ function renderClassStudents() {
     if (totalEl) totalEl.innerText = '0 Santri';
     const dayKey = window.PPNUAsatidzSchedule ? PPNUAsatidzSchedule.getDayKeyFromISO(currentDateISO) : '';
     const dayLbl = (window.PPNUAsatidzSchedule && PPNUAsatidzSchedule.DAY_LABELS[dayKey]) || dayKey;
-    const putriNote = access.hasPutriOnlySchedule
-      ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 max-w-md mx-auto">Jadwal Anda pada hari ini khusus kelas Putri (absensi santri di portal ini hanya untuk kelas Putra).</p>'
-      : '';
     container.innerHTML = `
       <div class="col-span-full bg-white rounded-3xl p-6 sm:p-8 text-center text-slate-600 border border-slate-200 space-y-2.5 shadow-2xs">
         <div class="text-3xl">🗓️</div>
@@ -441,7 +442,11 @@ function renderClassStudents() {
     statusMDNUMap,
     currentDateISO,
     cutiSantriMap,
-    dispensasiSantriMap
+    dispensasiSantriMap,
+    {
+      tglMulaiLajuSantri: typeof tglMulaiLajuMap !== 'undefined' ? tglMulaiLajuMap : {},
+      tanggalMulaiSantri: typeof tanggalMulaiSantriMap !== 'undefined' ? tanggalMulaiSantriMap : {},
+    }
   );
 
   document.getElementById('totalClassCount').innerText = `${activeClassStudents.length} Santri`;
@@ -459,6 +464,7 @@ function renderClassStudents() {
 
   let html = '';
   if (!localAttendanceState) localAttendanceState = {};
+  const nextState = {};
 
   activeClassStudents.forEach(s => {
     const pin = s.pin;
@@ -471,19 +477,28 @@ function renderClassStudents() {
     const izinSurat = permissionsMap[permKey] || '';
 
     const existing = localAttendanceState[pin];
-    let currentStatus = (existing && existing.status !== undefined) ? existing.status : savedStatus;
-    if (!currentStatus || currentStatus === '-') {
-      if (fpTime) currentStatus = 'H';
-      else if (izinSurat) currentStatus = 'I';
-      else currentStatus = '-';
+    const ovrKey = `${pin}__${currentDateISO}__${currentSessionKey}__${cat}`;
+    const ovrVal = (manualCellOverrides && manualCellOverrides[ovrKey]) || '';
+    const cloudStatus = (ovrVal && ovrVal !== '-') ? ovrVal : savedStatus;
+
+    let currentStatus;
+    if (existing && existing.byUstadz) {
+      currentStatus = existing.status;
+    } else {
+      currentStatus = cloudStatus;
+      if (!currentStatus || currentStatus === '-') {
+        if (fpTime) currentStatus = 'H';
+        else if (izinSurat) currentStatus = 'I';
+        else currentStatus = '-';
+      }
     }
 
-    localAttendanceState[pin] = {
+    nextState[pin] = {
       pin,
       nama: s.nama,
       status: currentStatus,
       time: fpTime,
-      byUstadz: existing ? existing.byUstadz : false,
+      byUstadz: Boolean(existing && existing.byUstadz),
     };
 
     const isH = (currentStatus === 'H');
@@ -529,13 +544,13 @@ function renderClassStudents() {
         </div>
 
         <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
-          <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+          <button type="button" aria-pressed="${isH}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Hadir
           </button>
-          <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'I')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isI ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+          <button type="button" aria-pressed="${isI}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'I')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isI ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Izin
           </button>
-          <button type="button" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+          <button type="button" aria-pressed="${isA}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Alpha
           </button>
         </div>
@@ -543,12 +558,13 @@ function renderClassStudents() {
     `;
   });
 
+  localAttendanceState = nextState;
   container.innerHTML = html;
   updateStats();
 }
 
 function ubahStatusSantri(pin, newStatus) {
-  if (!['H', 'I', 'A'].includes(newStatus)) return;
+  if (!['H', 'I', 'A', '-'].includes(newStatus)) return;
   if (!isCurrentSelectionAllowed()) {
     tampilkanToast('🔒 Di luar jadwal mengajar Anda.');
     return;
@@ -558,7 +574,8 @@ function ubahStatusSantri(pin, newStatus) {
     return;
   }
   if (localAttendanceState[pin]) {
-    localAttendanceState[pin].status = newStatus;
+    const nextStatus = (localAttendanceState[pin].status === newStatus) ? '-' : newStatus;
+    localAttendanceState[pin].status = nextStatus;
     localAttendanceState[pin].byUstadz = true;
     hasUnsavedChanges = true;
     updateSaveButtonUI();

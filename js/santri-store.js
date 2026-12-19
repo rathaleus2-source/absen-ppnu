@@ -97,9 +97,11 @@ const PPNUSantriStore = {
    * @param {string} dateISO - Tanggal evaluasi YYYY-MM-DD
    * @returns {Array<{ pin: string, nama: string, kelas: string, statusKependudukan: string }>}
    */
-  filterSantriByClass(rawSantriList = [], targetClass, category = 'mdnu', statusAsramaMap = {}, statusMDNUMap = {}, dateISO = '', cutiSantri = {}, dispensasiSantri = {}) {
+  filterSantriByClass(rawSantriList = [], targetClass, category = 'mdnu', statusAsramaMap = {}, statusMDNUMap = {}, dateISO = '', cutiSantri = {}, dispensasiSantri = {}, extraMaps = {}) {
     const cleanTarget = String(targetClass || '').toUpperCase().trim();
     const evalDate = dateISO || ((typeof window !== 'undefined' && window.PPNURules && window.PPNURules.getWIBTime) ? window.PPNURules.getWIBTime().dateISO : '');
+    const tglMulaiLajuMap = (extraMaps && extraMaps.tglMulaiLajuSantri) || {};
+    const tanggalMulaiMap = (extraMaps && extraMaps.tanggalMulaiSantri) || {};
 
     return rawSantriList
       .filter(item => {
@@ -116,6 +118,12 @@ const PPNUSantriStore = {
 
         // Santri Boyong HILANG TOTAL dari MDNU & Asrama
         if (asramaStatus === 'boyong' || mdnuStatus === 'boyong') {
+          return false;
+        }
+
+        // Santri baru mulai mondok di tengah periode
+        const tglMulai = tanggalMulaiMap[pin];
+        if (tglMulai && evalDate && evalDate < tglMulai) {
           return false;
         }
 
@@ -141,10 +149,14 @@ const PPNUSantriStore = {
           }
         }
 
-        // Pada sesi Asrama: Santri Putri, Laju & Kantin OTOMATIS BEBAS (Disembunyikan)
+        // Pada sesi Asrama: Santri Putri, Laju & Kantin OTOMATIS BEBAS (kecuali sebelum tanggal mulai laju)
         if (category === 'asrama') {
-          if (this.isPutriClass(pin) || asramaStatus === 'laju' || asramaStatus === 'kantin') {
-            return false;
+          if (this.isPutriClass(pin)) return false;
+          if (asramaStatus === 'laju' || asramaStatus === 'kantin') {
+            const tglLaju = tglMulaiLajuMap[pin];
+            if (!tglLaju || !evalDate || evalDate >= tglLaju) {
+              return false;
+            }
           }
         }
 

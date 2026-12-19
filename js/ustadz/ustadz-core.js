@@ -7,9 +7,6 @@ let activePortalTab = 'santri'; // 'santri' | 'asatidz' | 'rekap'
 let activeRekapSubTab = 'bulanan'; // 'bulanan' | 'jadwal'
 let isUstadzLoggedIn = false;
 let isPiketModeUnlocked = false;
-let cloudUstadzPassword = null;
-let cloudAdminPassword = null;
-let hasPrimaryUstadzPassword = false;
 
 // State Absen Santri (Tab 1)
 let currentClass = '1UA';
@@ -32,6 +29,8 @@ let statusAsramaMap = {};
 let statusMDNUMap = {};
 let cutiSantriMap = {};
 let dispensasiSantriMap = {};
+let tglMulaiLajuMap = {};
+let tanggalMulaiSantriMap = {};
 let permissionsMap = {};
 let manualCellOverrides = {};
 
@@ -186,7 +185,6 @@ function setAuthUI(isAuth) {
   const checkingCard = document.getElementById('ustadzAuthCheckingCard');
   const loginCard = document.getElementById('ustadzAuthLoginCard');
   const main = document.getElementById('mainUstadzContent');
-  const mobNav = document.getElementById('mobileBottomNavUstadz');
   const err = document.getElementById('loginError');
   if (err) err.classList.add('hidden');
   if (checkingCard) checkingCard.classList.add('hidden');
@@ -194,14 +192,12 @@ function setAuthUI(isAuth) {
   if (isUstadzLoggedIn) {
     if (modal) modal.classList.add('hidden');
     if (main) main.classList.remove('hidden');
-    if (mobNav) mobNav.classList.remove('hidden');
     syncPiketModeUI();
     switchPortalTab(activePortalTab);
   } else {
     if (loginCard) loginCard.classList.remove('hidden');
     if (modal) modal.classList.remove('hidden');
     if (main) main.classList.add('hidden');
-    if (mobNav) mobNav.classList.add('hidden');
     const bottom = document.getElementById('bottomActionBar');
     if (bottom) bottom.classList.add('hidden');
     setTimeout(() => {
@@ -301,7 +297,7 @@ async function handleGantiPinUstadz(e) {
 
 function handlePiketModeButton() {
   if (isPiketModeUnlocked) {
-    if (confirm('Kunci kembali Mode Piket / Pengelola?')) lockPiketMode();
+    if (confirm('Kunci Mode Piket? Sesi Admin akan keluar dan Anda perlu login ulang sebagai Ustadz.')) lockPiketMode();
   } else {
     openModalPiketAuth();
   }
@@ -370,7 +366,6 @@ async function lockPiketMode() {
 function syncPiketModeUI() {
   const btn = document.getElementById('btnTogglePiketMode');
   const iconLock = document.getElementById('iconLockRekap');
-  const mobIcon = document.getElementById('mobIconLockRekap');
   const gate = document.getElementById('piketLockGate');
   const unlockedBox = document.getElementById('piketUnlockedContent');
   const dateChip = document.getElementById('asatidzDateLockChip');
@@ -386,11 +381,9 @@ function syncPiketModeUI() {
       : '<span>🔒</span><span class="hidden sm:inline">Piket</span>';
   }
   if (iconLock) iconLock.innerText = isPiketModeUnlocked ? '🔓' : '🔒';
-  if (mobIcon) mobIcon.innerText = isPiketModeUnlocked ? '📊' : '🔒';
   if (gate) gate.classList.toggle('hidden', isPiketModeUnlocked);
   if (unlockedBox) unlockedBox.classList.toggle('hidden', !isPiketModeUnlocked);
 
-  const todayISO = PPNURules.getWIBTime().dateISO;
   if (dateChip) {
     if (isPiketModeUnlocked) {
       dateChip.innerText = '🔓 Mode Piket Aktif';
@@ -562,7 +555,7 @@ function ubahTanggalUstadz() {
 
 function evaluateActiveSession(wib) {
   const liveKey = window.PPNUUstadzGuards
-    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: currentClass })
+    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib })
     : '';
 
   liveDetectedSessionKey = liveKey;
@@ -606,7 +599,10 @@ function evaluateActiveSession(wib) {
         : { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' });
   currentSantriLockInfo = santriLock;
 
-  const isLiveNow = (currentDateISO === wib.dateISO && currentSessionKey === liveKey && Boolean(liveKey));
+  const currentClassOff = window.PPNUUstadzGuards
+    ? PPNUUstadzGuards.isSessionOffByCalendar({ sessionKey: currentSessionKey, dateISO: currentDateISO, classId: currentClass }).isOff
+    : false;
+  const isLiveNow = (currentDateISO === wib.dateISO && currentSessionKey === liveKey && Boolean(liveKey) && !currentClassOff);
   isSessionLocked = isFrozen || !santriLock.allowed;
 
   const meta = SESSION_META[currentSessionKey] || SESSION_META.pel1;
@@ -675,6 +671,10 @@ function loadAllMasterData() {
     if (cachedCuti) cutiSantriMap = JSON.parse(cachedCuti);
     const cachedDisp = localStorage.getItem('ppnu_cached_dispensasiSantri');
     if (cachedDisp) dispensasiSantriMap = JSON.parse(cachedDisp);
+    const cachedTglLaju = localStorage.getItem('ppnu_cached_tglMulaiLaju');
+    if (cachedTglLaju) tglMulaiLajuMap = JSON.parse(cachedTglLaju);
+    const cachedTglMulai = localStorage.getItem('ppnu_cached_tanggalMulaiSantri');
+    if (cachedTglMulai) tanggalMulaiSantriMap = JSON.parse(cachedTglMulai);
     if (cachedSantri) {
       rawSantriList = JSON.parse(cachedSantri);
       statusAsramaMap = cachedAsrama ? JSON.parse(cachedAsrama) : {};
@@ -694,10 +694,20 @@ function loadAllMasterData() {
 
   const root = PPNUConfig.ROOT_PATH;
 
-  db.ref(`${root}/dataSantriInduk`).once('value', snap => {
-    const val = snap.val();
-    if (val) {
-      const arr = Array.isArray(val) ? val : Object.values(val);
+  Promise.all([
+    db.ref(`${root}/dataSantriInduk`).once('value'),
+    db.ref(`${root}/santriList`).once('value'),
+    db.ref(`${root}/statusSantriAsrama`).once('value'),
+    db.ref(`${root}/statusSantriMDNU`).once('value'),
+    db.ref(`${root}/cutiSantri`).once('value'),
+    db.ref(`${root}/dispensasiSantri`).once('value'),
+    db.ref(`${root}/tglMulaiLajuSantri`).once('value'),
+    db.ref(`${root}/tanggalMulaiSantri`).once('value'),
+  ]).then(([sInduk, sList, sAsr, sMdnu, sCuti, sDisp, sLaju, sMulai]) => {
+    const indukVal = sInduk.val();
+    const listVal = sList.val();
+    if (indukVal) {
+      const arr = Array.isArray(indukVal) ? indukVal : Object.values(indukVal);
       rawSantriList = arr.filter(s => s && (s.nama || s.pin)).map(s => {
         const pin = String(s.pin || '').toUpperCase().trim();
         const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : (pin && pin !== '-' ? pin.substring(0, 3) : '-'));
@@ -710,44 +720,32 @@ function loadAllMasterData() {
           status: s.status || 'mukim'
         };
       });
-      try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
-      if (rawSantriList.length > 0) {
-        renderClassPills();
-        renderClassStudents();
-      }
+    } else if (listVal) {
+      rawSantriList = Array.isArray(listVal) ? listVal : Object.values(listVal);
     }
-  });
-
-  db.ref(`${root}/santriList`).once('value', snap => {
-    if (!rawSantriList || rawSantriList.length === 0) {
-      const val = snap.val();
-      rawSantriList = Array.isArray(val) ? val : (val ? Object.values(val) : []);
-      try { localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList)); } catch (e) {}
-      if (rawSantriList.length > 0) {
-        renderClassPills();
-        renderClassStudents();
-      }
+    statusAsramaMap = sAsr.val() || {};
+    statusMDNUMap = sMdnu.val() || {};
+    cutiSantriMap = sCuti.val() || {};
+    dispensasiSantriMap = sDisp.val() || {};
+    tglMulaiLajuMap = sLaju.val() || {};
+    tanggalMulaiSantriMap = sMulai.val() || {};
+    try {
+      localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList));
+      localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap));
+      localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap));
+      localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap));
+      localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantriMap));
+      localStorage.setItem('ppnu_cached_tglMulaiLaju', JSON.stringify(tglMulaiLajuMap));
+      localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantriMap));
+    } catch (e) {}
+    if (rawSantriList.length > 0) {
+      renderClassPills();
+      renderClassStudents();
     }
-
-    db.ref(`${root}/statusSantriAsrama`).once('value', s1 => {
-      statusAsramaMap = s1.val() || {};
-      try { localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap)); } catch (e) {}
-
-      db.ref(`${root}/statusSantriMDNU`).once('value', s2 => {
-        statusMDNUMap = s2.val() || {};
-        try { localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap)); } catch (e) {}
-
-        db.ref(`${root}/cutiSantri`).once('value', s3 => {
-          cutiSantriMap = s3.val() || {};
-          try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap)); } catch (e) {}
-          db.ref(`${root}/dispensasiSantri`).once('value', s4 => {
-            dispensasiSantriMap = s4.val() || {};
-            try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantriMap)); } catch (e) {}
-            listenToTodayAttendance();
-          });
-        });
-      });
-    });
+    listenToTodayAttendance();
+  }).catch(err => {
+    console.warn('Gagal memuat master data dari cloud:', err);
+    listenToTodayAttendance();
   });
 
   // Sandi dikelola penuh via Firebase Auth

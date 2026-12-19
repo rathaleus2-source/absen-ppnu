@@ -122,6 +122,30 @@
         };
       }
 
+      if (sess === 'sore') {
+        const cleanClass = String(classId || '').toUpperCase().trim();
+        if (dow !== 0 && dow !== 4 && dow !== 6) {
+          return {
+            isOff: true,
+            reason: 'sore_no_schedule',
+            badgeText: '🔒 Tidak Ada Sesi Sore',
+            message: 'Sesi Sore hanya berlaku untuk 1UA (Sabtu & Ahad) dan 2WA (Kamis).',
+          };
+        }
+        if (cleanClass) {
+          const allowedSore = (cleanClass === '1UA' && (dow === 0 || dow === 6))
+            || (cleanClass === '2WA' && dow === 4);
+          if (!allowedSore) {
+            return {
+              isOff: true,
+              reason: 'sore_class_off',
+              badgeText: '🔒 Tidak Ada Sesi Sore',
+              message: `Kelas ${cleanClass} tidak memiliki jadwal MDNU Sore pada hari ini.`,
+            };
+          }
+        }
+      }
+
       if (dow === 4 && (sess === 'pel1' || sess === 'pel2' || sess === 'pel3')) {
         return {
           isOff: true,
