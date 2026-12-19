@@ -20,6 +20,7 @@ let lastNotifiedNewSession = '';
 let isSessionLocked = false;
 let currentSantriLockInfo = { allowed: true, reason: '', badgeText: '', message: '', windowLabel: '' };
 let _lastLockSignature = '';
+let _lastEvalMinuteKey = '';
 let rawSantriList = [];
 let activeClassStudents = [];
 let localAttendanceState = {};
@@ -105,306 +106,6 @@ let auth = null;
 let masterDataLoaded = false;
 let currentUstadzProfile = null;
 
-function updateUstadzIdentityUI() {
-  const chip = document.getElementById('ustadzNameChip');
-  const btnPin = document.getElementById('btnGantiPinUstadz');
-  if (chip) {
-    if (currentUstadzProfile && currentUstadzProfile.nama) {
-      chip.textContent = '👤 ' + currentUstadzProfile.nama;
-      chip.classList.remove('hidden');
-    } else {
-      chip.classList.add('hidden');
-    }
-  }
-  if (btnPin) {
-    const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
-    const showPinBtn = Boolean(auth && auth.currentUser && auth.currentUser.uid !== adminUid);
-    btnPin.classList.toggle('hidden', !showPinBtn);
-    btnPin.classList.toggle('inline-flex', showPinBtn);
-  }
-}
-
-function checkAsatidzAuth() {
-  if (!auth) {
-    setAuthUI(false);
-    return;
-  }
-  auth.onAuthStateChanged(async user => {
-    if (!user) {
-      currentUstadzProfile = null;
-      isPiketModeUnlocked = false;
-      updateUstadzIdentityUI();
-      setAuthUI(false);
-      return;
-    }
-    const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
-    if (user.uid === adminUid) {
-      currentUstadzProfile = { uid: user.uid, nama: 'Admin / Piket', username: 'admin' };
-      isPiketModeUnlocked = true;
-      updateUstadzIdentityUI();
-      if (!masterDataLoaded) {
-        masterDataLoaded = true;
-        loadAllMasterData();
-      }
-      setAuthUI(true);
-      return;
-    }
-
-    try {
-      const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-      const snap = await db.ref(`${root}/ustadzAccounts/${user.uid}`).once('value');
-      const info = snap.exists() ? snap.val() : null;
-      if (!info || info.active !== true) {
-        await auth.signOut();
-        const err = document.getElementById('loginError');
-        if (err) {
-          err.innerText = 'Akun ini tidak aktif atau tidak terdaftar sebagai Asatidz.';
-          err.classList.remove('hidden');
-        }
-        setAuthUI(false);
-        return;
-      }
-      currentUstadzProfile = { uid: user.uid, nama: info.nama || info.username, username: info.username || '' };
-      isPiketModeUnlocked = false;
-      updateUstadzIdentityUI();
-      if (!masterDataLoaded) {
-        masterDataLoaded = true;
-        loadAllMasterData();
-      }
-      setAuthUI(true);
-    } catch (e) {
-      await auth.signOut();
-      setAuthUI(false);
-    }
-  });
-}
-
-function setAuthUI(isAuth) {
-  isUstadzLoggedIn = Boolean(isAuth);
-  const modal = document.getElementById('loginModal');
-  const checkingCard = document.getElementById('ustadzAuthCheckingCard');
-  const loginCard = document.getElementById('ustadzAuthLoginCard');
-  const main = document.getElementById('mainUstadzContent');
-  const err = document.getElementById('loginError');
-  if (err) err.classList.add('hidden');
-  if (checkingCard) checkingCard.classList.add('hidden');
-
-  if (isUstadzLoggedIn) {
-    if (modal) modal.classList.add('hidden');
-    if (main) main.classList.remove('hidden');
-    syncPiketModeUI();
-    switchPortalTab(activePortalTab);
-  } else {
-    if (loginCard) loginCard.classList.remove('hidden');
-    if (modal) modal.classList.remove('hidden');
-    if (main) main.classList.add('hidden');
-    const bottom = document.getElementById('bottomActionBar');
-    if (bottom) bottom.classList.add('hidden');
-    setTimeout(() => {
-      const idInp = document.getElementById('inputIdUstadz');
-      const pinInp = document.getElementById('inputPinUstadz');
-      if (idInp && !idInp.value.trim()) idInp.focus();
-      else if (pinInp) pinInp.focus();
-    }, 100);
-  }
-}
-
-async function verifikasiLoginAsatidz(e) {
-  if (e) e.preventDefault();
-  const idInput = document.getElementById('inputIdUstadz');
-  const pinInput = document.getElementById('inputPinUstadz');
-  const err = document.getElementById('loginError');
-  if (err) err.classList.add('hidden');
-
-  const cleanId = (idInput ? idInput.value : '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
-  const enteredPin = (pinInput ? pinInput.value : '').trim();
-  if (!auth || !cleanId || !enteredPin) return;
-
-  const domain = (window.PPNUConfig && window.PPNUConfig.USTADZ_DOMAIN) || 'ustadz.ppnu.internal';
-  const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
-  const email = (cleanId === 'admin') ? adminEmail : `${cleanId}@${domain}`;
-  const remember = Boolean(document.getElementById('chkRememberUstadz')?.checked);
-  const persistence = (cleanId === 'admin' || !remember)
-    ? firebase.auth.Auth.Persistence.SESSION
-    : firebase.auth.Auth.Persistence.LOCAL;
-
-  try {
-    await auth.setPersistence(persistence);
-    await auth.signInWithEmailAndPassword(email, enteredPin);
-    if (pinInput) pinInput.value = '';
-    tampilkanToast('✅ Selamat bertugas, Ustadz!');
-  } catch (error) {
-    if (err) {
-      err.innerText = (error && error.code === 'auth/too-many-requests')
-        ? 'Terlalu banyak percobaan gagal. Tunggu beberapa menit.'
-        : 'ID atau PIN tidak sesuai. Silakan coba lagi.';
-      err.classList.remove('hidden');
-    }
-    if (pinInput) {
-      pinInput.value = '';
-      pinInput.focus();
-    }
-  }
-}
-
-async function logoutAsatidz() {
-  sessionStorage.removeItem('ppnu_ustadz_session_token');
-  sessionStorage.removeItem('ppnu_ustadz_auth');
-  sessionStorage.removeItem('ppnu_piket_mode_token');
-  isPiketModeUnlocked = false;
-  currentUstadzProfile = null;
-  if (auth) {
-    try { await auth.signOut(); } catch (e) {}
-  }
-  const input = document.getElementById('inputPinUstadz');
-  if (input) input.value = '';
-  setAuthUI(false);
-  tampilkanToast('🔒 Sesi ustadz terkunci.');
-}
-
-function openModalGantiPinUstadz() {
-  const m = document.getElementById('modalGantiPinUstadz');
-  if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
-}
-
-function closeModalGantiPinUstadz() {
-  const m = document.getElementById('modalGantiPinUstadz');
-  if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-}
-
-async function handleGantiPinUstadz(e) {
-  e.preventDefault();
-  const lama = document.getElementById('inputPinLamaUstadz').value.trim();
-  const baru = document.getElementById('inputPinBaruUstadz').value.trim();
-  const konfirm = document.getElementById('inputPinKonfirmUstadz').value.trim();
-  if (baru.length < 6) { alert('PIN baru minimal 6 karakter!'); return; }
-  if (baru !== konfirm) { alert('Konfirmasi PIN baru tidak cocok!'); return; }
-  const user = auth && auth.currentUser;
-  if (!user || !user.email) { alert('Sesi tidak valid.'); return; }
-  try {
-    const cred = firebase.auth.EmailAuthProvider.credential(user.email, lama);
-    await user.reauthenticateWithCredential(cred);
-    await user.updatePassword(baru);
-    document.getElementById('inputPinLamaUstadz').value = '';
-    document.getElementById('inputPinBaruUstadz').value = '';
-    document.getElementById('inputPinKonfirmUstadz').value = '';
-    closeModalGantiPinUstadz();
-    tampilkanToast('✅ PIN pribadi berhasil diperbarui!');
-  } catch (err) {
-    alert('Gagal mengganti PIN: ' + (err.message || err));
-  }
-}
-
-function handlePiketModeButton() {
-  if (isPiketModeUnlocked) {
-    if (confirm('Kunci Mode Piket? Sesi Admin akan keluar dan Anda perlu login ulang sebagai Ustadz.')) lockPiketMode();
-  } else {
-    openModalPiketAuth();
-  }
-}
-
-function openModalPiketAuth() {
-  const m = document.getElementById('modalPiketAuth');
-  const err = document.getElementById('piketAuthError');
-  const inp = document.getElementById('inputPinPiket');
-  if (err) err.classList.add('hidden');
-  if (inp) inp.value = '';
-  if (m) m.classList.remove('hidden');
-  setTimeout(() => { if (inp) inp.focus(); }, 60);
-}
-
-function closeModalPiketAuth() {
-  const m = document.getElementById('modalPiketAuth');
-  if (m) m.classList.add('hidden');
-}
-
-async function verifikasiPiketAuth(e) {
-  if (e) e.preventDefault();
-  const inp = document.getElementById('inputPinPiket');
-  const err = document.getElementById('piketAuthError');
-  if (err) err.classList.add('hidden');
-  const entered = (inp ? inp.value : '').trim();
-  if (!auth || !entered) return;
-
-  const adminEmail = (window.PPNUConfig && window.PPNUConfig.ADMIN_EMAIL) || 'admin@ppnu.internal';
-  try {
-    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-    await auth.signInWithEmailAndPassword(adminEmail, entered);
-    isPiketModeUnlocked = true;
-    closeModalPiketAuth();
-    syncPiketModeUI();
-    if (activePortalTab === 'rekap') renderCurrentRekapView();
-    else if (activePortalTab === 'asatidz') renderAsatidzList();
-    tampilkanToast('🔓 Mode Piket / Pengelola dibuka!');
-  } catch (error) {
-    if (err) err.classList.remove('hidden');
-    if (inp) inp.select();
-  }
-}
-
-async function lockPiketMode() {
-  sessionStorage.removeItem('ppnu_piket_mode_token');
-  isPiketModeUnlocked = false;
-  const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
-  if (auth && auth.currentUser && auth.currentUser.uid === adminUid) {
-    try { await auth.signOut(); } catch (e) {}
-    tampilkanToast('🔒 Mode Piket dikunci. Silakan login kembali.');
-    return;
-  }
-  const wibToday = PPNURules.getWIBTime().dateISO;
-  if (asatidzDateISO !== wibToday) {
-    asatidzDateISO = wibToday;
-    const elTglAs = document.getElementById('inputTanggalAsatidzA');
-    if (elTglAs) elTglAs.value = asatidzDateISO;
-  }
-  syncPiketModeUI();
-  if (activePortalTab === 'rekap') renderCurrentRekapView();
-  else if (activePortalTab === 'asatidz') renderAsatidzList();
-  tampilkanToast('🔒 Mode Piket dikunci kembali.');
-}
-
-function syncPiketModeUI() {
-  const btn = document.getElementById('btnTogglePiketMode');
-  const iconLock = document.getElementById('iconLockRekap');
-  const gate = document.getElementById('piketLockGate');
-  const unlockedBox = document.getElementById('piketUnlockedContent');
-  const dateChip = document.getElementById('asatidzDateLockChip');
-  const piketBanner = document.getElementById('asatidzPiketOnlyBanner');
-  if (piketBanner) piketBanner.classList.toggle('hidden', isPiketModeUnlocked);
-
-  if (btn) {
-    btn.className = isPiketModeUnlocked
-      ? 'min-h-[34px] px-2.5 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-500 text-[11px] font-bold text-white transition flex items-center gap-1'
-      : 'min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition flex items-center gap-1';
-    btn.innerHTML = isPiketModeUnlocked
-      ? '<span>🔓</span><span class="hidden sm:inline">Mode Piket</span>'
-      : '<span>🔒</span><span class="hidden sm:inline">Piket</span>';
-  }
-  if (iconLock) iconLock.innerText = isPiketModeUnlocked ? '🔓' : '🔒';
-  if (gate) gate.classList.toggle('hidden', isPiketModeUnlocked);
-  if (unlockedBox) unlockedBox.classList.toggle('hidden', !isPiketModeUnlocked);
-
-  if (dateChip) {
-    if (isPiketModeUnlocked) {
-      dateChip.innerText = '🔓 Mode Piket Aktif';
-      dateChip.className = 'text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-900 text-white border border-slate-800';
-    } else {
-      dateChip.innerText = '🔒 Lihat Saja (Khusus Piket)';
-      dateChip.className = 'text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200';
-    }
-  }
-
-  if (window.PPNURules) {
-    if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection({ forceAuto: true });
-    evaluateActiveSession(PPNURules.getWIBTime());
-    if (isUstadzLoggedIn) {
-      renderClassPills();
-      renderClassStudents();
-      if (activePortalTab === 'asatidz') renderAsatidzList();
-    }
-  }
-}
-
 function toggleMobileSidebarUstadz(forceOpen) {
   const sidebar = document.getElementById('ustadzSidebar');
   const backdrop = document.getElementById('mobileSidebarBackdropUstadz');
@@ -457,6 +158,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   toggleMobileSidebarUstadz(false);
   if (typeof closeModalBadalAsatidz === 'function') closeModalBadalAsatidz();
+  if (typeof closeModalPiketAuth === 'function') closeModalPiketAuth();
+  if (typeof closeModalEditJadwal === 'function') closeModalEditJadwal();
+  if (typeof closeModalGantiPinUstadz === 'function') closeModalGantiPinUstadz();
 });
 
 function switchPortalTab(tab) {
@@ -475,7 +179,7 @@ function switchPortalTab(tab) {
     const item = desktopTabs[k];
     if (!item || !item.btn || !item.panel) return;
     if (k === tab) {
-      item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs';
+      item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-sm';
       item.panel.classList.remove('hidden');
     } else {
       item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
@@ -518,7 +222,11 @@ function startLiveClock() {
       if (activePortalTab === 'asatidz') renderAsatidzList();
     }
     document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
-    evaluateActiveSession(wib);
+    const minuteKey = `${wib.dateISO}|${wib.timeStr}`;
+    if (minuteKey !== _lastEvalMinuteKey) {
+      _lastEvalMinuteKey = minuteKey;
+      evaluateActiveSession(wib);
+    }
   }
   update();
   setInterval(update, 1000);
@@ -554,15 +262,26 @@ function ubahTanggalUstadz() {
 }
 
 function evaluateActiveSession(wib) {
-  const liveKey = window.PPNUUstadzGuards
-    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib })
-    : '';
-
-  liveDetectedSessionKey = liveKey;
-
   const schedAccess = (typeof getUstadzAllowedSantriAccess === 'function')
     ? getUstadzAllowedSantriAccess(currentDateISO)
     : { restricted: false, allowedSessions: ['subuh', 'sore', 'pel1', 'pel2', 'pel3'] };
+
+  let liveKey = window.PPNUUstadzGuards
+    ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: currentClass })
+    : '';
+
+  if (!liveKey && window.PPNUUstadzGuards && schedAccess.restricted && schedAccess.classesBySession) {
+    for (const sKey of (schedAccess.allowedSessions || [])) {
+      const clsList = schedAccess.classesBySession[sKey] || [];
+      if (clsList.some(cls => PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: cls }) === sKey)) {
+        liveKey = sKey;
+        break;
+      }
+    }
+  }
+
+  liveDetectedSessionKey = liveKey;
+
   const canAutoSwitchToLive = Boolean(liveKey && (!schedAccess.restricted || schedAccess.allowedSessions.includes(liveKey)));
 
   if (!userManualSession && !hasUnsavedChanges && canAutoSwitchToLive && liveKey !== currentSessionKey) {

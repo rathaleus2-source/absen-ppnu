@@ -192,16 +192,27 @@ function renderUstadzScheduleBanner(access) {
   banner.classList.remove('hidden');
 }
 
-function renderSessionPills() {
+let _lastSessionPillsSig = '';
+
+function resetSessionPillsCache() {
+  _lastSessionPillsSig = '';
+}
+
+function renderSessionPills(force = false) {
   const container = document.getElementById('sessionSelector');
   if (!container) return;
   const access = getUstadzAllowedSantriAccess(currentDateISO);
   const keys = access.restricted ? access.allowedSessions : ALL_SANTRI_SESSIONS;
+  const sig = `${access.restricted}|${keys.join(',')}|${currentSessionKey}|${liveDetectedSessionKey}`;
+  if (!force && sig === _lastSessionPillsSig && container.childElementCount > 0) {
+    return;
+  }
 
   if (access.restricted) {
     container.className = 'flex flex-wrap gap-1.5 md:justify-end';
     if (keys.length === 0) {
       container.innerHTML = `<div class="text-[11px] font-semibold text-slate-500 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">Tidak ada jadwal mengajar hari ini</div>`;
+      _lastSessionPillsSig = sig;
       return;
     }
   } else {
@@ -212,7 +223,7 @@ function renderSessionPills() {
     const isActive = (k === currentSessionKey);
     const isLive = (k === liveDetectedSessionKey);
     const activeCls = isActive
-      ? 'bg-emerald-700 text-white font-extrabold shadow-xs border border-emerald-700'
+      ? 'bg-emerald-700 text-white font-extrabold shadow-sm border border-emerald-700'
       : 'bg-slate-50 text-slate-700 font-bold border border-slate-200 hover:bg-slate-100';
     const liveDot = isLive
       ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-200' : 'bg-emerald-500'} animate-pulse shrink-0"></span>`
@@ -225,6 +236,7 @@ function renderSessionPills() {
       </button>
     `;
   }).join('');
+  _lastSessionPillsSig = sig;
 }
 
 function pilihSesiManual(sessKey) {
@@ -418,7 +430,7 @@ function renderClassStudents() {
     const dayKey = window.PPNUAsatidzSchedule ? PPNUAsatidzSchedule.getDayKeyFromISO(currentDateISO) : '';
     const dayLbl = (window.PPNUAsatidzSchedule && PPNUAsatidzSchedule.DAY_LABELS[dayKey]) || dayKey;
     container.innerHTML = `
-      <div class="col-span-full bg-white rounded-3xl p-6 sm:p-8 text-center text-slate-600 border border-slate-200 space-y-2.5 shadow-2xs">
+      <div class="col-span-full bg-white rounded-3xl p-6 sm:p-8 text-center text-slate-600 border border-slate-200 space-y-2.5 shadow-sm">
         <div class="text-3xl">🗓️</div>
         <div class="text-xs sm:text-sm font-extrabold text-slate-900">Tidak Ada Jadwal Mengajar (${escapeHtml(dayLbl)}, ${escapeHtml(currentDateISO)})</div>
         <p class="text-[11px] text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -529,7 +541,7 @@ function renderClassStudents() {
       : 'border-slate-200';
 
     html += `
-      <div class="bg-white rounded-2xl p-3 border ${cardBorder} shadow-2xs space-y-2">
+      <div class="bg-white rounded-2xl p-3 border ${cardBorder} shadow-sm space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
@@ -544,13 +556,13 @@ function renderClassStudents() {
         </div>
 
         <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
-          <button type="button" aria-pressed="${isH}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+          <button type="button" aria-pressed="${isH}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'H')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isH ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Hadir
           </button>
-          <button type="button" aria-pressed="${isI}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'I')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isI ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+          <button type="button" aria-pressed="${isI}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'I')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isI ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Izin
           </button>
-          <button type="button" aria-pressed="${isA}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+          <button type="button" aria-pressed="${isA}" ${isSessionLocked ? 'disabled' : ''} onclick="ubahStatusSantri('${pin}', 'A')" class="touch-target py-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${isA ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'} ${isSessionLocked ? 'opacity-60 cursor-not-allowed' : ''}">
             Alpha
           </button>
         </div>
