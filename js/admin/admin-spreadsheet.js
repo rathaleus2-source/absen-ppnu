@@ -97,8 +97,8 @@ function renderAsramaSpreadsheet() {
   const filterStatus = document.getElementById('selectStatusAsrama').value;
   const hideEmptyLibur = document.getElementById('chkHideEmptyAsrama').checked;
 
-  // Filter santri
-  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
+  // Filter santri (Santri Putri disembunyikan total dari Asrama Putra)
+  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
   if (filterStatus === 'mukim') {
     list = list.filter(s => {
       const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;

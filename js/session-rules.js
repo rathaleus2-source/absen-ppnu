@@ -157,8 +157,23 @@ const PPNURules = {
    * @param {string} [settingMalamSabtu] - 'pel1' | 'pel2' | 'pel3'
    * @returns {boolean}
    */
+  isPutriClass(pinOrClass) {
+    const clean = String(pinOrClass || '').toUpperCase().trim();
+    return clean.startsWith('2UB') || clean.startsWith('2WB') || clean.startsWith('1WB');
+  },
+
   isSessionScheduled(category, sessionKey, dayIndex, classId = '', settingMalamSabtu = 'pel1') {
     const cleanClass = String(classId || '').toUpperCase().trim();
+    if (this.isPutriClass(cleanClass)) {
+      if (category === 'asrama') return false;
+      if (category === 'mdnu') {
+        if (sessionKey === 'sore' || sessionKey === 'pel3') return false;
+        if (dayIndex === 4) return false;
+        if (dayIndex === 5) return sessionKey !== settingMalamSabtu;
+        return true;
+      }
+      return false;
+    }
 
     if (category === 'asrama') {
       if (sessionKey === 'subuh') {

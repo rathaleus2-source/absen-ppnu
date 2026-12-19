@@ -93,8 +93,10 @@ function renderSantriIndukList() {
     const sKelas = s.kelas || '-';
     const sKamar = s.kamar || '-';
 
+    const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
     let badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">Mukim</span>`;
-    if (isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
+    if (isPutriPin) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[10px]">Putri (MDNU)</span>`;
+    else if (isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
     else if (isCutiAsr) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-300 font-bold text-[10px]">Cuti</span>`;
     else if (isKantin) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[10px]">Kantin</span>`;
     else if (isLaju) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">Laju</span>`;

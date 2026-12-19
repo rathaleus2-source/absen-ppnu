@@ -14,6 +14,8 @@ function batalkanSuratIzin(izinId) {
     const parts = key.split('__');
     const [kPin, dISO, kSess, kCat] = parts;
     if (!dISO || PPNUStorageAdapter.isDateFrozen(dISO)) return;
+    const curPerm = permissionsMap && permissionsMap[key];
+    if (curPerm && curPerm.suratIzinId && curPerm.suratIzinId !== izinId) return;
     updates[`${root}/permissionDetailsMap/${key}`] = null;
     if (manualCellOverrides && manualCellOverrides[key] === 'I') {
       updates[`${root}/manualCellOverrides/${key}`] = null;
@@ -78,8 +80,8 @@ function updateIzinFilterButtons() {
     izinQuickFilter = 'all';
   }
   const map = {
-    all: { id: 'btnIzinFilterAll', active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-2xs transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-2xs transition active:scale-[0.98]' },
-    hari_ini: { id: 'btnIzinFilterHariIni', active: 'text-left p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-700 text-white shadow-2xs transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-2xs transition active:scale-[0.98]' },
+    all: { id: 'btnIzinFilterAll', active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-sm transition active:scale-[0.98]' },
+    hari_ini: { id: 'btnIzinFilterHariIni', active: 'text-left p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-700 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-sm transition active:scale-[0.98]' },
   };
   Object.keys(map).forEach(k => {
     const cfg = map[k];
@@ -185,14 +187,14 @@ function renderIzinList() {
     const isEmptyStore = Object.keys(suratIzinMap || {}).length === 0;
     container.innerHTML = isEmptyStore
       ? `
-        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
           <div class="text-3xl">📄</div>
           <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin Tercatat</div>
           <p class="text-[11px] text-slate-500">Surat izin yang diinput lewat Portal Keamanan tampil di sini dan langsung aktif ke absensi Asrama &amp; MDNU.</p>
         </div>
       `
       : `
-        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
           <div class="text-3xl">📄</div>
           <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin di Filter Ini</div>
           <p class="text-[11px] text-slate-500">Klik <b>+ Input Surat Izin Baru</b> untuk mencatat izin santri dan langsung mensinkronkannya ke absen.</p>
@@ -219,7 +221,7 @@ function renderIzinList() {
     const noSuratHtml = item.noIzin ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">No. ${escapeHtml(item.noIzin)}</span>` : '';
 
     html += `
-      <div class="p-3.5 rounded-2xl border ${borderCls} shadow-2xs space-y-2.5 flex flex-col justify-between">
+      <div class="p-3.5 rounded-2xl border ${borderCls} shadow-sm space-y-2.5 flex flex-col justify-between">
         <div class="space-y-2">
           <div class="flex items-start justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -267,32 +269,6 @@ function renderIzinList() {
   });
 
   container.innerHTML = html;
-}
-
-function copyTextWithFallback(text, successMsg) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text)
-      .then(() => showToast(successMsg, '📋'))
-      .catch(() => fallbackCopyTextarea(text, successMsg));
-  } else {
-    fallbackCopyTextarea(text, successMsg);
-  }
-}
-
-function fallbackCopyTextarea(text, successMsg) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    showToast(successMsg, '📋');
-  } catch (e) {
-    showToast('Gagal menyalin ke clipboard', '❌');
-  }
-  document.body.removeChild(ta);
 }
 
 function copySingleIzinWa(izinId) {

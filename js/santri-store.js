@@ -12,8 +12,14 @@ const PPNUSantriStore = {
   _cachedDispen: {},
   _cachedPermissions: {},
 
-  // Urutan Hierarki Kelas Resmi Pesantren: 2UA > 1UA > 2WA > 1WA > 2AA
-  classOrder: ['2UA', '1UA', '2WA', '1WA', '2AA'],
+  // Urutan Hierarki Kelas Resmi Pesantren: 2UA > 1UA > 2WA > 1WA > 2AA > 2UB > 2WB > 1WB
+  classOrder: ['2UA', '1UA', '2WA', '1WA', '2AA', '2UB', '2WB', '1WB'],
+  PUTRI_CLASSES: ['2UB', '2WB', '1WB'],
+
+  isPutriClass(pinOrClass) {
+    const p = String(pinOrClass || '').toUpperCase().trim();
+    return this.PUTRI_CLASSES.some(c => p.startsWith(c));
+  },
 
   getClassPriority(pin) {
     const p = String(pin || '').toUpperCase().trim();
@@ -48,7 +54,7 @@ const PPNUSantriStore = {
   extractClassFromPin(pin) {
     const clean = String(pin || '').toUpperCase().trim();
     const prefix = clean.substring(0, 3);
-    const validClasses = ['2AA', '1WA', '2WA', '1UA', '2UA'];
+    const validClasses = ['2AA', '1WA', '2WA', '1UA', '2UA', '2UB', '2WB', '1WB'];
     return validClasses.includes(prefix) ? prefix : 'OTHER';
   },
 
@@ -67,11 +73,15 @@ const PPNUSantriStore = {
     if (pinClass === cleanTarget) return true;
     if (santri?.kelas) {
       const k = String(santri.kelas).toUpperCase();
-      if (cleanTarget === '1UA' && k.includes('1') && k.includes('ULYA')) return true;
-      if (cleanTarget === '2UA' && k.includes('2') && k.includes('ULYA')) return true;
-      if (cleanTarget === '1WA' && k.includes('1') && k.includes('WUSTHO')) return true;
-      if (cleanTarget === '2WA' && k.includes('2') && k.includes('WUSTHO')) return true;
-      if (cleanTarget === '2AA' && k.includes('2') && k.includes('AWALIYAH')) return true;
+      const isPutriText = /\bB\b|PUTRI/.test(k);
+      if (cleanTarget === '1UA' && !isPutriText && k.includes('1') && k.includes('ULYA')) return true;
+      if (cleanTarget === '2UA' && !isPutriText && k.includes('2') && k.includes('ULYA')) return true;
+      if (cleanTarget === '1WA' && !isPutriText && k.includes('1') && k.includes('WUSTHO')) return true;
+      if (cleanTarget === '2WA' && !isPutriText && k.includes('2') && k.includes('WUSTHO')) return true;
+      if (cleanTarget === '2AA' && !isPutriText && k.includes('2') && k.includes('AWALIYAH')) return true;
+      if (cleanTarget === '2UB' && isPutriText && k.includes('2') && k.includes('ULYA')) return true;
+      if (cleanTarget === '2WB' && isPutriText && k.includes('2') && k.includes('WUSTHO')) return true;
+      if (cleanTarget === '1WB' && isPutriText && k.includes('1') && k.includes('WUSTHO')) return true;
       if (k === cleanTarget) return true;
     }
     return false;
@@ -131,9 +141,9 @@ const PPNUSantriStore = {
           }
         }
 
-        // Pada sesi Asrama: Santri Laju & Kantin OTOMATIS BEBAS (Disembunyikan)
+        // Pada sesi Asrama: Santri Putri, Laju & Kantin OTOMATIS BEBAS (Disembunyikan)
         if (category === 'asrama') {
-          if (asramaStatus === 'laju' || asramaStatus === 'kantin') {
+          if (this.isPutriClass(pin) || asramaStatus === 'laju' || asramaStatus === 'kantin') {
             return false;
           }
         }

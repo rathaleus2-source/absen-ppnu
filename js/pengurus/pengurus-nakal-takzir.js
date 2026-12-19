@@ -5,9 +5,7 @@ function updateNakalBadge() {
   const keys = Object.keys(penangguhanData || {});
   const hasItems = keys.length > 0;
   const badge = document.getElementById('badgeNakalCount');
-  const mobBadge = document.getElementById('mobBadgeNakalCount');
   if (badge) badge.classList.toggle('hidden', !hasItems);
-  if (mobBadge) mobBadge.classList.toggle('hidden', !hasItems);
 }
 
 function renderNakalList() {
@@ -17,7 +15,7 @@ function renderNakalList() {
   const keys = Object.keys(penangguhanData || {});
   if (keys.length === 0) {
     container.innerHTML = `
-      <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+      <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
         <div class="text-3xl">🕊️</div>
         <div class="text-xs font-extrabold text-slate-800">Meja Bersih Tanpa Pelanggaran</div>
         <p class="text-[11px] text-slate-500 max-w-xs mx-auto">
@@ -32,7 +30,7 @@ function renderNakalList() {
   keys.forEach(k => {
     const item = penangguhanData[k] || {};
     html += `
-      <div class="p-3.5 rounded-2xl bg-white border border-rose-200 shadow-2xs space-y-3">
+      <div class="p-3.5 rounded-2xl bg-white border border-rose-200 shadow-sm space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
             <span class="text-[9px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
@@ -40,16 +38,16 @@ function renderNakalList() {
             </span>
             <h4 class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(item.nama || item.pin)}</h4>
             <div class="text-[10px] text-slate-500 mt-0.5 font-mono">
-              PIN: <b>${item.pin}</b> &bull; Tanggal: <b>${item.tanggal}</b> &bull; Sesi: <b>${item.sesi}</b>
+              PIN: <b>${escapeHtml(item.pin)}</b> &bull; Tanggal: <b>${escapeHtml(item.tanggal)}</b> &bull; Sesi: <b>${escapeHtml(item.sesi)}</b>
             </div>
           </div>
         </div>
 
         <!-- BUKTI ANOMALI -->
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-150 text-[10.5px] space-y-1">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[10.5px] space-y-1">
           <div class="flex items-center justify-between text-slate-600">
             <span>Scan Fingerprint Lorong:</span>
-            <span class="font-mono font-bold text-emerald-700">${item.scanTime ? 'Pukul ' + item.scanTime + ' WIB' : 'Terekam Mesin'}</span>
+            <span class="font-mono font-bold text-emerald-700">${item.scanTime ? 'Pukul ' + escapeHtml(item.scanTime) + ' WIB' : 'Terekam Mesin'}</span>
           </div>
           <div class="flex items-center justify-between text-rose-700 font-bold">
             <span>Vonis Ustadz di Kelas:</span>
@@ -62,7 +60,7 @@ function renderNakalList() {
 
         <!-- AKSI PENGURUS KEAMANAN -->
         <div class="grid grid-cols-2 gap-2 text-xs">
-          <button type="button" onclick="beriTakzirSantriNakal('${escapeJs(k)}', '${item.pin}', '${escapeJs(item.nama)}')" class="touch-target py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold transition flex items-center justify-center gap-1">
+          <button type="button" onclick="beriTakzirSantriNakal('${escapeJs(k)}', '${escapeJs(item.pin)}', '${escapeJs(item.nama || item.pin)}')" class="touch-target py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold transition flex items-center justify-center gap-1">
             <span>⚖️ Catat ke Buku Takzir</span>
           </button>
           <button type="button" onclick="selesaikanSantriNakal('${escapeJs(k)}')" class="touch-target py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 transition flex items-center justify-center gap-1">
@@ -93,21 +91,26 @@ function selesaikanSantriNakal(alertKey) {
 
 function beriTakzirSantriNakal(alertKey, pin, nama) {
   const item = penangguhanData[alertKey] || {};
-  if (item.tanggal && PPNUStorageAdapter.isDateFrozen(item.tanggal)) {
+  const cleanPin = PPNUStorageAdapter.sanitizePin(pin || item.pin);
+  if (!cleanPin || !item.tanggal || !item.sesi) {
+    showToast('Data laporan tidak lengkap (PIN/tanggal/sesi kosong).', '⚠️');
+    return;
+  }
+  if (PPNUStorageAdapter.isDateFrozen(item.tanggal)) {
     alert(`Tanggal ${item.tanggal} terkunci mutlak.`);
     return;
   }
-  const hukuman = prompt(`Masukkan bentuk takzir untuk ${nama} (${pin}):\n(Contoh: Roan kamar mandi pondok / Setoran juz 30)`, 'Roan pembersihan pondok');
+  const hukuman = prompt(`Masukkan bentuk takzir untuk ${nama || cleanPin} (${cleanPin}):\n(Contoh: Roan kamar mandi pondok / Setoran juz 30)`, 'Roan pembersihan pondok');
   if (!hukuman) return;
 
   if (!db) return;
   const root = PPNUConfig.ROOT_PATH;
   const kat = item.kategori || 'mdnu';
-  const detailKey = `${pin}__${item.tanggal}__${item.sesi}__${kat}`;
+  const detailKey = `${cleanPin}__${item.tanggal}__${item.sesi}__${kat}`;
   const rootMat = (kat === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
   const updates = {};
 
-  updates[`${root}/${rootMat}/${pin}/${item.tanggal}/${item.sesi}`] = 'T';
+  updates[`${root}/${rootMat}/${cleanPin}/${item.tanggal}/${item.sesi}`] = 'T';
   updates[`${root}/manualCellOverrides/${detailKey}`] = 'T';
   updates[`${root}/takzirDetailsMap/${detailKey}`] = {
     hukuman,
@@ -119,7 +122,7 @@ function beriTakzirSantriNakal(alertKey, pin, nama) {
 
   db.ref().update(updates)
     .then(() => {
-      showToast(`Takzir resmi dicatat untuk ${nama}`, '⚖️');
+      showToast(`Takzir resmi dicatat untuk ${nama || cleanPin}`, '⚖️');
     })
     .catch(err => {
       console.error('Gagal simpan takzir:', err);
@@ -199,11 +202,6 @@ function updateTakzirBadgeCount() {
   const total = getActiveTakzirList().length + getActiveTakzirIzinList().length;
   const badgeCount = document.getElementById('badgeTakzirCount');
   if (badgeCount) badgeCount.innerText = total;
-  const mobBadgeCount = document.getElementById('mobBadgeTakzirCount');
-  if (mobBadgeCount) {
-    mobBadgeCount.innerText = total;
-    mobBadgeCount.classList.toggle('hidden', total <= 0);
-  }
 }
 
 function renderTakzirList() {
@@ -216,15 +214,10 @@ function renderTakzirList() {
   const totalAll = listTakzir.length + listTakzirIzin.length;
 
   if (badgeCount) badgeCount.innerText = totalAll;
-  const mobBadgeCount = document.getElementById('mobBadgeTakzirCount');
-  if (mobBadgeCount) {
-    mobBadgeCount.innerText = totalAll;
-    mobBadgeCount.classList.toggle('hidden', totalAll <= 0);
-  }
 
   if (totalAll === 0) {
     container.innerHTML = `
-      <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+      <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
         <div class="text-3xl">🎉</div>
         <div class="text-xs font-extrabold text-slate-800">Buku Takzir Bersih</div>
         <p class="text-[11px] text-slate-500">Tidak ada santri yang memiliki tanggungan hukuman takzir saat ini.</p>
@@ -239,11 +232,11 @@ function renderTakzirList() {
     const sId = escapeJs(String(item.id || ''));
     const noStr = item.noIzin ? ` &bull; Surat #${escapeHtml(item.noIzin)}` : '';
     html += `
-      <div class="p-3.5 rounded-2xl bg-white border border-rose-200 shadow-2xs space-y-2.5">
+      <div class="p-3.5 rounded-2xl bg-white border border-rose-200 shadow-sm space-y-2.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <span class="text-[9px] font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full">
-              ⚖️ Takzir Kembali Terlambat (+${item.daysLate || 1} hr)
+              ⚖️ Takzir Kembali Terlambat (+${escapeHtml(item.daysLate || 1)} hr)
             </span>
             <h4 class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(item.nama || item.pin)}</h4>
             <div class="text-[10px] text-slate-500 mt-0.5 font-mono">
@@ -257,7 +250,7 @@ function renderTakzirList() {
 
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] flex items-center justify-between gap-2">
           <span class="text-slate-500">Takzir Selesai?</span>
-          <button type="button" onclick="selesaikanTakzirIzin('${sId}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-2xs flex items-center gap-1">
+          <button type="button" onclick="selesaikanTakzirIzin('${sId}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-sm flex items-center gap-1">
             <span>✓ Selesaikan Takzir</span>
           </button>
         </div>
@@ -270,23 +263,23 @@ function renderTakzirList() {
       ? `<div class="text-[10.5px] text-indigo-800 bg-indigo-50/70 border border-indigo-100 rounded-lg px-2 py-1 mt-1.5"><b>Catatan:</b> ${escapeHtml(item.hukuman)}</div>`
       : '';
     html += `
-      <div class="p-3.5 rounded-2xl bg-white border border-indigo-200 shadow-2xs space-y-2.5">
+      <div class="p-3.5 rounded-2xl bg-white border border-indigo-200 shadow-sm space-y-2.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <span class="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">
-              ⚠️ Status Takzir Aktif (${item.kategori.toUpperCase()})
+              ⚠️ Status Takzir Aktif (${escapeHtml(item.kategori.toUpperCase())})
             </span>
             <h4 class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(item.nama)}</h4>
             <div class="text-[10px] text-slate-500 mt-0.5 font-mono">
-              PIN: <b>${item.pin}</b> &bull; ${item.tanggal} &bull; Sesi: <b>${item.sesi.toUpperCase()}</b>
+              PIN: <b>${escapeHtml(item.pin)}</b> &bull; ${escapeHtml(item.tanggal)} &bull; Sesi: <b>${escapeHtml(item.sesi.toUpperCase())}</b>
             </div>
             ${ketHtml}
           </div>
         </div>
 
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-150 text-[11px] flex items-center justify-between">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] flex items-center justify-between">
           <span class="text-slate-500">Hukuman Takzir Selesai?</span>
-          <button type="button" onclick="bebaskanTakzir('${item.pin}', '${item.tanggal}', '${item.sesi}', '${item.kategori}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-2xs flex items-center gap-1">
+          <button type="button" onclick="bebaskanTakzir('${escapeJs(item.pin)}', '${escapeJs(item.tanggal)}', '${escapeJs(item.sesi)}', '${escapeJs(item.kategori)}')" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition shadow-sm flex items-center gap-1">
             <span>✓ Bebaskan (T &rarr; H)</span>
           </button>
         </div>
@@ -298,14 +291,20 @@ function renderTakzirList() {
 }
 
 function bebaskanTakzir(pin, dateISO, sessionKey, category) {
-  if (!confirm(`Bebaskan hukuman takzir untuk santri PIN ${pin}? Status sesi akan diubah menjadi Hadir (H).`)) return;
+  const cleanPin = PPNUStorageAdapter.sanitizePin(pin);
+  if (!cleanPin || !dateISO || !sessionKey) return;
+  if (PPNUStorageAdapter.isDateFrozen(dateISO)) {
+    alert(`Tanggal ${dateISO} berada pada arsip terkunci.`);
+    return;
+  }
+  if (!confirm(`Bebaskan hukuman takzir untuk santri PIN ${cleanPin}? Status sesi akan diubah menjadi Hadir (H).`)) return;
   if (!db) return;
 
   const root = PPNUConfig.ROOT_PATH;
   const rootMat = (category === 'asrama') ? 'asramaMatrix' : 'mdnuMatrix';
-  const detailKey = `${pin}__${dateISO}__${sessionKey}__${category}`;
+  const detailKey = `${cleanPin}__${dateISO}__${sessionKey}__${category}`;
   const updates = {};
-  updates[`${root}/${rootMat}/${pin}/${dateISO}/${sessionKey}`] = 'H';
+  updates[`${root}/${rootMat}/${cleanPin}/${dateISO}/${sessionKey}`] = 'H';
   updates[`${root}/manualCellOverrides/${detailKey}`] = 'H';
   updates[`${root}/takzirDetailsMap/${detailKey}`] = null;
 
@@ -317,7 +316,7 @@ function bebaskanTakzir(pin, dateISO, sessionKey, category) {
 
   db.ref().update(updates)
     .then(() => {
-      showToast(`Takzir santri ${pin} berhasil diputihkan ke Hadir`, '✅');
+      showToast(`Takzir santri ${cleanPin} berhasil diputihkan ke Hadir`, '✅');
     })
     .catch(err => {
       console.error('Gagal bebaskan takzir:', err);

@@ -66,6 +66,30 @@ const PPNURulesCellEval = {
     return false;
   },
 
+  hasClassSessionDataOnDate(matrix, manualCellOverrides, dateISO, classPrefix, category, sessionKey) {
+    const prefix = String(classPrefix || '').toUpperCase().trim();
+    if (!prefix) return false;
+    if (matrix) {
+      for (const pin in matrix) {
+        if (!String(pin).toUpperCase().startsWith(prefix)) continue;
+        const day = matrix[pin] && matrix[pin][dateISO];
+        if (!day) continue;
+        const val = day[sessionKey];
+        const tVal = day[`${sessionKey}_time`];
+        if ((val && val !== '-' && val !== '') || tVal) {
+          return true;
+        }
+      }
+    }
+    if (manualCellOverrides) {
+      const needle = `__${dateISO}__${sessionKey}__${category}`;
+      for (const k in manualCellOverrides) {
+        if (k.startsWith(prefix) && k.endsWith(needle)) return true;
+      }
+    }
+    return false;
+  },
+
   /**
    * Cek apakah santri berstatus Cuti aktif pada tanggal tertentu untuk kategori asrama/mdnu.
    * @param {string} pin
@@ -133,6 +157,20 @@ const PPNURulesCellEval = {
     dispensasiSantri = {},
   }) {
     const cleanPin = String(pin || '').toUpperCase().trim();
+    if (cleanPin.startsWith('2UB') || cleanPin.startsWith('2WB') || cleanPin.startsWith('1WB')) {
+      return {
+        subuh: 'LAJU',
+        malam: 'LAJU',
+        subuh_time: '',
+        malam_time: '',
+        subuh_manual: false,
+        malam_manual: false,
+        isLaju: true,
+        isPutri: true,
+        isCuti: false,
+        dispensasi: null
+      };
+    }
     const is1UA = cleanPin.startsWith('1UA');
     const isLaju = (statusSantriAsrama[cleanPin] === 'laju' || statusSantriAsrama[cleanPin] === 'kantin');
     const tglLaju = tglMulaiLajuSantri[cleanPin];
@@ -287,6 +325,8 @@ const PPNURulesCellEval = {
     dispensasiSantri = {},
   }) {
     const cleanPin = String(pin || '').toUpperCase().trim();
+    const isPutri = cleanPin.startsWith('2UB') || cleanPin.startsWith('2WB') || cleanPin.startsWith('1WB');
+    const classPrefix = cleanPin.substring(0, 3);
     const is1UA = cleanPin.startsWith('1UA');
     const is2WA = cleanPin.startsWith('2WA');
     const raw = (mdnuMatrix[cleanPin] && mdnuMatrix[cleanPin][dateISO]) || {};
@@ -344,7 +384,9 @@ const PPNURulesCellEval = {
       const isSpecialLibur = this.isSessionHoliday(holidaysData, dateISO, 'mdnu', sess);
 
       let isScheduled = false;
-      if (sess === 'sore') {
+      if (isPutri && (sess === 'sore' || sess === 'pel3')) {
+        isScheduled = false; // Kelas Putri hanya wajib Jam 1 & Jam 2 MDNU
+      } else if (sess === 'sore') {
         if ((dayOfWeek === 6 || dayOfWeek === 0) && is1UA) isScheduled = true;
         else if (dayOfWeek === 4 && is2WA) isScheduled = true;
       } else {
@@ -376,7 +418,7 @@ const PPNURulesCellEval = {
         res[sess] = 'K';
       } else if (raw[sess] && raw[sess] !== '-' && raw[sess] !== '' && (raw[sess] !== 'LIBUR' || this.respectsStoredLibur(dateISO))) {
         res[sess] = raw[sess];
-      } else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess)) {
+      } else if (dateISO >= '2026-12-01' && (isPutri ? !this.hasClassSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, classPrefix, 'mdnu', sess) : !this.hasSessionDataOnDate(mdnuMatrix, manualCellOverrides, dateISO, 'mdnu', sess))) {
         res[sess] = 'LIBUR';
         res[`${sess}_time`] = '';
       } else if (this.isSesiBelumLewatBatas(dateISO, sess, 'mdnu')) {

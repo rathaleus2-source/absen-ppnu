@@ -2,6 +2,8 @@
  * ustadz-santri.js - Absen Santri Per Kelas & Sesi (dengan Gembok Jadwal & Badal)
  */
 const ALL_PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
+const ALL_PUTRI_CLASSES = ['2UB', '2WB', '1WB'];
+const ALL_MDNU_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA', '2UB', '2WB', '1WB'];
 const ALL_SANTRI_SESSIONS = ['subuh', 'sore', 'pel1', 'pel2', 'pel3'];
 const ASATIDZ_TO_SANTRI_SESSION = {
   pagi: 'subuh',
@@ -18,14 +20,16 @@ function normalizeTeacherKey(name) {
 function getUstadzAllowedSantriAccess(dateISO) {
   if (typeof isPiketModeUnlocked !== 'undefined' && isPiketModeUnlocked) {
     const classesBySession = {};
-    ALL_SANTRI_SESSIONS.forEach(s => { classesBySession[s] = ALL_PUTRA_CLASSES.slice(); });
+    ALL_SANTRI_SESSIONS.forEach(s => {
+      classesBySession[s] = (s === 'pel1' || s === 'pel2') ? ALL_MDNU_CLASSES.slice() : ALL_PUTRA_CLASSES.slice();
+    });
     return {
       restricted: false,
       allowedSessions: ALL_SANTRI_SESSIONS.slice(),
       classesBySession,
       slotMetaByKey: {},
       hasPutriOnlySchedule: false,
-      totalSlots: ALL_SANTRI_SESSIONS.length * ALL_PUTRA_CLASSES.length,
+      totalSlots: Object.values(classesBySession).reduce((acc, arr) => acc + arr.length, 0),
     };
   }
 
@@ -55,7 +59,7 @@ function getUstadzAllowedSantriAccess(dateISO) {
     const sKey = ASATIDZ_TO_SANTRI_SESSION[String(asatidzSesi || '').toLowerCase().trim()];
     if (!sKey) return;
     const kCode = String(kelasCode || '').toUpperCase().trim();
-    if (ALL_PUTRA_CLASSES.includes(kCode)) {
+    if (ALL_MDNU_CLASSES.includes(kCode)) {
       if (!classesSetBySession[sKey]) classesSetBySession[sKey] = new Set();
       classesSetBySession[sKey].add(kCode);
       const mk = `${sKey}__${kCode}`;
@@ -71,8 +75,6 @@ function getUstadzAllowedSantriAccess(dateISO) {
           slotMetaByKey[mk] = meta;
         }
       });
-    } else if (kCode.endsWith('B')) {
-      hasPutriOnlySchedule = true;
     }
   }
 
@@ -110,7 +112,7 @@ function getUstadzAllowedSantriAccess(dateISO) {
   const classesBySession = {};
   let totalSlots = 0;
   allowedSessions.forEach(s => {
-    classesBySession[s] = ALL_PUTRA_CLASSES.filter(c => classesSetBySession[s].has(c));
+    classesBySession[s] = ALL_MDNU_CLASSES.filter(c => classesSetBySession[s].has(c));
     totalSlots += classesBySession[s].length;
   });
 
@@ -288,7 +290,9 @@ function renderClassPills() {
   if (!container) return;
   const access = getUstadzAllowedSantriAccess(currentDateISO);
   const cat = getActiveSantriCategory();
-  const classes = access.restricted ? (access.classesBySession[currentSessionKey] || []) : ALL_PUTRA_CLASSES;
+  const classes = access.restricted
+    ? (access.classesBySession[currentSessionKey] || [])
+    : ((currentSessionKey === 'pel1' || currentSessionKey === 'pel2') ? ALL_MDNU_CLASSES : ALL_PUTRA_CLASSES);
 
   if (classes.length === 0) {
     container.innerHTML = `<span class="text-[11px] font-semibold text-slate-400 px-2 py-1">Tidak ada kelas pada jadwal ini</span>`;
@@ -321,11 +325,15 @@ function renderClassPills() {
     const badalTag = (slotMeta && slotMeta.isBadal)
       ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">Badal</span>`
       : '';
+    const putriTag = ALL_PUTRI_CLASSES.includes(cls)
+      ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">Putri</span>`
+      : '';
 
     html += `
       <button type="button" onclick="gantiKelas('${cls}')" class="touch-target px-3.5 py-1.5 rounded-xl text-xs transition active:scale-95 shrink-0 flex items-center gap-1.5 ${activeClass}">
         ${submittedBadge}
         <span>Kelas ${cls}</span>
+        ${putriTag}
         ${badalTag}
         <span class="text-[10px] font-mono ${isActive ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-500'} px-1.5 py-0.5 rounded-full">${count}</span>
       </button>
@@ -369,7 +377,9 @@ function updateSaveButtonUI() {
 
 function gantiKelas(newClass) {
   const access = getUstadzAllowedSantriAccess(currentDateISO);
-  const allowedCls = access.restricted ? (access.classesBySession[currentSessionKey] || []) : ALL_PUTRA_CLASSES;
+  const allowedCls = access.restricted
+    ? (access.classesBySession[currentSessionKey] || [])
+    : ((currentSessionKey === 'pel1' || currentSessionKey === 'pel2') ? ALL_MDNU_CLASSES : ALL_PUTRA_CLASSES);
   if (access.restricted && !allowedCls.includes(newClass)) {
     tampilkanToast('🔒 Kelas tersebut di luar jadwal mengajar Anda.');
     return;
@@ -408,10 +418,9 @@ function renderClassStudents() {
     container.innerHTML = `
       <div class="col-span-full bg-white rounded-3xl p-6 sm:p-8 text-center text-slate-600 border border-slate-200 space-y-2.5 shadow-2xs">
         <div class="text-3xl">🗓️</div>
-        <div class="text-xs sm:text-sm font-extrabold text-slate-900">Tidak Ada Jadwal Mengajar Putra (${escapeHtml(dayLbl)}, ${escapeHtml(currentDateISO)})</div>
-        ${putriNote}
+        <div class="text-xs sm:text-sm font-extrabold text-slate-900">Tidak Ada Jadwal Mengajar (${escapeHtml(dayLbl)}, ${escapeHtml(currentDateISO)})</div>
         <p class="text-[11px] text-slate-500 max-w-md mx-auto leading-relaxed">
-          Portal Ustadz hanya membuka kelas &amp; sesi sesuai jadwal Anda hari ini. Jika Anda membadali kelas Putra, minta Piket mencatat status <b>Badal</b> di Tab Absen Asatidz agar kelas terbuka otomatis.
+          Portal Ustadz hanya membuka kelas &amp; sesi sesuai jadwal Anda hari ini. Jika Anda membadali kelas lain, minta Piket mencatat status <b>Badal</b> di Tab Absen Asatidz agar kelas terbuka otomatis.
         </p>
       </div>
     `;

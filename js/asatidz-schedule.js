@@ -362,9 +362,15 @@
 
   function mapAsatidzSessionToSantriCheck(sesi, kelasCode) {
     const putraClasses = ['1UA', '2UA', '1WA', '2WA', '2AA'];
+    const putriClasses = ['2UB', '2WB', '1WB'];
     const kCode = String(kelasCode || '').toUpperCase().trim();
     if (sesi === 'pagi' && (kCode === 'ASRAMA' || kCode === 'QURAN')) {
       return { cat: 'asrama', sess: 'subuh', anyPutraClass: true };
+    }
+    if (putriClasses.includes(kCode)) {
+      if (sesi === 'jam1') return { cat: 'mdnu', sess: 'pel1' };
+      if (sesi === 'jam2') return { cat: 'mdnu', sess: 'pel2' };
+      return null;
     }
     if (!putraClasses.includes(kCode)) return null;
     if (sesi === 'pagi') return { cat: 'asrama', sess: 'subuh' };

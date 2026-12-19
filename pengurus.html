@@ -91,7 +91,7 @@
     <div id="mobileSidebarBackdropPengurus" onclick="toggleMobileSidebarPengurus(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
 
     <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
-    <aside id="pengurusSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+    <aside id="pengurusSidebar" style="display:none" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
       <!-- Brand Block -->
       <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
         <img src="logo-ppnu.png?v=1" alt="Logo Pondok Pesantren Nurul Ummah" width="36" height="36" class="w-9 h-9 object-contain shrink-0">
@@ -121,7 +121,7 @@
           <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Operasional Pos
           </div>
-          <button type="button" onclick="switchTab('izin')" id="tabBtnIzin" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs">
+          <button type="button" onclick="switchTab('izin')" id="tabBtnIzin" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-sm">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span class="sidebar-text truncate">Surat Izin</span>
           </button>
@@ -162,13 +162,13 @@
       <!-- CLEAN WHITE STICKY TOP BAR -->
       <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button type="button" id="btnOpenMobileSidebarPengurus" onclick="toggleMobileSidebarPengurus(true)" aria-label="Buka menu navigasi" aria-controls="pengurusSidebar" aria-expanded="false"
+          <button type="button" id="btnOpenMobileSidebarPengurus" style="display:none" onclick="toggleMobileSidebarPengurus(true)" aria-label="Buka menu navigasi" aria-controls="pengurusSidebar" aria-expanded="false"
             class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span>Menu</span>
           </button>
 
-          <button type="button" id="btnToggleSidebarPengurus" onclick="togglePengurusSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+          <button type="button" id="btnToggleSidebarPengurus" style="display:none" onclick="togglePengurusSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
           </button>
 
@@ -193,7 +193,7 @@
       <!-- ================= 1. GERBANG SANDI KEAMANAN (PASSWORD GATE) ================= -->
       <div id="pengurusAuthCheckingSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4">
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-3">
-          <div class="w-10 h-10 mx-auto rounded-full border-3 border-emerald-200 border-t-emerald-700 animate-spin"></div>
+          <div class="w-10 h-10 mx-auto rounded-full border-2 border-emerald-200 border-t-emerald-700 animate-spin"></div>
           <div>
             <h2 class="text-sm font-extrabold text-slate-900">Memeriksa sesi Pos Keamanan...</h2>
             <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
@@ -217,7 +217,7 @@
             <div>
               <label for="inputPasswordPengurus" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Pengurus</label>
               <div class="relative">
-                <input type="password" id="inputPasswordPengurus" autocomplete="current-password" aria-label="Kata Sandi Pengurus" placeholder="Masukkan kata sandi..." class="touch-target w-full pl-3 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-700 focus:bg-white" required>
+                <input type="password" id="inputPasswordPengurus" autocomplete="current-password" aria-label="Kata Sandi Pengurus" placeholder="Masukkan kata sandi..." class="touch-target w-full pl-3 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white" required>
                 <button type="button" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 text-xs p-1" title="Lihat/Sembunyikan Kata Sandi" aria-label="Lihat atau sembunyikan kata sandi">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                 </button>
@@ -225,7 +225,7 @@
               <p id="authErrorMsg" class="text-[11px] text-rose-700 font-semibold mt-1 hidden"></p>
             </div>
 
-            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-xs active:scale-[0.99] flex items-center justify-center gap-1.5">
+            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-sm active:scale-[0.99] flex items-center justify-center gap-1.5">
               <span>Buka Meja Pos Keamanan</span>
             </button>
           </form>
@@ -252,23 +252,23 @@
 
       <!-- 2 KARTU RINGKASAN & FILTER IZIN -->
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="setIzinQuickFilter('all')" id="btnIzinFilterAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-2xs transition active:scale-[0.98]">
+        <button type="button" onclick="setIzinQuickFilter('all')" id="btnIzinFilterAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Semua Izin</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinAll">0</div>
         </button>
-        <button type="button" onclick="setIzinQuickFilter('hari_ini')" id="btnIzinFilterHariIni" class="text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-2xs transition active:scale-[0.98]">
+        <button type="button" onclick="setIzinQuickFilter('hari_ini')" id="btnIzinFilterHariIni" class="text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktif Hari Ini</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinHariIni">0</div>
         </button>
       </div>
 
       <!-- TOOLBAR AKSI & FILTER SURAT IZIN -->
-      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-2xs space-y-2.5">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
-          <button type="button" onclick="openModalIzin()" class="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.99] transition">
+          <button type="button" onclick="openModalIzin()" class="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition">
             <span>+ Input Surat Izin Baru</span>
           </button>
-          <button type="button" onclick="copyIzinHariIniWa()" class="min-h-[44px] sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.99] transition shrink-0">
+          <button type="button" onclick="copyIzinHariIniWa()" class="min-h-[44px] sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition shrink-0">
             <span>📋</span>
             <span>Salin Izin Hari Ini (WA)</span>
           </button>
@@ -295,7 +295,7 @@
           <div>
             <label for="inputIzinSearch" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari Surat / Santri</label>
             <div class="relative">
-              <input type="text" id="inputIzinSearch" oninput="renderIzinList()" placeholder="Nama, PIN, No. Surat, alasan..." title="Cari nama, PIN, nomor surat, atau alasan" class="w-full min-h-[40px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-600">
+              <input type="text" id="inputIzinSearch" oninput="renderIzinList()" placeholder="Nama, PIN, No. Surat, alasan..." title="Cari nama, PIN, nomor surat, atau alasan" class="w-full min-h-[40px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600">
               <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
           </div>
@@ -358,26 +358,26 @@
 
       <!-- 4 KARTU RINGKASAN & FILTER TINGKAT -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <button type="button" onclick="setKontrolTierFilter('all')" id="btnTierAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-2xs transition active:scale-[0.98]">
+        <button type="button" onclick="setKontrolTierFilter('all')" id="btnTierAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Semua &ge; 15%</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolAll">0</div>
         </button>
-        <button type="button" onclick="setKontrolTierFilter('ringan')" id="btnTierRingan" class="text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-2xs transition active:scale-[0.98]">
+        <button type="button" onclick="setKontrolTierFilter('ringan')" id="btnTierRingan" class="text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Ringan &bull; 15–20%</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolRingan">0</div>
         </button>
-        <button type="button" onclick="setKontrolTierFilter('sedang')" id="btnTierSedang" class="text-left p-3 rounded-2xl border border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100/70 shadow-2xs transition active:scale-[0.98]">
+        <button type="button" onclick="setKontrolTierFilter('sedang')" id="btnTierSedang" class="text-left p-3 rounded-2xl border border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100/70 shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-orange-700">Sedang &bull; 20–25%</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolSedang">0</div>
         </button>
-        <button type="button" onclick="setKontrolTierFilter('berat')" id="btnTierBerat" class="text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-2xs transition active:scale-[0.98]">
+        <button type="button" onclick="setKontrolTierFilter('berat')" id="btnTierBerat" class="text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Berat &bull; &ge; 25%</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statKontrolBerat">0</div>
         </button>
       </div>
 
       <!-- TOOLBAR FILTER KONTROL >= 15% -->
-      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-2xs space-y-2.5">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 text-xs">
           <div class="relative" data-period-picker="kontrol">
             <label for="selectKontrolPeriode" class="block text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">Periode Hitung</label>
@@ -385,7 +385,7 @@
               <option value="sem:sem1_2026" selected>Semester 1 (Jul–Nov 2026)</option>
             </select>
             <button type="button" id="periodBtnKontrol" onclick="toggleKontrolPeriodPicker()" aria-haspopup="listbox" aria-expanded="false"
-              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-2xs">
+              class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 text-left transition shadow-sm">
               <span class="flex items-center gap-2 min-w-0">
                 <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 <span id="periodBtnLabelKontrol" class="truncate">Semester 1</span>
@@ -436,10 +436,10 @@
         <div class="flex flex-col sm:flex-row gap-2 pt-1">
           <div class="relative flex-1">
             <label for="inputKontrolSearch" class="sr-only">Cari santri kontrol alpha</label>
-            <input type="text" id="inputKontrolSearch" oninput="renderKontrolList()" placeholder="Cari nama santri atau PIN..." title="Cari nama atau PIN santri" class="w-full min-h-[42px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-rose-500">
+            <input type="text" id="inputKontrolSearch" oninput="renderKontrolList()" placeholder="Cari nama santri atau PIN..." title="Cari nama atau PIN santri" class="w-full min-h-[42px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500">
             <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           </div>
-          <button type="button" onclick="copyKontrolWaReport()" class="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 transition shrink-0">
+          <button type="button" onclick="copyKontrolWaReport()" class="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition shrink-0">
             <span>📋</span>
             <span>Salin Laporan WA</span>
           </button>
@@ -457,7 +457,7 @@
   </div>
 
   <!-- ================= MODAL TINDAK LANJUT PEMBINAAN (>= 15%) ================= -->
-  <div id="modalTindakLanjut" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeModalTindakLanjut()">
+  <div id="modalTindakLanjut" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="closeModalTindakLanjut()">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden" onclick="event.stopPropagation()">
       <div class="bg-slate-900 text-white p-4 relative shrink-0">
         <button type="button" onclick="closeModalTindakLanjut()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs">✕</button>
@@ -479,7 +479,7 @@
 
         <div>
           <label for="tlCatatan" class="block font-bold text-slate-700 mb-1">Catatan Pembinaan / Hasil Pemanggilan</label>
-          <textarea id="tlCatatan" rows="3" placeholder="Misal: Sudah dipanggil ke pos keamanan, janji tidak mengulangi..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-slate-800"></textarea>
+          <textarea id="tlCatatan" rows="3" placeholder="Misal: Sudah dipanggil ke pos keamanan, janji tidak mengulangi..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-800"></textarea>
         </div>
 
         <div>
@@ -491,7 +491,7 @@
           <button type="button" onclick="closeModalTindakLanjut()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
             Batal
           </button>
-          <button type="button" id="tlBtnSave" onclick="saveTindakLanjut()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-xs">
+          <button type="button" id="tlBtnSave" onclick="saveTindakLanjut()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-sm">
             Simpan Tindak Lanjut
           </button>
         </div>
@@ -500,7 +500,7 @@
   </div>
 
   <!-- ================= MODAL INPUT / EDIT SURAT IZIN SANTRI ================= -->
-  <div id="modalSuratIzin" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalIzin()">
+  <div id="modalSuratIzin" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalIzin()">
     <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
       <div class="bg-emerald-900 text-white p-4 relative shrink-0">
         <button type="button" onclick="closeModalIzin()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-800 text-emerald-100 hover:text-white flex items-center justify-center text-xs">✕</button>
@@ -535,7 +535,7 @@
 
           <div id="izinSantriPickerWrap" class="relative">
             <div class="relative">
-              <input type="text" id="izinSantriSearch" autocomplete="off" oninput="renderIzinSantriSuggestions(true)" onfocus="renderIzinSantriSuggestions(true)" placeholder="Ketik nama, PIN, kelas, atau kamar santri..." title="Cari santri untuk surat izin" class="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-600">
+              <input type="text" id="izinSantriSearch" autocomplete="off" oninput="renderIzinSantriSuggestions(true)" onfocus="renderIzinSantriSuggestions(true)" placeholder="Ketik nama, PIN, kelas, atau kamar santri..." title="Cari santri untuk surat izin" class="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600">
               <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
             <div id="izinSantriSuggestionList" class="hidden mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-md"></div>
@@ -666,7 +666,7 @@
         <!-- ALASAN -->
         <div>
           <label for="izinAlasan" class="block font-bold text-slate-700 mb-1">Keterangan / Alasan Lengkap</label>
-          <textarea id="izinAlasan" rows="2" oninput="updateIzinSubmitState()" placeholder="Misal: Sakit demam istirahat di kamar / Pulang acara keluarga..." title="Keterangan atau Alasan Izin" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-600" required></textarea>
+          <textarea id="izinAlasan" rows="2" oninput="updateIzinSubmitState()" placeholder="Misal: Sakit demam istirahat di kamar / Pulang acara keluarga..." title="Keterangan atau Alasan Izin" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" required></textarea>
         </div>
 
         <p id="izinFormHint" class="text-[10.5px] text-slate-500 text-center hidden">Lengkapi seluruh kolom wajib (selain No. Surat) untuk mengaktifkan tombol simpan.</p>
@@ -698,10 +698,10 @@
   <script src="js/semester-period.js?v=2.6.1"></script>
   <script src="js/santri-store.js?v=2.5.1"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/pengurus/pengurus-core.js?v=2.6.2"></script>
-  <script src="js/pengurus/pengurus-izin-form.js?v=2.6.2"></script>
-  <script src="js/pengurus/pengurus-izin-list.js?v=2.6.2"></script>
-  <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.5.5"></script>
-  <script src="js/pengurus/pengurus-kontrol.js?v=2.5.5"></script>
+  <script src="js/pengurus/pengurus-core.js?v=2.6.3"></script>
+  <script src="js/pengurus/pengurus-izin-form.js?v=2.6.3"></script>
+  <script src="js/pengurus/pengurus-izin-list.js?v=2.6.3"></script>
+  <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.6.3"></script>
+  <script src="js/pengurus/pengurus-kontrol.js?v=2.6.3"></script>
 </body>
 </html>

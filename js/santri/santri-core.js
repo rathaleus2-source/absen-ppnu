@@ -134,8 +134,8 @@ function loadOfflineFirstData() {
   }
 }
 
-// Urutan Hierarki Kelas Resmi Pesantren: 2UA > 1UA > 2WA > 1WA > 2AA
-const classOrder = ['2UA', '1UA', '2WA', '1WA', '2AA'];
+// Urutan Hierarki Kelas Resmi Pesantren: 2UA > 1UA > 2WA > 1WA > 2AA > 2UB > 2WB > 1WB
+const classOrder = ['2UA', '1UA', '2WA', '1WA', '2AA', '2UB', '2WB', '1WB'];
 function getClassPriority(pin) {
   const p = String(pin || '').toUpperCase().trim();
   for (let i = 0; i < classOrder.length; i++) {
@@ -192,11 +192,15 @@ function matchSantriClass(s, filterKelas) {
   }
   if (s?.kelas) {
     const k = String(s.kelas).toUpperCase();
-    if (cleanTarget === '1UA' && k.includes('1') && k.includes('ULYA')) return true;
-    if (cleanTarget === '2UA' && k.includes('2') && k.includes('ULYA')) return true;
-    if (cleanTarget === '1WA' && k.includes('1') && k.includes('WUSTHO')) return true;
-    if (cleanTarget === '2WA' && k.includes('2') && k.includes('WUSTHO')) return true;
-    if (cleanTarget === '2AA' && k.includes('2') && k.includes('AWALIYAH')) return true;
+    const isPutriText = /\bB\b|PUTRI/.test(k);
+    if (cleanTarget === '1UA' && !isPutriText && k.includes('1') && k.includes('ULYA')) return true;
+    if (cleanTarget === '2UA' && !isPutriText && k.includes('2') && k.includes('ULYA')) return true;
+    if (cleanTarget === '1WA' && !isPutriText && k.includes('1') && k.includes('WUSTHO')) return true;
+    if (cleanTarget === '2WA' && !isPutriText && k.includes('2') && k.includes('WUSTHO')) return true;
+    if (cleanTarget === '2AA' && !isPutriText && k.includes('2') && k.includes('AWALIYAH')) return true;
+    if (cleanTarget === '2UB' && isPutriText && k.includes('2') && k.includes('ULYA')) return true;
+    if (cleanTarget === '2WB' && isPutriText && k.includes('2') && k.includes('WUSTHO')) return true;
+    if (cleanTarget === '1WB' && isPutriText && k.includes('1') && k.includes('WUSTHO')) return true;
     if (k === cleanTarget) return true;
   }
   return false;

@@ -22,8 +22,9 @@ const PPNUConfig = {
   // Gembok Data Historis Lampau (Semester 1: Juli - November 2026 Terkunci Mutlak)
   FROZEN_UNTIL_DATE: '2026-11-30',
 
-  // Daftar 5 Kelas Resmi MDNU PPNU
+  // Daftar 5 Kelas Resmi MDNU Putra & 3 Kelas MDNU Putri
   OFFICIAL_CLASSES: ['2AA', '1WA', '2WA', '1UA', '2UA'],
+  PUTRI_CLASSES: ['2UB', '2WB', '1WB'],
 
   // Konfigurasi Firebase Auth Peran Resmi
   ADMIN_UID: 'fnGSKvtMhka8BAK0PEtlPoGKnYO2',

@@ -94,7 +94,7 @@ function gantiPeriodKartu(periodVal) {
 function renderClassTabsKartu() {
   const container = document.getElementById('classTabsKartu');
   if (!container) return;
-  const classes = ['all', '1UA', '2UA', '1WA', '2WA', '2AA'];
+  const classes = ['all', '1UA', '2UA', '1WA', '2WA', '2AA', '2UB', '2WB', '1WB'];
   const master = buildKartuMasterList(currentPeriodKartu);
   
   let html = '';
@@ -401,8 +401,9 @@ function renderKartuSantri() {
     const asramaStatus = isSnapMode
       ? String(s.status || 'mukim').toLowerCase().trim()
       : String((statusSantriAsrama && statusSantriAsrama[pin]) || s.status || 'mukim').toLowerCase().trim();
-    const isLaju = (asramaStatus === 'laju' || asramaStatus === 'kantin');
-    const isKantin = (asramaStatus === 'kantin');
+    const isPutri = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
+    const isLaju = isPutri || (asramaStatus === 'laju' || asramaStatus === 'kantin');
+    const isKantin = (!isPutri && asramaStatus === 'kantin');
     const rekap = hitungRekapSantri(pin, isLaju, dateMetaCache, activePeriod);
 
     // Cek tap hari ini
@@ -413,6 +414,7 @@ function renderKartuSantri() {
     return {
       santri: s,
       pin,
+      isPutri,
       isLaju,
       isKantin,
       asramaStatus,
@@ -466,14 +468,16 @@ function renderKartuSantri() {
            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> MDNU ${rekap.mdnu.alphaPercent}% (${mdnuAlphaTotal}A)${mdnuNeed}
          </span>`;
 
-    // Pill Status Asrama (Seragam untuk seluruh santri, tanpa label 'Bebas Laju' agar tidak menimbulkan kecemburuan)
-    const asramaPill = rekap.asrama.isSafe
+    // Pill Status Asrama (Seragam untuk seluruh santri, khusus Putri berlabel MDNU Putri)
+    const asramaPill = c.isPutri
+      ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">MDNU Putri</span>`
+      : (rekap.asrama.isSafe
       ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Asrama ${rekap.asrama.alphaPercent}% (${asramaAlphaTotal}A)
          </span>`
       : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Asrama ${rekap.asrama.alphaPercent}% (${asramaAlphaTotal}A)${asramaNeed}
-         </span>`;
+         </span>`);
 
     // Vonis Bar Naik Kelas (ringkas & padat)
     const vonisBar = rekap.isNaikKelasAman
@@ -491,7 +495,8 @@ function renderKartuSantri() {
          </div>`;
 
     let statusDomisiliLabel = 'Mukim';
-    if (c.isKantin) statusDomisiliLabel = 'Kantin';
+    if (c.isPutri) statusDomisiliLabel = 'Putri';
+    else if (c.isKantin) statusDomisiliLabel = 'Kantin';
     else if (c.isLaju) statusDomisiliLabel = 'Laju';
     else if (c.asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) statusDomisiliLabel = 'Cuti';
     const activeDisp = (window.PPNURules && window.PPNURules.getDispensasiOnDate)

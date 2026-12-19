@@ -107,7 +107,7 @@ function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLab
     if (bTitle) bTitle.textContent = `REKAPITULASI ASRAMA PUTRA${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
   } else {
     const kelasLabel = (filterKelas === 'all') ? 'SEMUA KELAS' : `KELAS ${filterKelas}`;
-    if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU PUTRA - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
+    if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
   }
   if (bSub) {
     bSub.textContent = `Mode Rekap Ringkas • ${list.length} Santri — Klik nama untuk riwayat lengkap, atau pilih per bulan untuk detail harian`;
@@ -193,8 +193,8 @@ function renderAsramaSpreadsheet() {
   const filterKelas = document.getElementById('selectKelasAsrama')?.value || 'all';
   const hideEmptyLibur = true; // REVISI SENIOR: AUTO HIDE LIBUR SELALU TRUE
 
-  // Filter santri: TETAPKAN HANYA UNTUK SANTRI MUKIM (LAJU, KANTIN & BOYONG TIDAK ADA DI ASRAMA)
-  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
+  // Filter santri: TETAPKAN HANYA UNTUK SANTRI MUKIM PUTRA (PUTRI, LAJU, KANTIN & BOYONG TIDAK ADA DI ASRAMA)
+  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin)));
   list = list.filter(s => {
     const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
     return st !== 'laju' && st !== 'kantin' && st !== 'boyong';
@@ -410,7 +410,7 @@ function renderMDNUSpreadsheet() {
   const bTitle = document.getElementById('bannerMDNUTitle');
   const bSub = document.getElementById('bannerMDNUSub');
   const kelasLabel = (filterKelas === 'all') ? 'SEMUA KELAS' : `KELAS ${filterKelas}`;
-  if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU PUTRA - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
+  if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
   if (bSub) {
     bSub.textContent = dateList.length > 0
       ? `${dateList.length} Tanggal Aktif (${dateList[0].dateISO} s.d ${dateList[dateList.length - 1].dateISO})`

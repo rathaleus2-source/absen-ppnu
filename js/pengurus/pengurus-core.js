@@ -3,9 +3,6 @@
  */
 let db = null;
 let isPengurusLoggedIn = false;
-let cloudPengurusPassword = null;
-let cloudAdminFallbackPassword = null;
-let pengurusPasswordChecked = false;
 
 // State Data
 let rawSantriList = [];
@@ -45,7 +42,7 @@ function getNormalizedSemesterConfig() {
 
 // State Portal Keamanan (Surat Izin, Kontrol >= 15%, Nakal, Takzir)
 let activeTab = 'izin'; // 'izin' | 'kontrol' | 'nakal' | 'takzir'
-let izinQuickFilter = 'all'; // 'all' | 'hari_ini' | 'diluar' | 'telat'
+let izinQuickFilter = 'all'; // 'all' | 'hari_ini'
 let kontrolTierFilter = 'all'; // 'all' | 'ringan' | 'sedang' | 'berat'
 let kontrolLastItems = [];
 let tlTarget = null;
@@ -68,47 +65,30 @@ function startLiveClock() {
   setInterval(update, 1000);
 }
 
-const PPNU_SALT = 'PPNU_SECURE_SALT_2026_';
-
-async function hashPassword(plainText) {
-  if (!plainText) return '';
-  const msgUint8 = new TextEncoder().encode(PPNU_SALT + plainText.trim());
-  if (window.crypto && window.crypto.subtle) {
-    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  return plainText.trim();
-}
-
-async function verifyPassword(inputPassword, storedHashOrPlain) {
-  if (!inputPassword || !storedHashOrPlain) return false;
-  const cleanInput = inputPassword.trim();
-  const cleanStored = storedHashOrPlain.trim();
-  if (cleanStored.length === 64) {
-    const computedHash = await hashPassword(cleanInput);
-    return computedHash === cleanStored;
-  }
-  return cleanInput === cleanStored;
-}
-
-function getValidPassword() {
-  if (cloudPengurusPassword) return cloudPengurusPassword;
-  if (pengurusPasswordChecked && !cloudPengurusPassword) {
-    return cloudAdminFallbackPassword || localStorage.getItem('ppnu_admin_password') || '';
-  }
-  return localStorage.getItem('ppnu_pengurus_password') || cloudAdminFallbackPassword || localStorage.getItem('ppnu_admin_password') || '';
-}
-
-async function getExpectedPengurusSessionToken(validHash) {
-  if (!validHash) return '';
-  const todayISO = new Date().toISOString().slice(0, 10);
-  return hashPassword(validHash + '::PPNU_PENGURUS_SESSION::' + todayISO);
-}
-
 let pengurusFirebaseApp = null;
 let auth = null;
 let pengurusListenersStarted = false;
+let pengurusActiveListeners = [];
+
+function bindPengurusListener(ref, handler) {
+  ref.on('value', handler);
+  pengurusActiveListeners.push({ ref, handler });
+}
+
+function stopPengurusDataListeners() {
+  pengurusActiveListeners.forEach(({ ref, handler }) => {
+    try { ref.off('value', handler); } catch (e) {}
+  });
+  pengurusActiveListeners = [];
+  pengurusListenersStarted = false;
+}
+
+function setPengurusNavVisible(visible) {
+  ['pengurusSidebar', 'btnOpenMobileSidebarPengurus', 'btnToggleSidebarPengurus'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = visible ? '' : 'none';
+  });
+}
 
 function checkAuthSession() {
   if (!auth) {
@@ -125,6 +105,7 @@ function checkAuthSession() {
       }
       showWorkspace();
     } else {
+      stopPengurusDataListeners();
       showAuthGate();
     }
   });
@@ -132,6 +113,8 @@ function checkAuthSession() {
 
 function showAuthGate() {
   isPengurusLoggedIn = false;
+  if (typeof toggleMobileSidebarPengurus === 'function') toggleMobileSidebarPengurus(false);
+  setPengurusNavVisible(false);
   const chk = document.getElementById('pengurusAuthCheckingSection');
   if (chk) chk.classList.add('hidden');
   document.getElementById('authGateSection').classList.remove('hidden');
@@ -141,6 +124,7 @@ function showAuthGate() {
 
 function showWorkspace() {
   isPengurusLoggedIn = true;
+  setPengurusNavVisible(true);
   const chk = document.getElementById('pengurusAuthCheckingSection');
   if (chk) chk.classList.add('hidden');
   document.getElementById('authGateSection').classList.add('hidden');
@@ -200,8 +184,20 @@ function togglePasswordVisibility() {
 
 async function logoutPengurus() {
   if (confirm('Kunci pos jaga dan keluar dari mode pengurus?')) {
+    stopPengurusDataListeners();
     sessionStorage.removeItem('ppnu_pengurus_session_token');
     sessionStorage.removeItem('ppnu_pengurus_logged');
+    try {
+      localStorage.removeItem('ppnu_cached_suratIzinList');
+      localStorage.removeItem('ppnu_cached_kontrolAlphaNotes');
+      localStorage.removeItem('ppnu_cached_takzirIzinList');
+      localStorage.removeItem('ppnu_cached_takzirDetailsMap');
+    } catch (e) {}
+    suratIzinMap = {};
+    kontrolAlphaNotes = {};
+    takzirIzinMap = {};
+    penangguhanData = {};
+    takzirDetailsMap = {};
     if (auth) {
       try { await auth.signOut(); } catch (e) {}
     }
@@ -281,7 +277,6 @@ function initFirebase() {
     auth = pengurusFirebaseApp.auth();
     auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
     db = pengurusFirebaseApp.database();
-    auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
     const root = PPNUConfig.ROOT_PATH;
 
     // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
@@ -297,7 +292,7 @@ function startPengurusDataListeners() {
   try {
 
     // Sinkronisasi Batas Gembok Klarifikasi Semester & Periode Semester
-    db.ref(`${root}/semesterConfig`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/semesterConfig`), snap => {
       const val = snap.val();
       if (val && typeof val === 'object') {
         semesterConfig = val;
@@ -306,12 +301,12 @@ function startPengurusDataListeners() {
         schedulePengurusRender();
       }
     });
-    db.ref(`${root}/semesterArchives`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/semesterArchives`), snap => {
       semesterArchives = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_semesterArchives', JSON.stringify(semesterArchives)); } catch (e) {}
       schedulePengurusRender();
     });
-    db.ref(`${root}/frozenUntilDate`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/frozenUntilDate`), snap => {
       const val = snap.exists() ? String(snap.val() || '').trim() : '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
         try { localStorage.setItem('ppnu_cached_frozenUntilDate', val); } catch (e) {}
@@ -330,7 +325,7 @@ function startPengurusDataListeners() {
     // Sandi dikelola penuh via Firebase Auth
 
     // Santri Master (dataSantriInduk & santriList)
-    db.ref(`${root}/dataSantriInduk`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/dataSantriInduk`), snap => {
       const val = snap.val();
       if (val) {
         const arr = Array.isArray(val) ? val : Object.values(val);
@@ -352,7 +347,7 @@ function startPengurusDataListeners() {
       }
     });
 
-    db.ref(`${root}/santriList`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/santriList`), snap => {
       if (!rawSantriList || rawSantriList.length === 0) {
         const val = snap.val();
         if (val) {
@@ -364,101 +359,101 @@ function startPengurusDataListeners() {
     });
 
     // Status Santri & Jadwal Pondok
-    db.ref(`${root}/statusSantriAsrama`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/statusSantriAsrama`), snap => {
       statusAsramaMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap)); } catch (e) {}
       populateIzinSantriDropdown();
       schedulePengurusRender();
     });
-    db.ref(`${root}/statusSantriMDNU`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/statusSantriMDNU`), snap => {
       statusMDNUMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap)); } catch (e) {}
       populateIzinSantriDropdown();
       schedulePengurusRender();
     });
-    db.ref(`${root}/holidays`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/holidays`), snap => {
       holidaysData = snap.val() || {};
       schedulePengurusRender();
     });
-    db.ref(`${root}/tglMulaiLajuSantri`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/tglMulaiLajuSantri`), snap => {
       tglMulaiLajuSantri = snap.val() || {};
       schedulePengurusRender();
     });
-    db.ref(`${root}/tanggalMulaiSantri`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/tanggalMulaiSantri`), snap => {
       tanggalMulaiSantri = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri)); } catch (e) {}
       schedulePengurusRender();
     });
-    db.ref(`${root}/specialLiburAsrama`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/specialLiburAsrama`), snap => {
       specialLiburAsrama = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_specialLiburAsrama', JSON.stringify(specialLiburAsrama)); } catch (e) {}
       schedulePengurusRender();
     });
-    db.ref(`${root}/settingMalamSabtuPerTanggal`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/settingMalamSabtuPerTanggal`), snap => {
       settingMalamSabtuPerTanggal = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_settingMalamSabtu', JSON.stringify(settingMalamSabtuPerTanggal)); } catch (e) {}
       schedulePengurusRender();
     });
 
     // Asrama Matrix
-    db.ref(`${root}/asramaMatrix`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/asramaMatrix`), snap => {
       asramaMatrixData = snap.val() || {};
       schedulePengurusRender();
     });
 
     // MDNU Matrix
-    db.ref(`${root}/mdnuMatrix`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/mdnuMatrix`), snap => {
       mdnuMatrixData = snap.val() || {};
       schedulePengurusRender();
     });
 
     // Meja Santri Nakal (penangguhanSantri)
-    db.ref(`${root}/penangguhanSantri`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/penangguhanSantri`), snap => {
       penangguhanData = snap.val() || {};
       updateNakalBadge();
       if (activeTab === 'nakal') renderNakalList();
     });
 
     // Surat Izin & Catatan Takzir
-    db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/permissionDetailsMap`), snap => {
       permissionsMap = snap.val() || {};
       schedulePengurusRender();
     });
-    db.ref(`${root}/takzirDetailsMap`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/takzirDetailsMap`), snap => {
       takzirDetailsMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_takzirDetailsMap', JSON.stringify(takzirDetailsMap)); } catch (e) {}
       schedulePengurusRender();
     });
 
     // Override Manual Admin & Ustadz
-    db.ref(`${root}/manualCellOverrides`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/manualCellOverrides`), snap => {
       manualCellOverrides = snap.val() || {};
       schedulePengurusRender();
     });
 
     // Cuti Santri
-    db.ref(`${root}/cutiSantri`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/cutiSantri`), snap => {
       cutiSantriMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap)); } catch (e) {}
       schedulePengurusRender();
     });
 
     // Dispensasi Santri (KKN / Tugas Pondok)
-    db.ref(`${root}/dispensasiSantri`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/dispensasiSantri`), snap => {
       dispensasiSantriMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantriMap)); } catch (e) {}
       schedulePengurusRender();
     });
 
     // Catatan Tindak Lanjut Kontrol >= 15% Alpha
-    db.ref(`${root}/kontrolAlphaNotes`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/kontrolAlphaNotes`), snap => {
       kontrolAlphaNotes = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_kontrolAlphaNotes', JSON.stringify(kontrolAlphaNotes)); } catch (e) {}
       schedulePengurusRender();
     });
 
     // Daftar Surat Izin Santri Resmi (Pengganti Google Form)
-    db.ref(`${root}/suratIzinList`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/suratIzinList`), snap => {
       suratIzinMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (e) {}
       populateIzinMonthOptions();
@@ -467,7 +462,7 @@ function startPengurusDataListeners() {
     });
 
     // Takzir Kembali Terlambat dari Surat Izin
-    db.ref(`${root}/takzirIzinList`).on('value', snap => {
+    bindPengurusListener(db.ref(`${root}/takzirIzinList`), snap => {
       takzirIzinMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_takzirIzinList', JSON.stringify(takzirIzinMap)); } catch (e) {}
       schedulePengurusRender();
@@ -531,6 +526,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 function switchTab(tab) {
+  if (!isPengurusLoggedIn) return;
   activeTab = tab;
   toggleMobileSidebarPengurus(false);
   const tabs = {
@@ -547,7 +543,7 @@ function switchTab(tab) {
     const item = tabs[t];
     if (!item || !item.btn || !item.panel) return;
     if (t === tab) {
-      item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-xs';
+      item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-semibold bg-emerald-700 text-white shadow-sm';
       item.panel.classList.remove('hidden');
     } else {
       item.btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
@@ -575,4 +571,31 @@ function showToast(msg, icon = '✅') {
   setTimeout(() => {
     toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
   }, 2500);
+}
+
+function copyTextWithFallback(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(successMsg, '📋'))
+      .catch(() => fallbackCopyTextarea(text, successMsg));
+  } else {
+    fallbackCopyTextarea(text, successMsg);
+  }
+}
+
+function fallbackCopyTextarea(text, successMsg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast(successMsg, '📋');
+  } catch (e) {
+    alert('Salin manual teks berikut:\n\n' + text);
+  }
+  document.body.removeChild(ta);
 }

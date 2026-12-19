@@ -141,8 +141,8 @@ function buildEvalDatesForPeriod(periode, category) {
 
 function matchKontrolClass(s, filterKelas) {
   if (!filterKelas || filterKelas === 'all') return true;
-  if (window.PPNUSantriStore && window.PPNUSantriStore.matchSantriClass) {
-    return window.PPNUSantriStore.matchSantriClass(s, filterKelas);
+  if (window.PPNUSantriStore && window.PPNUSantriStore.matchClass) {
+    return window.PPNUSantriStore.matchClass(s, filterKelas);
   }
   const kelas = String((s && s.kelas) || '').toUpperCase().trim();
   const pin = String((s && s.pin) || '').toUpperCase().trim();
@@ -174,21 +174,21 @@ function updateKontrolTierButtons(counts) {
   const styles = {
     all: {
       active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]',
-      idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-2xs transition active:scale-[0.98]',
+      idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-sm transition active:scale-[0.98]',
       subActive: 'text-[10px] font-bold uppercase tracking-wider text-slate-300',
       subIdle: 'text-[10px] font-bold uppercase tracking-wider text-slate-500'
     },
     ringan: {
       active: 'text-left p-3 rounded-2xl border-2 border-amber-600 bg-amber-100 text-amber-950 shadow-sm transition active:scale-[0.98]',
-      idle: 'text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-2xs transition active:scale-[0.98]',
+      idle: 'text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 shadow-sm transition active:scale-[0.98]',
     },
     sedang: {
       active: 'text-left p-3 rounded-2xl border-2 border-orange-600 bg-orange-100 text-orange-950 shadow-sm transition active:scale-[0.98]',
-      idle: 'text-left p-3 rounded-2xl border border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100/70 shadow-2xs transition active:scale-[0.98]',
+      idle: 'text-left p-3 rounded-2xl border border-orange-200 bg-orange-50 text-orange-900 hover:bg-orange-100/70 shadow-sm transition active:scale-[0.98]',
     },
     berat: {
       active: 'text-left p-3 rounded-2xl border-2 border-rose-600 bg-rose-100 text-rose-950 shadow-sm transition active:scale-[0.98]',
-      idle: 'text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-2xs transition active:scale-[0.98]',
+      idle: 'text-left p-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100/70 shadow-sm transition active:scale-[0.98]',
     }
   };
 
@@ -331,7 +331,7 @@ function computeKontrolDataset(periode, jalur) {
     const mdnSt = String((statusMDNUMap && statusMDNUMap[pin]) || '').toLowerCase().trim();
     if (asrSt === 'boyong' || mdnSt === 'boyong' || s.status === 'boyong') return;
 
-    const isLaju = (asrSt === 'laju' || asrSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
+    const isLaju = (asrSt === 'laju' || asrSt === 'kantin' || mdnSt === 'kantin' || s.status === 'laju' || s.status === 'kantin');
     const hasMidLaju = Boolean(tglMulaiLajuSantri && tglMulaiLajuSantri[pin]);
     const skipLiveAsrama = isLaju && !hasMidLaju;
 
@@ -434,16 +434,14 @@ function computeKontrolDataset(periode, jalur) {
 }
 
 function syncKontrolBadgeDom(total) {
-  ['badgeKontrolCount', 'mobBadgeKontrolCount'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (total > 0) {
-      el.innerText = total;
-      el.classList.remove('hidden');
-    } else {
-      el.classList.add('hidden');
-    }
-  });
+  const el = document.getElementById('badgeKontrolCount');
+  if (!el) return;
+  if (total > 0) {
+    el.innerText = total;
+    el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
+  }
 }
 
 function updateKontrolBadgeCount() {
@@ -498,7 +496,7 @@ function renderKontrolList() {
   const query = (document.getElementById('inputKontrolSearch')?.value || '').toLowerCase().trim();
 
   const rawItems = computeKontrolDataset(periode, jalur);
-  if (periode === 'all' && jalur === 'both') {
+  if (jalur === 'both') {
     syncKontrolBadgeDom(rawItems.length);
   }
 
@@ -529,7 +527,7 @@ function renderKontrolList() {
 
   if (finalItems.length === 0) {
     container.innerHTML = `
-      <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-2xs">
+      <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
         <div class="text-3xl">✨</div>
         <div class="text-xs font-extrabold text-slate-800">Tidak Ada Santri di Kategori Ini</div>
         <p class="text-[11px] text-slate-500 max-w-sm mx-auto">
@@ -550,7 +548,7 @@ function renderKontrolList() {
   finalItems.forEach(item => {
     const ts = tierStyleMap[item.primary.tier] || tierStyleMap.ringan;
     const fu = getFollowUpStatusMeta(item.tlStatus);
-    const tierLabel = `${item.primary.label} (${item.primary.tier === 'berat' ? (item.primary.isOver30 ? '> 30%' : '25–30%') : item.primary.rangeLabel})`;
+    const tierLabel = `${item.primary.label} (${item.primary.rangeLabel})`;
     const noteRec = item.noteRec;
 
     const asrBoxCls = item.isExemptAsrama
@@ -578,7 +576,7 @@ function renderKontrolList() {
     }
 
     html += `
-      <div class="p-3.5 rounded-2xl bg-white border ${ts.border} shadow-2xs space-y-2.5">
+      <div class="p-3.5 rounded-2xl bg-white border ${ts.border} shadow-sm space-y-2.5">
         <div class="flex items-start justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${ts.badge}">
@@ -744,27 +742,5 @@ function copyKontrolWaReport() {
   appendGroup('RINGAN (15-20%)', groups.ringan);
 
   const text = lines.join('\n').trim();
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text)
-      .then(() => showToast('Laporan WA disalin ke clipboard!', '📋'))
-      .catch(() => fallbackCopyText(text));
-  } else {
-    fallbackCopyText(text);
-  }
-}
-
-function fallbackCopyText(text) {
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    showToast('Laporan WA disalin ke clipboard!', '📋');
-  } catch (e) {
-    alert('Salin manual teks laporan berikut:\n\n' + text);
-  }
+  copyTextWithFallback(text, 'Laporan WA disalin ke clipboard!');
 }

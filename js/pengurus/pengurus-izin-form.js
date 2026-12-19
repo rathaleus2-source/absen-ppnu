@@ -19,6 +19,15 @@ const IZIN_SESSION_ORDER = {
   asrama_malam: 5,
 };
 
+const MAX_IZIN_DAYS = 60;
+
+function calcIzinDurationDays(startISO, endISO) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startISO || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(endISO || ''))) return 0;
+  const [y1, m1, d1] = startISO.split('-').map(Number);
+  const [y2, m2, d2] = endISO.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) + 1;
+}
+
 function addDaysISO(dateISO, deltaDays) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateISO || ''))) return '';
   const [y, m, d] = dateISO.split('-').map(Number);
@@ -282,7 +291,8 @@ function isIzinFormValid() {
 
   if (!pin || !kategori || !pemberiIzin || !alasan) return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tglMulai) || !/^\d{4}-\d{2}-\d{2}$/.test(tglSelesai)) return false;
-  if (tglSelesai < tglMulai) return false;
+  const days = calcIzinDurationDays(tglMulai, tglSelesai);
+  if (days < 1 || days > MAX_IZIN_DAYS) return false;
   if (modeSesi !== 'custom' && tglMulai === tglSelesai && (IZIN_SESSION_ORDER[startSesi] || 0) > (IZIN_SESSION_ORDER[endSesi] || 0)) {
     return false;
   }
@@ -297,7 +307,7 @@ function updateIzinSubmitState() {
   if (btn) {
     btn.disabled = !valid;
     btn.className = valid
-      ? 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-xs'
+      ? 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm'
       : 'min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-300 text-slate-500 cursor-not-allowed font-bold text-xs transition';
   }
   if (hint) hint.classList.toggle('hidden', valid);
@@ -312,12 +322,7 @@ function updateIzinDatePreview() {
   const startSesi = document.getElementById('izinSesiMulai')?.value || 'asrama_subuh';
   const endSesi = document.getElementById('izinSesiSampai')?.value || 'asrama_malam';
 
-  let days = 0;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(startISO) && /^\d{4}-\d{2}-\d{2}$/.test(endISO)) {
-    const [y1, m1, d1] = startISO.split('-').map(Number);
-    const [y2, m2, d2] = endISO.split('-').map(Number);
-    days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) + 1;
-  }
+  const days = calcIzinDurationDays(startISO, endISO);
 
   const isInvalidSameDaySess = (mode !== 'custom' && days === 1 && (IZIN_SESSION_ORDER[startSesi] || 0) > (IZIN_SESSION_ORDER[endSesi] || 0));
   const isCustomRangeSess = (mode !== 'custom' && !(startSesi === 'asrama_subuh' && endSesi === 'asrama_malam'));
@@ -331,6 +336,9 @@ function updateIzinDatePreview() {
     } else if (days < 1) {
       box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
       box.innerHTML = '<span>⚠️ Tanggal selesai lebih awal dari tanggal mulai!</span>';
+    } else if (days > MAX_IZIN_DAYS) {
+      box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
+      box.innerHTML = `<span>⚠️ Maksimal ${MAX_IZIN_DAYS} hari per surat izin!</span>`;
     } else if (isInvalidSameDaySess) {
       box.className = 'text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap';
       box.innerHTML = '<span>⚠️ Sesi selesai lebih awal dari sesi mulai!</span>';
@@ -346,7 +354,7 @@ function updateIzinDatePreview() {
     }
   }
 
-  const activeBtnCls = 'px-2.5 py-1 rounded-lg bg-emerald-800 text-white border border-emerald-800 text-[11px] font-bold shadow-2xs transition';
+  const activeBtnCls = 'px-2.5 py-1 rounded-lg bg-emerald-800 text-white border border-emerald-800 text-[11px] font-bold shadow-sm transition';
   const idleBtnCls = 'px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] font-bold text-slate-700 transition';
   [1, 2, 3].forEach(n => {
     const btn = document.getElementById(`btnIzinDur${n}`);
@@ -486,6 +494,11 @@ function handleSimpanSuratIzin(e) {
     showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', '⚠️');
     return;
   }
+  const izinDays = calcIzinDurationDays(tglMulai, tglSelesai);
+  if (izinDays > MAX_IZIN_DAYS) {
+    showToast(`Maksimal ${MAX_IZIN_DAYS} hari per surat izin.`, '⚠️');
+    return;
+  }
   if (modeSesi !== 'custom' && tglMulai === tglSelesai && (IZIN_SESSION_ORDER[startSesi] || 0) > (IZIN_SESSION_ORDER[endSesi] || 0)) {
     showToast('Sesi selesai tidak boleh lebih awal dari sesi mulai pada hari yang sama.', '⚠️');
     return;
@@ -528,17 +541,27 @@ function handleSimpanSuratIzin(e) {
   const root = PPNUConfig.ROOT_PATH;
   const updates = {};
 
-  // Hapus key permissionDetailsMap lama bila tanggal/sesinya dikurangi saat edit (kecuali zona freeze)
+  // Hapus key permissionDetailsMap & jejak 'I' di matrix lama bila tanggal/sesi/santri berubah saat edit (kecuali zona freeze atau milik surat lain)
   const newKeySet = new Set(built.keys);
   if (existing && Array.isArray(existing.keys)) {
     existing.keys.forEach(oldKey => {
       if (newKeySet.has(oldKey)) return;
       const parts = oldKey.split('__');
-      const dISO = parts[1];
-      if (dISO && PPNUStorageAdapter.isDateFrozen(dISO)) return;
+      const [oldPin, dISO, oldSess, oldCat] = parts;
+      if (!dISO || PPNUStorageAdapter.isDateFrozen(dISO)) return;
+      const curPerm = permissionsMap && permissionsMap[oldKey];
+      if (curPerm && curPerm.suratIzinId && curPerm.suratIzinId !== izinId) return;
       updates[`${root}/permissionDetailsMap/${oldKey}`] = null;
       if (manualCellOverrides && manualCellOverrides[oldKey] === 'I') {
         updates[`${root}/manualCellOverrides/${oldKey}`] = null;
+      }
+      const oldMatData = oldCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
+      const oldMatRec = oldMatData && oldMatData[oldPin] && oldMatData[oldPin][dISO];
+      const oldScanTime = oldMatRec && oldMatRec[`${oldSess}_time`];
+      const oldMatVal = oldMatRec && oldMatRec[oldSess];
+      if (!oldScanTime && oldMatVal === 'I') {
+        const oldMatRoot = oldCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
+        updates[`${root}/${oldMatRoot}/${oldPin}/${dISO}/${oldSess}`] = null;
       }
     });
   }
