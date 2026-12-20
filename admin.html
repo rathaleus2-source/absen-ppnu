@@ -1014,103 +1014,128 @@
           <p class="text-[11px] text-slate-500 mt-0.5">Atur pembagian Semester 1 &amp; 2, perbarui snapshot arsip, dan kendalikan gembok klarifikasi.</p>
         </div>
 
-        <!-- PENGATURAN PERIODE SEMESTER 1 & 2 -->
-        <div id="cardSemesterControl" class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <!-- KARTU 1: ARSIP FINAL SEMESTER 1 (SNAPSHOT) -->
+        <div id="cardSem1Snapshot" class="bg-white rounded-xl border border-slate-300 border-l-4 border-l-slate-600 overflow-hidden">
+          <div class="bg-slate-100/90 border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
               </div>
-              <div>
-                <h2 class="text-sm font-extrabold text-slate-900">Pengaturan Periode Semester (Sem 1 &amp; Sem 2)</h2>
-                <p class="text-[11px] text-slate-600">Pisahkan rapor Semester 1, Semester 2, dan Gabungan 1 Tahun serta perbarui Snapshot Arsip.</p>
+              <div class="min-w-0">
+                <h2 class="text-sm font-extrabold text-slate-900">Arsip Final Semester 1 (Snapshot)</h2>
+                <p class="text-[11px] text-slate-700">Bekukan rekap akhir Semester 1 sebagai arsip rapor.</p>
               </div>
             </div>
-            <span id="badgeSemesterActiveStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span id="badgeSem1SnapshotCount" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-slate-800 border border-slate-300 shrink-0">
+              Memeriksa...
+            </span>
+          </div>
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="font-bold text-xs text-slate-900">Status Snapshot Terakhir</div>
+              <div id="infoSem1SnapshotStatus" class="font-mono text-[11px] text-slate-600">Memeriksa snapshot arsip...</div>
+            </div>
+            <button type="button" onclick="handleRefreshSem1Snapshot()" id="btnRefreshSem1Snap" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-2xs shrink-0">
+              Perbarui Snapshot Semester 1
+            </button>
+          </div>
+        </div>
+
+        <!-- KARTU 2: PENGATURAN JADWAL & AKTIVASI SEMESTER 2 -->
+        <div id="cardSemesterControl" class="bg-white rounded-xl border border-emerald-200 border-l-4 border-l-emerald-700 overflow-hidden">
+          <div class="bg-emerald-100/65 border-b border-emerald-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-sm font-extrabold text-slate-900">Pengaturan Jadwal &amp; Aktivasi Semester 2</h2>
+                <p class="text-[11px] text-slate-700">Atur tanggal mulai Semester 2 dan tentukan semester aktif default portal.</p>
+              </div>
+            </div>
+            <span id="badgeSemesterActiveStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-emerald-900 border border-emerald-300 shrink-0">
               Semester 1 Aktif
             </span>
           </div>
 
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div class="space-y-0.5 text-[11px] text-slate-700">
-              <div class="font-extrabold text-slate-900">Arsip Final Semester 1 (2026/2027)</div>
-              <div id="infoSem1SnapshotStatus" class="font-mono text-[10.5px] text-slate-600">Memeriksa snapshot arsip...</div>
-            </div>
-            <button type="button" onclick="handleRefreshSem1Snapshot()" id="btnRefreshSem1Snap" class="w-full sm:w-auto min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-2xs shrink-0">
-              Perbarui Snapshot Semester 1
-            </button>
-          </div>
-
-          <form onsubmit="handleSimpanSemesterConfig(event)" class="space-y-3 pt-2 border-t border-slate-100">
+          <form onsubmit="handleSimpanSemesterConfig(event)" class="p-4 space-y-3.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div>
                 <label for="inputSem2AsramaStart" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mulai Asrama Sem 2</label>
-                <input type="date" id="inputSem2AsramaStart" title="Tanggal Mulai Asrama Semester 2" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+                <input type="date" id="inputSem2AsramaStart" title="Tanggal Mulai Asrama Semester 2" class="w-full min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-slate-800" required>
               </div>
               <div>
                 <label for="inputSem2MdnuStart" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mulai MDNU Sem 2</label>
-                <input type="date" id="inputSem2MdnuStart" title="Tanggal Mulai MDNU Semester 2" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+                <input type="date" id="inputSem2MdnuStart" title="Tanggal Mulai MDNU Semester 2" class="w-full min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-slate-800" required>
               </div>
               <div>
                 <label for="inputSem2EndDate" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Akhir Sem 2 (Opsional)</label>
-                <input type="date" id="inputSem2EndDate" title="Tanggal Akhir Semester 2 (Kosongkan jika berjalan)" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800">
+                <input type="date" id="inputSem2EndDate" title="Tanggal Akhir Semester 2 (Kosongkan jika berjalan)" class="w-full min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-slate-800">
               </div>
               <div>
                 <label for="selectActiveSemesterDefault" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Semester Aktif Default</label>
-                <select id="selectActiveSemesterDefault" title="Pilih Semester Aktif Default di Portal" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                <select id="selectActiveSemesterDefault" title="Pilih Semester Aktif Default di Portal" class="w-full min-h-[44px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800">
                   <option value="sem1_2026">Semester 1 (Arsip Final)</option>
                   <option value="sem2_2026">Semester 2 (Aktif Berjalan)</option>
                 </select>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-[11px] text-slate-600">Saat Semester 2 resmi dimulai, ubah <b>Semester Aktif Default</b> ke Semester 2 lalu klik Simpan.</p>
-              <button type="submit" class="w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-200">
+              <p class="text-[11px] text-slate-700">Saat Semester 2 resmi dimulai, ubah <b>Semester Aktif Default</b> ke Semester 2 lalu klik Simpan.</p>
+              <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs shrink-0">
                 Simpan Pengaturan Semester
               </button>
             </div>
           </form>
         </div>
 
-        <!-- GEMBOK KLARIFIKASI SEMESTER FLEKSIBEL -->
-        <div id="cardFrozenControl" class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+        <!-- KARTU 3: GEMBOK KLARIFIKASI SEMESTER FLEKSIBEL -->
+        <div id="cardFrozenControl" class="bg-white rounded-xl border border-amber-200 border-l-4 border-l-amber-600 overflow-hidden">
+          <div class="bg-amber-100/65 border-b border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
               </div>
-              <div>
+              <div class="min-w-0">
                 <h2 class="text-sm font-extrabold text-slate-900">Gembok Klarifikasi Semester (Arsip Historis)</h2>
-                <p class="text-[11px] text-slate-600">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Surat Izin Pengurus.</p>
+                <p class="text-[11px] text-slate-700">Atur batas tanggal arsip yang boleh diedit di Admin &amp; Surat Izin Pengurus.</p>
               </div>
             </div>
-            <span id="badgeFrozenStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            <span id="badgeFrozenStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-amber-900 border border-amber-300 shrink-0">
               Terkunci s.d. 2026-11-30
             </span>
           </div>
 
-          <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl text-[11px] text-slate-700 leading-relaxed">
-            Mengubah batas ini hanya membuka edit sel Admin &amp; Surat Izin Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-11-30</span>.
-          </div>
-
-          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
-            <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs shadow-2xs transition">
-              Buka Mulai Awal Semester (14 Jul 2026)
-            </button>
-            <button type="button" onclick="setQuickFrozenDate('2026-11-30')" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
-              Kunci Semester 1 (s.d. 30 Nov 2026)
-            </button>
-          </div>
-
-          <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-col sm:flex-row sm:items-end gap-2 pt-2 border-t border-slate-100">
-            <div class="w-full sm:w-auto">
-              <label for="inputFrozenUntilDate" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Terkunci Sampai Tanggal (Custom)</label>
-              <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="w-full sm:w-auto min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800" required>
+          <div class="p-4 space-y-4">
+            <div class="bg-amber-50/50 border border-amber-200/80 px-3 py-2.5 rounded-xl text-[11px] text-slate-700 leading-relaxed">
+              Mengubah batas ini hanya membuka edit sel Admin &amp; Surat Izin Pengurus. <b>Hapus Data 1 Tanggal</b> dan <b>Portal Ustadz</b> tetap terkunci aman untuk data <span class="font-mono font-bold">&le; 2026-11-30</span>.
             </div>
-            <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
-              Simpan Tanggal Gembok
-            </button>
-          </form>
+
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">A. Preset Cepat</div>
+              <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+                <button type="button" onclick="setQuickFrozenDate('2026-07-13')" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs shadow-2xs transition">
+                  Buka Mulai Awal Semester (14 Jul 2026)
+                </button>
+                <button type="button" onclick="setQuickFrozenDate('2026-11-30')" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition">
+                  Kunci Semester 1 (s.d. 30 Nov 2026)
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-3.5 border-t border-slate-200 space-y-2">
+              <div class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">B. Batas Tanggal Custom</div>
+              <form onsubmit="handleSimpanFrozenDate(event)" class="flex flex-col sm:flex-row sm:items-end gap-2">
+                <div class="w-full sm:w-auto">
+                  <label for="inputFrozenUntilDate" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Terkunci Sampai Tanggal</label>
+                  <input type="date" id="inputFrozenUntilDate" title="Tanggal Batas Kunci Historis" class="w-full sm:w-auto min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-slate-800" required>
+                </div>
+                <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs">
+                  Simpan Tanggal Gembok
+                </button>
+              </form>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1615,7 +1640,7 @@
   <script src="js/admin/admin-cell-editor.js?v=2.6.7"></script>
   <script src="js/admin/admin-santri.js?v=2.6.7"></script>
   <script src="js/admin/admin-libur.js?v=2.6.7"></script>
-  <script src="js/admin/admin-security.js?v=2.6.9"></script>
+  <script src="js/admin/admin-security.js?v=2.6.10"></script>
   <script src="js/admin/admin-ai-actions.js?v=2.6.7"></script>
   <script src="js/admin/admin-ai.js?v=2.6.7"></script>
 </body>

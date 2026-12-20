@@ -8,10 +8,10 @@ function updateFrozenControlUI() {
   if (inputEl) inputEl.value = frozenDate;
   if (badge) {
     if (frozenDate <= '2026-07-13') {
-      badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+      badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-amber-700 text-white border border-amber-800 shrink-0';
       badge.textContent = 'Klarifikasi Terbuka (Mulai 14 Jul 2026)';
     } else {
-      badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+      badge.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-amber-900 border border-amber-300 shrink-0';
       badge.textContent = `Terkunci s.d. ${frozenDate}`;
     }
   }
@@ -77,12 +77,13 @@ function updateSemesterControlUI() {
   if (badge) {
     const isSem2 = cfg.activeSemesterId === 'sem2_2026';
     badge.className = isSem2
-      ? 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200'
-      : 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
+      ? 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-700 text-white border border-emerald-800 shrink-0'
+      : 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-emerald-900 border border-emerald-300 shrink-0';
     badge.textContent = isSem2 ? '🟢 Semester 2 Aktif' : '📦 Semester 1 Aktif';
   }
 
   const infoEl = document.getElementById('infoSem1SnapshotStatus');
+  const badgeSnap = document.getElementById('badgeSem1SnapshotCount');
   const arc = semesterArchives && semesterArchives[sem1.id];
   if (infoEl) {
     if (arc && arc.totalSantri) {
@@ -90,6 +91,15 @@ function updateSemesterControlUI() {
       infoEl.textContent = `✅ Tersimpan: ${arc.totalSantri} santri (${arc.asramaStart} s.d. ${arc.endDate}) • Update: ${ts}`;
     } else {
       infoEl.textContent = `⚠️ Snapshot Semester 1 belum dibuat (${sem1.asramaStart} s.d. ${sem1.endDate || '2026-11-30'}).`;
+    }
+  }
+  if (badgeSnap) {
+    if (arc && arc.totalSantri) {
+      badgeSnap.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-slate-800 border border-slate-300 shrink-0';
+      badgeSnap.textContent = `${arc.totalSantri} Santri Tersimpan`;
+    } else {
+      badgeSnap.className = 'text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-amber-900 border border-amber-300 shrink-0';
+      badgeSnap.textContent = 'Belum Dibuat';
     }
   }
 
