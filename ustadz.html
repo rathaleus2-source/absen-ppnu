@@ -423,12 +423,27 @@
 
         <!-- SUB-TAB B: KELOLA JADWAL & DAFTAR USTADZ -->
         <div id="viewKelolaJadwal" class="hidden space-y-3">
-          <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-3">
-            <div class="flex flex-col sm:flex-row gap-2">
-              <div class="grid grid-cols-2 gap-2 flex-1 text-xs">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+            <!-- KARTU 1: KELOLA SLOT JADWAL MENGAJAR -->
+            <div class="lg:col-span-7 bg-white rounded-xl border border-emerald-200 border-l-4 border-l-emerald-700 overflow-hidden">
+              <div class="bg-emerald-100/65 border-b border-emerald-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Kelola Slot Jadwal Mengajar</h3>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Filter jadwal berdasarkan hari &amp; sesi atau tambah slot baru.</p>
+                  </div>
+                </div>
+                <button type="button" onclick="openModalEditJadwal()" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs transition shrink-0">
+                  + Tambah Jadwal Baru
+                </button>
+              </div>
+              <div class="p-3.5 sm:p-4 grid grid-cols-2 gap-2.5 text-xs">
                 <div>
-                  <label for="selectJadwalDay" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hari Jadwal</label>
-                  <select id="selectJadwalDay" onchange="renderKelolaJadwal()" title="Pilih Hari Jadwal" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label for="selectJadwalDay" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Hari Jadwal</label>
+                  <select id="selectJadwalDay" onchange="renderKelolaJadwal()" title="Pilih Hari Jadwal" class="w-full min-h-[42px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
                     <option value="SENIN">Senin</option>
                     <option value="SELASA">Selasa</option>
                     <option value="RABU">Rabu</option>
@@ -439,8 +454,8 @@
                   </select>
                 </div>
                 <div>
-                  <label for="selectJadwalSesiFilter" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filter Sesi</label>
-                  <select id="selectJadwalSesiFilter" onchange="renderKelolaJadwal()" title="Filter Sesi Jadwal" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label for="selectJadwalSesiFilter" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Filter Sesi</label>
+                  <select id="selectJadwalSesiFilter" onchange="renderKelolaJadwal()" title="Filter Sesi Jadwal" class="w-full min-h-[42px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
                     <option value="all" selected>Semua Sesi</option>
                     <option value="pagi">Pagi</option>
                     <option value="sore">Sore</option>
@@ -450,23 +465,28 @@
                   </select>
                 </div>
               </div>
-              <div class="flex items-end">
-                <button type="button" onclick="openModalEditJadwal()" class="min-h-[40px] w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
-                  + Tambah Jadwal Baru
-                </button>
-              </div>
             </div>
 
-            <!-- TAMBAH MASTER NAMA USTADZ (UNTUK DROPDOWN BADAL) -->
-            <div class="pt-2 border-t border-slate-100 space-y-2">
-              <div class="text-[11px] font-bold text-slate-700">Tambah Nama Ustadz / Badal Tambahan</div>
-              <div class="flex gap-2">
-                <input type="text" id="inputMasterTeacherNew" placeholder="Misal: Ust. Fulan, S.Pd." title="Tambah nama ustadz ke daftar badal" class="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
-                <button type="button" onclick="tambahMasterUstadz()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">
-                  + Tambah
-                </button>
+            <!-- KARTU 2: DAFTAR USTADZ / BADAL TAMBAHAN -->
+            <div class="lg:col-span-5 bg-white rounded-xl border border-slate-300 border-l-4 border-l-slate-600 overflow-hidden">
+              <div class="bg-slate-100/90 border-b border-slate-200 px-4 py-3 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Daftar Ustadz / Badal Tambahan</h3>
+                  <p class="text-[11px] text-slate-700 mt-0.5">Menambah pilihan nama pada dropdown pengganti (Badal).</p>
+                </div>
               </div>
-              <div id="customMasterTeachersPills" class="flex flex-wrap gap-1.5"></div>
+              <div class="p-3.5 sm:p-4 space-y-2.5">
+                <div class="flex gap-2">
+                  <input type="text" id="inputMasterTeacherNew" placeholder="Misal: Ust. Fulan, S.Pd." title="Tambah nama ustadz ke daftar badal" class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
+                  <button type="button" onclick="tambahMasterUstadz()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">
+                    + Tambah
+                  </button>
+                </div>
+                <div id="customMasterTeachersPills" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
           </div>
 

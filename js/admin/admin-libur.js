@@ -51,11 +51,12 @@ function renderAdminPanelMalamSabtu() {
   const isFrozen = activeObj.isFrozen;
 
   // 1. Tab Navigasi Tanggal Jumat
-  let tabsHtml = `<div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
-    <div class="flex items-center justify-between">
-      <span class="text-[11px] font-black text-slate-500 uppercase tracking-wider">Pilih Tanggal Jumat Malam:</span>
-      <span class="text-[11px] font-mono font-bold text-amber-800">${jumatDates.length} Tanggal Jumat</span>
+  let tabsHtml = `<div class="bg-white rounded-xl border border-slate-300 border-l-4 border-l-slate-600 overflow-hidden">
+    <div class="bg-slate-100/90 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">Pilih Tanggal Jumat Malam</span>
+      <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-800 border border-slate-300">${jumatDates.length} Tanggal Jumat</span>
     </div>
+    <div class="p-3">
     <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">`;
 
   jumatDates.forEach(d => {
@@ -80,7 +81,7 @@ function renderAdminPanelMalamSabtu() {
     `;
   });
 
-  tabsHtml += `</div></div>`;
+  tabsHtml += `</div></div></div>`;
 
   // 2. Options Card Jam 1, Jam 2, Jam 3
   const options = [
@@ -123,21 +124,21 @@ function renderAdminPanelMalamSabtu() {
   }
 
   let cardsHtml = `
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-sm flex items-center justify-center shrink-0">📅</span>
-          <div>
-            <h3 class="font-extrabold text-slate-900 text-sm">Pengaturan Tanggal: <span class="text-amber-800 font-mono">${activeObj.dateISO}</span> (Jumat Malam)</h3>
-            <p class="text-[11px] text-slate-500">Pilih alokasi jam belajar Asrama untuk tanggal terpilih di atas:</p>
+    <div class="bg-white rounded-xl border border-amber-200 border-l-4 border-l-amber-600 overflow-hidden">
+      <div class="bg-amber-100/65 border-b border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white border border-amber-200 text-amber-700 font-black text-sm flex items-center justify-center shrink-0">📅</div>
+          <div class="min-w-0">
+            <h3 class="font-extrabold text-slate-900 text-sm leading-tight">Pengaturan Tanggal: <span class="text-amber-900 font-mono">${activeObj.dateISO}</span> (Jumat Malam)</h3>
+            <p class="text-[11px] text-slate-700 mt-0.5">Pilih alokasi jam belajar Asrama untuk tanggal terpilih di atas:</p>
           </div>
         </div>
-        <span class="self-start sm:self-auto text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-300 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse"></span>
+        <span class="self-start sm:self-auto text-[11px] font-bold px-3 py-1 rounded-full bg-amber-700 text-white shrink-0">
           Terpilih: ${curSetting === 'pel1' ? 'Jam 1 (Sesi Awal)' : (curSetting === 'pel2' ? 'Jam 2 (Sesi Tengah)' : 'Jam 3 (Sesi Akhir)')}
         </span>
       </div>
 
+      <div class="p-4 sm:p-5 space-y-3">
       ${frozenWarning}
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
@@ -188,6 +189,7 @@ function renderAdminPanelMalamSabtu() {
   });
 
   cardsHtml += `
+      </div>
       </div>
     </div>
   `;

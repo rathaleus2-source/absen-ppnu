@@ -126,8 +126,8 @@ function bukaModalDetail(pin, periodOverride = null) {
   }
   const mdnuBadge = document.getElementById('modalMdnuBadge');
   mdnuBadge.className = rekap.mdnu.isSafe 
-    ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800'
-    : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+    ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-teal-900 border border-teal-300 shrink-0'
+    : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-700 text-white shrink-0';
   mdnuBadge.innerText = rekap.mdnu.isSafe ? `Aman (${rekap.mdnu.alphaPercent}%)` : `Alpa ${rekap.mdnu.alphaPercent}%`;
   document.getElementById('modalMdnuH').innerText = rekap.mdnu.hadir;
   document.getElementById('modalMdnuI').innerText = rekap.mdnu.izin;
@@ -146,8 +146,8 @@ function bukaModalDetail(pin, periodOverride = null) {
   if (fpLogBox) fpLogBox.classList.toggle('hidden', isPutri);
   const asramaBadge = document.getElementById('modalAsramaBadge');
   asramaBadge.className = rekap.asrama.isSafe 
-    ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
-    : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+    ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-emerald-900 border border-emerald-300 shrink-0'
+    : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-700 text-white shrink-0';
   asramaBadge.innerText = rekap.asrama.isSafe ? `Aman (${rekap.asrama.alphaPercent}%)` : `Alpa ${rekap.asrama.alphaPercent}%`;
   document.getElementById('modalAsramaH').innerText = rekap.asrama.hadir;
   document.getElementById('modalAsramaI').innerText = rekap.asrama.izin;
