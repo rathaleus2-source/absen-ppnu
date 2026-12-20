@@ -792,25 +792,25 @@
     <!-- ================= TAB: ALOKASI JAM ASRAMA MALAM SABTU ================= -->
     <section id="panelMalamSabtu" class="space-y-3 hidden">
       <!-- HEADER CARD MALAM SABTU -->
-      <div class="bg-slate-900 text-white p-4 rounded-xl shadow-xs border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+      <div class="bg-amber-50/75 text-slate-900 p-4 rounded-xl border border-amber-200 border-l-4 border-l-amber-600 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-white border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm font-extrabold tracking-tight uppercase">Alokasi Jam Belajar Asrama Malam Sabtu</h2>
-              <span class="bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">Fleksibel</span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-extrabold tracking-tight uppercase text-slate-900">Alokasi Jam Belajar Asrama Malam Sabtu</h2>
+              <span class="bg-white text-amber-900 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">Fleksibel</span>
             </div>
-            <p class="text-xs text-slate-300 mt-0.5">
+            <p class="text-xs text-slate-700 mt-0.5">
               Setiap Jumat malam (Malam Sabtu), Asrama meminjam 1 sesi pelajaran MDNU. Dua sesi sisanya tetap aktif di MDNU.
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <label for="selectBulanMalamSabtu" class="text-[11px] font-bold text-slate-300">Pilih Bulan:</label>
-          <select id="selectBulanMalamSabtu" onchange="renderAdminPanelMalamSabtu()" class="text-xs font-bold bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white focus:ring-1 focus:ring-emerald-400 cursor-pointer">
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="selectBulanMalamSabtu" class="text-[11px] font-bold text-slate-700">Pilih Bulan:</label>
+          <select id="selectBulanMalamSabtu" onchange="renderAdminPanelMalamSabtu()" class="min-h-[40px] text-xs font-bold bg-white border border-amber-300 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500 cursor-pointer">
             <option value="2026-11" selected>November 2026 (Aktif)</option>
             <option value="2026-10">Oktober 2026</option>
             <option value="2026-09">September 2026</option>
