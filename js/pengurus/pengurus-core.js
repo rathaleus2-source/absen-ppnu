@@ -127,6 +127,23 @@ function clearSensitivePengurusCache() {
   takzirIzinMap = {};
   penangguhanData = {};
   takzirDetailsMap = {};
+
+  const izinEl = document.getElementById('izinListContainer');
+  if (izinEl) {
+    izinEl.innerHTML = '<div class="col-span-full p-6 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">Memuat daftar surat izin santri...</div>';
+  }
+  ['kontrolListContainer', 'nakalListContainer', 'takzirListContainer'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+  ['statIzinAll', 'statIzinHariIni', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '0';
+  });
+  ['badgeKontrolCount', 'badgeNakalCount'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
 }
 
 function loadSensitivePengurusSessionCache() {
@@ -156,23 +173,33 @@ function showAuthGate() {
   isPengurusLoggedIn = false;
   clearSensitivePengurusCache();
   if (typeof toggleMobileSidebarPengurus === 'function') toggleMobileSidebarPengurus(false);
-  setPengurusNavVisible(false);
+  if (typeof closeModalIzin === 'function') closeModalIzin();
+  if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
+  const overlay = document.getElementById('authGateOverlay');
+  if (overlay) overlay.classList.remove('hidden');
   const chk = document.getElementById('pengurusAuthCheckingSection');
   if (chk) chk.classList.add('hidden');
-  document.getElementById('authGateSection').classList.remove('hidden');
-  document.getElementById('mainWorkspaceSection').classList.add('hidden');
-  document.getElementById('btnLogout').classList.add('hidden');
+  const gate = document.getElementById('authGateSection');
+  if (gate) gate.classList.remove('hidden');
+  const main = document.getElementById('mainWorkspaceSection');
+  if (main) main.classList.remove('hidden');
+  setTimeout(() => {
+    const inp = document.getElementById('inputPasswordPengurus');
+    if (inp) inp.focus();
+  }, 60);
 }
 
 function showWorkspace() {
   isPengurusLoggedIn = true;
   loadSensitivePengurusSessionCache();
-  setPengurusNavVisible(true);
+  const overlay = document.getElementById('authGateOverlay');
+  if (overlay) overlay.classList.add('hidden');
   const chk = document.getElementById('pengurusAuthCheckingSection');
   if (chk) chk.classList.add('hidden');
-  document.getElementById('authGateSection').classList.add('hidden');
-  document.getElementById('mainWorkspaceSection').classList.remove('hidden');
-  document.getElementById('btnLogout').classList.remove('hidden');
+  const gate = document.getElementById('authGateSection');
+  if (gate) gate.classList.add('hidden');
+  const main = document.getElementById('mainWorkspaceSection');
+  if (main) main.classList.remove('hidden');
   updateNakalBadge();
   updateTakzirBadgeCount();
   updateKontrolBadgeCount();

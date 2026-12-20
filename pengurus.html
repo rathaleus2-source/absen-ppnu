@@ -91,7 +91,7 @@
     <div id="mobileSidebarBackdropPengurus" onclick="toggleMobileSidebarPengurus(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
 
     <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
-    <aside id="pengurusSidebar" style="display:none" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+    <aside id="pengurusSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
       <!-- Brand Block -->
       <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
         <img src="logo-ppnu.png?v=1" alt="Logo Pondok Pesantren Nurul Ummah" width="36" height="36" class="w-9 h-9 object-contain shrink-0">
@@ -162,13 +162,13 @@
       <!-- CLEAN WHITE STICKY TOP BAR -->
       <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button type="button" id="btnOpenMobileSidebarPengurus" style="display:none" onclick="toggleMobileSidebarPengurus(true)" aria-label="Buka menu navigasi" aria-controls="pengurusSidebar" aria-expanded="false"
+          <button type="button" id="btnOpenMobileSidebarPengurus" onclick="toggleMobileSidebarPengurus(true)" aria-label="Buka menu navigasi" aria-controls="pengurusSidebar" aria-expanded="false"
             class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span>Menu</span>
           </button>
 
-          <button type="button" id="btnToggleSidebarPengurus" style="display:none" onclick="togglePengurusSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+          <button type="button" id="btnToggleSidebarPengurus" onclick="togglePengurusSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
           </button>
 
@@ -183,58 +183,55 @@
             <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
             <span id="liveClockWIB" class="text-[11px] sm:text-xs font-mono font-bold text-slate-800 whitespace-nowrap">--:--:-- WIB</span>
           </div>
-          <button type="button" id="btnLogout" onclick="logoutPengurus()" class="hidden min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-xs font-semibold items-center gap-1.5 transition" title="Kunci Pos Jaga">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span class="hidden sm:inline">Kunci</span>
-          </button>
         </div>
       </header>
 
-      <!-- ================= 1. GERBANG SANDI KEAMANAN (PASSWORD GATE) ================= -->
-      <div id="pengurusAuthCheckingSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4">
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-3">
+      <!-- ================= 1. GERBANG SANDI KEAMANAN (AUTH GATE OVERLAY) ================= -->
+      <div id="authGateOverlay" class="fixed inset-0 z-[60] bg-slate-950/60 flex items-center justify-center p-4">
+        <div id="pengurusAuthCheckingSection" class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl border border-slate-200 text-center space-y-3">
           <div class="w-10 h-10 mx-auto rounded-full border-2 border-emerald-200 border-t-emerald-700 animate-spin"></div>
           <div>
             <h2 class="text-sm font-extrabold text-slate-900">Memeriksa sesi Pos Keamanan...</h2>
             <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
           </div>
         </div>
-      </div>
 
-      <div id="authGateSection" class="max-w-md mx-auto w-full p-4 pt-12 space-y-4 hidden">
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-4">
+        <div id="authGateSection" class="hidden w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl border border-slate-200 text-center space-y-4">
           <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
           </div>
-          <div class="space-y-1">
+          <div>
             <h2 class="text-base font-extrabold text-slate-900">Gerbang Pos Keamanan</h2>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Ruang kerja khusus divisi keamanan pondok untuk input surat izin santri, kontrol batas 15% alpha, meja nakal, dan buku takzir.
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Masukkan kata sandi pengurus untuk membuka surat izin santri, kontrol 15% alpha, meja nakal, dan buku takzir.
             </p>
           </div>
 
-          <form onsubmit="handleLoginSubmit(event)" class="space-y-3 pt-2 text-left">
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-3 pt-1 text-left">
             <div>
-              <label for="inputPasswordPengurus" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Pengurus</label>
+              <label for="inputPasswordPengurus" class="sr-only">Kata Sandi Pengurus</label>
               <div class="relative">
-                <input type="password" id="inputPasswordPengurus" autocomplete="current-password" aria-label="Kata Sandi Pengurus" placeholder="Masukkan kata sandi..." class="touch-target w-full pl-3 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white" required>
+                <input type="password" id="inputPasswordPengurus" autocomplete="current-password" aria-label="Kata Sandi Pengurus" title="Kata Sandi Pengurus" placeholder="Kata sandi pengurus..." class="touch-target w-full pl-4 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-sm font-mono tracking-wider text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white" autofocus required>
                 <button type="button" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 text-xs p-1" title="Lihat/Sembunyikan Kata Sandi" aria-label="Lihat atau sembunyikan kata sandi">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                 </button>
               </div>
-              <p id="authErrorMsg" class="text-[11px] text-rose-700 font-semibold mt-1 hidden"></p>
+              <p id="authErrorMsg" class="text-xs text-rose-700 font-bold mt-1.5 text-center hidden"></p>
             </div>
 
-            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-sm active:scale-[0.99] flex items-center justify-center gap-1.5">
-              <span>Buka Meja Pos Keamanan</span>
+            <button type="submit" class="touch-target w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-1.5">
+              <span>Buka Pos Keamanan</span>
             </button>
           </form>
           <p class="text-[11px] text-slate-500">Sesi otomatis terkunci saat tab atau browser ditutup.</p>
+          <div class="pt-1 text-center">
+            <a href="portal.html" class="inline-flex items-center min-h-[36px] text-xs font-medium text-slate-600 hover:text-slate-900">&laquo; Kembali ke Gerbang Portal</a>
+          </div>
         </div>
       </div>
 
       <!-- ================= 2. MEJA KERJA UTAMA PENGURUS (LOGGED IN) ================= -->
-      <main id="mainWorkspaceSection" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4 hidden">
+      <main id="mainWorkspaceSection" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4">
 
     <!-- ================= TAB 1: SURAT IZIN SANTRI ================= -->
     <section id="panelIzin" class="space-y-3">
@@ -702,7 +699,7 @@
   <script src="js/semester-period.js?v=2.6.6"></script>
   <script src="js/santri-store.js?v=2.6.7"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/pengurus/pengurus-core.js?v=2.6.8"></script>
+  <script src="js/pengurus/pengurus-core.js?v=2.6.9"></script>
   <script src="js/pengurus/pengurus-izin-form.js?v=2.6.8"></script>
   <script src="js/pengurus/pengurus-izin-list.js?v=2.6.8"></script>
   <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.6.8"></script>
