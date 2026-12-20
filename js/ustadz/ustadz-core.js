@@ -339,22 +339,25 @@ function evaluateActiveSession(wib) {
     pulse.className = 'w-2 h-2 rounded-full bg-rose-500';
     badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 shrink-0';
     badge.innerText = '🔒 Arsip Terkunci';
-    banner.className = 'bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs';
+    banner.className = 'bg-rose-50 border-b border-rose-200 text-rose-900 px-3 sm:px-6 py-2 text-xs';
+  } else if (!santriLock.allowed) {
+    pulse.className = 'w-2 h-2 rounded-full bg-rose-500';
+    badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 shrink-0';
+    badge.innerText = santriLock.badgeText || '🔒 Di Luar Jam Sesi';
+    banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-950 px-3 sm:px-6 py-2 text-xs';
+    if (santriLock.message && ['kbm_not_started', 'kbm_ended', 'admin_holiday'].includes(santriLock.reason)) {
+      document.getElementById('sessionStatusText').innerText = santriLock.message;
+    }
   } else if (isPiketModeUnlocked) {
     pulse.className = 'w-2 h-2 rounded-full bg-emerald-600';
     badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white border border-slate-800 shrink-0';
     badge.innerText = '🔓 Mode Piket';
-    banner.className = 'bg-slate-100 border-b border-slate-300 text-slate-900 px-4 py-2 text-xs';
-  } else if (santriLock.allowed) {
+    banner.className = 'bg-slate-100 border-b border-slate-300 text-slate-900 px-3 sm:px-6 py-2 text-xs';
+  } else {
     pulse.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
     badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0';
     badge.innerText = '🟢 Sesi Berjalan';
-    banner.className = 'bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-4 py-2 text-xs';
-  } else {
-    pulse.className = 'w-2 h-2 rounded-full bg-rose-500';
-    badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 shrink-0';
-    badge.innerText = santriLock.badgeText || '🔒 Di Luar Jam Sesi';
-    banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-xs';
+    banner.className = 'bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-3 sm:px-6 py-2 text-xs';
   }
 
   updateSaveButtonUI();
@@ -469,16 +472,6 @@ function loadAllMasterData() {
   });
 
   // Sandi dikelola penuh via Firebase Auth
-
-  // Sinkronisasi tanggal mulai Semester 2 untuk Asrama Putri
-  db.ref(`${root}/semesterConfig`).on('value', snap => {
-    const cfg = snap.val();
-    if (cfg && window.PPNUAsramaPutriRules) {
-      PPNUAsramaPutriRules.setStartDateFromSemesterConfig(cfg);
-      if (typeof evaluateActiveSession === 'function') evaluateActiveSession(PPNURules.getWIBTime());
-      if (typeof renderClassPills === 'function') renderClassPills();
-    }
-  });
 
   // Listener khusus modul Absen & Jadwal Asatidz
   db.ref(`${root}/asatidzSchedule`).on('value', snap => {

@@ -15,7 +15,78 @@
     holidaysMap: {},
     malamSabtuMap: {},
     classSubmissionsMap: {},
+    semesterConfig: null,
   };
+
+  function setSemesterConfig(cfg) {
+    state.semesterConfig = (cfg && typeof cfg === 'object') ? cfg : null;
+    return state.semesterConfig;
+  }
+
+  function evaluateKbmPeriodGuard({ sessionKey = '', dateISO = '', semesterConfig } = {}) {
+    const rawCfg = (semesterConfig !== undefined) ? semesterConfig : state.semesterConfig;
+    if (!rawCfg || !dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateISO))) {
+      return { isInactive: false, reason: '', badgeText: '', message: '' };
+    }
+    const adapter = getStorageAdapter();
+    const norm = (adapter && typeof adapter.normalizeSemesterConfig === 'function')
+      ? adapter.normalizeSemesterConfig(rawCfg)
+      : rawCfg;
+    const semesters = (norm && Array.isArray(norm.semesters)) ? norm.semesters : [];
+    if (semesters.length === 0) {
+      return { isInactive: false, reason: '', badgeText: '', message: '' };
+    }
+
+    const cat = sessionKey ? mapAsatidzSesiToCategorySession(sessionKey).cat : '';
+    const getStart = (sem) => {
+      if (!sem) return '';
+      if (cat === 'mdnu') return sem.mdnuStart || sem.asramaStart || '';
+      if (cat === 'asrama') return sem.asramaStart || sem.mdnuStart || '';
+      const a = sem.asramaStart || '';
+      const m = sem.mdnuStart || '';
+      if (a && m) return a < m ? a : m;
+      return a || m || '';
+    };
+
+    const targetDate = String(dateISO);
+    const activeCoverage = semesters.some(sem => {
+      if (!sem || sem.status === 'upcoming') return false;
+      const start = getStart(sem);
+      const end = sem.endDate || '';
+      return (!start || targetDate >= start) && (!end || targetDate <= end);
+    });
+    if (activeCoverage) {
+      return { isInactive: false, reason: '', badgeText: '', message: '' };
+    }
+
+    const activeSem = semesters.find(sem => sem && sem.status === 'active') || null;
+    if (activeSem) {
+      const start = getStart(activeSem);
+      if (start && targetDate < start) {
+        return {
+          isInactive: true,
+          reason: 'kbm_not_started',
+          badgeText: '🔒 KBM Belum Dimulai',
+          message: `KBM ${activeSem.shortLabel || activeSem.label || ''} baru dimulai tanggal ${start}.`,
+        };
+      }
+      return {
+        isInactive: true,
+        reason: 'kbm_ended',
+        badgeText: '🔒 KBM Sedang Libur',
+        message: `Periode KBM ${activeSem.shortLabel || activeSem.label || ''} telah berakhir.`,
+      };
+    }
+
+    const upcomingSem = semesters.find(sem => sem && sem.status === 'upcoming') || null;
+    const semLabel = (upcomingSem && (upcomingSem.shortLabel || upcomingSem.label)) || 'Semester 2';
+    return {
+      isInactive: true,
+      reason: 'kbm_not_started',
+      badgeText: '🔒 KBM Belum Berjalan',
+      message: `KBM belum berjalan (${semLabel} belum diaktifkan di Portal Admin → Pengaturan Semester).`,
+    };
+  }
 
   function getStorageAdapter() {
     return (typeof PPNUStorageAdapter !== 'undefined' && PPNUStorageAdapter)
@@ -137,7 +208,7 @@
           isOff: true,
           reason: 'routine_holiday',
           badgeText: '🔒 Libur Rutin Subuh',
-          message: 'Sesi Pagi libur rutin Jumat & Ahad. Buka Mode Piket jika ada kegiatan khusus.',
+          message: 'Sesi Pagi libur rutin Jumat & Ahad.',
         };
       }
       if (sess === 'malam') {
@@ -214,7 +285,7 @@
     return { isOff: false, reason: '', badgeText: '', message: '' };
   }
 
-  function detectLiveSantriSession({ wibTime, classId = '', allowedSessions = null, holidaysMap, malamSabtuMap, rules } = {}) {
+  function detectLiveSantriSession({ wibTime, classId = '', allowedSessions = null, holidaysMap, malamSabtuMap, rules, semesterConfig } = {}) {
     if (!wibTime || !wibTime.dateISO || !wibTime.timeStr) return '';
     const time = String(wibTime.timeStr).slice(0, 5);
     const dateISO = wibTime.dateISO;
@@ -230,6 +301,7 @@
     else if (time >= '21:00' && time <= '22:30') candidate = 'pel3';
 
     if (!candidate) return '';
+    if (evaluateKbmPeriodGuard({ sessionKey: candidate, dateISO, semesterConfig }).isInactive) return '';
     const off = isSessionOffByCalendar({ sessionKey: candidate, dateISO, classId, holidaysMap, malamSabtuMap, rules });
     return off.isOff ? '' : candidate;
   }
@@ -245,6 +317,7 @@
     frozenUntilDate,
     scheduleMod,
     rules,
+    semesterConfig,
   } = {}) {
     const frozen = getFrozenDate(frozenUntilDate);
     if (targetDateISO && String(targetDateISO) <= frozen) {
@@ -257,8 +330,19 @@
       };
     }
 
+    const kbm = evaluateKbmPeriodGuard({ sessionKey, dateISO: targetDateISO, semesterConfig });
+    if (kbm.isInactive) {
+      return {
+        allowed: false,
+        reason: kbm.reason,
+        badgeText: kbm.badgeText,
+        message: kbm.message,
+        windowLabel: '',
+      };
+    }
+
     const off = isSessionOffByCalendar({ sessionKey, dateISO: targetDateISO, classId, holidaysMap, malamSabtuMap, rules });
-    if (!isPiketMode && off.isOff) {
+    if (off.isOff) {
       return {
         allowed: false,
         reason: off.reason,
@@ -275,7 +359,7 @@
 
     return {
       ...base,
-      holidayNotice: (isPiketMode && off.isOff) ? off.message : '',
+      holidayNotice: '',
     };
   }
 
@@ -288,8 +372,10 @@
     malamSabtuMap,
     frozenUntilDate,
     rules,
+    semesterConfig,
   } = {}) {
     const holidayInfo = isSessionOffByCalendar({ sessionKey: sesi, dateISO: targetDateISO, classId, holidaysMap, malamSabtuMap, rules });
+    const kbmInfo = evaluateKbmPeriodGuard({ sessionKey: sesi, dateISO: targetDateISO, semesterConfig });
     const frozen = getFrozenDate(frozenUntilDate);
     if (targetDateISO && String(targetDateISO) <= frozen) {
       return {
@@ -298,6 +384,29 @@
         badgeText: '🔒 Arsip Terkunci',
         message: `Tanggal ${targetDateISO} terkunci historis (<= ${frozen}).`,
         holidayInfo,
+        kbmInfo,
+      };
+    }
+
+    if (kbmInfo.isInactive) {
+      return {
+        allowed: false,
+        reason: kbmInfo.reason,
+        badgeText: kbmInfo.badgeText,
+        message: kbmInfo.message,
+        holidayInfo,
+        kbmInfo,
+      };
+    }
+
+    if (holidayInfo.isOff) {
+      return {
+        allowed: false,
+        reason: holidayInfo.reason,
+        badgeText: holidayInfo.badgeText,
+        message: holidayInfo.message,
+        holidayInfo,
+        kbmInfo,
       };
     }
 
@@ -308,20 +417,23 @@
         badgeText: '🔒 Khusus Piket',
         message: 'Pengisian absen asatidz sementara khusus petugas Piket. Buka Mode Piket untuk mengisi.',
         holidayInfo,
+        kbmInfo,
       };
     }
 
     return {
       allowed: true,
       reason: 'piket_unlocked',
-      badgeText: holidayInfo.isOff ? holidayInfo.badgeText : '🔓 Mode Piket',
+      badgeText: '🔓 Mode Piket',
       message: '',
       holidayInfo,
+      kbmInfo,
     };
   }
 
-  function isAsatidzSlotHoliday(slot, dateISO, holidaysMap, malamSabtuMap, rules) {
+  function isAsatidzSlotHoliday(slot, dateISO, holidaysMap, malamSabtuMap, rules, semesterConfig) {
     if (!slot) return false;
+    if (evaluateKbmPeriodGuard({ sessionKey: slot.sesi, dateISO, semesterConfig }).isInactive) return true;
     return isSessionOffByCalendar({
       sessionKey: slot.sesi,
       dateISO,
@@ -463,6 +575,8 @@
       if (ms) state.malamSabtuMap = JSON.parse(ms) || {};
       const cs = localStorage.getItem('ppnu_cached_classSubmissions');
       if (cs) state.classSubmissionsMap = JSON.parse(cs) || {};
+      const sc = localStorage.getItem('ppnu_cached_semesterConfig');
+      if (sc) state.semesterConfig = JSON.parse(sc) || null;
     } catch (e) {}
     syncDateInputMinBounds();
   }
@@ -514,10 +628,26 @@
       try { if (typeof localStorage !== 'undefined') localStorage.setItem('ppnu_cached_classSubmissions', JSON.stringify(state.classSubmissionsMap)); } catch (e) {}
       notify('classSubmissions');
     });
+
+    db.ref(`${root}/semesterConfig`).on('value', snap => {
+      const adapter = getStorageAdapter();
+      state.semesterConfig = snap.val() || (adapter && adapter.DEFAULT_SEMESTER_CONFIG) || null;
+      if (state.semesterConfig && typeof window !== 'undefined' && window.PPNUAsramaPutriRules && typeof window.PPNUAsramaPutriRules.setStartDateFromSemesterConfig === 'function') {
+        window.PPNUAsramaPutriRules.setStartDateFromSemesterConfig(state.semesterConfig);
+      }
+      try {
+        if (typeof localStorage !== 'undefined' && state.semesterConfig) {
+          localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(state.semesterConfig));
+        }
+      } catch (e) {}
+      notify('semesterConfig');
+    });
   }
 
   const exported = {
     state,
+    setSemesterConfig,
+    evaluateKbmPeriodGuard,
     getNextDayISO,
     getDayIndexFromISO,
     getBorrowedMalamSabtuSession,

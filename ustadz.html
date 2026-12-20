@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Ustadz &amp; Asatidz - PPNU Absensi v2.6.8</title>
+  <title>Portal Ustadz &amp; Asatidz - PPNU Absensi v2.6.9</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico?v=1">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
@@ -183,9 +183,6 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
             <span class="hidden sm:inline">Piket</span>
           </button>
-          <button type="button" onclick="logoutAsatidz()" class="min-h-[40px] min-w-[40px] rounded-lg bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 flex items-center justify-center text-slate-700 hover:text-rose-700 transition" title="Kunci / Keluar" aria-label="Kunci atau Keluar">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-          </button>
         </div>
       </header>
 
@@ -290,6 +287,8 @@
             🔓 Buka Mode Piket
           </button>
         </div>
+
+        <div id="asatidzKbmNoticeBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 text-[11px] text-amber-950 leading-relaxed"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
           <div>
@@ -705,7 +704,7 @@
         <a href="portal.html" class="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
           &larr; Kembali ke Gerbang Portal
         </a>
-        <span class="text-[10px] text-slate-400 font-mono">PPNU v2.6.8</span>
+        <span class="text-[10px] text-slate-400 font-mono">PPNU v2.6.9</span>
       </div>
     </div>
   </div>
@@ -728,11 +727,11 @@
   <script src="js/santri-store.js?v=2.6.7"></script>
   <script src="js/asatidz-schedule.js?v=2.6.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/ustadz/ustadz-guards.js?v=2.6.8"></script>
-  <script src="js/ustadz/ustadz-core.js?v=2.6.8"></script>
+  <script src="js/ustadz/ustadz-guards.js?v=2.6.9"></script>
+  <script src="js/ustadz/ustadz-core.js?v=2.6.9"></script>
   <script src="js/ustadz/ustadz-auth.js?v=2.6.8"></script>
   <script src="js/ustadz/ustadz-santri.js?v=2.6.8"></script>
-  <script src="js/ustadz/ustadz-asatidz.js?v=2.6.8"></script>
+  <script src="js/ustadz/ustadz-asatidz.js?v=2.6.9"></script>
   <script src="js/ustadz/ustadz-rekap-jadwal.js?v=2.6.8"></script>
 </body>
 </html>

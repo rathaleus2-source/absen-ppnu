@@ -91,6 +91,16 @@ function renderAsatidzList() {
   if (!container || !window.PPNUAsatidzSchedule) return;
 
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
+  const kbmBanner = document.getElementById('asatidzKbmNoticeBanner');
+  if (kbmBanner && window.PPNUUstadzGuards && typeof PPNUUstadzGuards.evaluateKbmPeriodGuard === 'function') {
+    const kbmDay = PPNUUstadzGuards.evaluateKbmPeriodGuard({ dateISO });
+    if (kbmDay.isInactive) {
+      kbmBanner.innerHTML = `<b>KBM Belum Berjalan:</b> ${escapeHtml(kbmDay.message)}`;
+      kbmBanner.classList.remove('hidden');
+    } else {
+      kbmBanner.classList.add('hidden');
+    }
+  }
   const dayKey = PPNUAsatidzSchedule.getDayKeyFromISO(dateISO);
   const dayLabel = PPNUAsatidzSchedule.DAY_LABELS[dayKey] || dayKey;
   const subEl = document.getElementById('asatidzDaySubtitle');
@@ -168,7 +178,7 @@ function renderAsatidzList() {
           isPiketMode: isPiketModeUnlocked,
         });
     const isLockedSlot = !slotLock.allowed;
-    const holidayPill = (slotLock.holidayInfo && slotLock.holidayInfo.isOff)
+    const holidayPill = (slotLock.holidayInfo && slotLock.holidayInfo.isOff && slotLock.badgeText !== slotLock.holidayInfo.badgeText)
       ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">${escapeHtml(slotLock.holidayInfo.badgeText)}</span>`
       : '';
     const lockPill = isLockedSlot
@@ -213,6 +223,7 @@ function renderAsatidzList() {
         subInfo = `<div class="text-[10px] font-mono text-emerald-700 mt-0.5">${hLabel} &bull; ${escapeHtml(rec.waktu)}</div>`;
       }
 
+      const canReset = Boolean(st && (!isLockedSlot || (isPiketModeUnlocked && slotLock.reason !== 'frozen')));
       entriesHtml += `
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
           <div class="flex items-start justify-between gap-2">
@@ -220,7 +231,7 @@ function renderAsatidzList() {
               <div class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(en.teacherName)}</div>
               ${subInfo}
             </div>
-            ${(st && !isLockedSlot) ? `<button type="button" onclick="clearAsatidzStatus('${ekJs}')" class="text-[10px] text-slate-400 hover:text-rose-600 font-bold shrink-0" title="Reset status">Reset</button>` : ''}
+            ${canReset ? `<button type="button" onclick="clearAsatidzStatus('${ekJs}')" class="text-[10px] text-slate-400 hover:text-rose-600 font-bold shrink-0" title="Reset status">Reset</button>` : ''}
           </div>
           <div class="grid grid-cols-3 gap-1.5 text-[11px]">
             <button type="button" ${isLockedSlot ? 'disabled' : ''} onclick="markAsatidzStatus('${ekJs}', 'H')" class="min-h-[38px] rounded-lg font-bold transition ${st === 'H' ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white hover:bg-emerald-50 text-emerald-800 border border-slate-200'} ${isLockedSlot ? 'opacity-55 cursor-not-allowed' : ''}">Hadir</button>
@@ -287,7 +298,8 @@ function saveAsatidzEntryToFirebase(entryKey, status, extra = {}) {
   }
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
   const lock = getAsatidzEntryLock(entryKey, dateISO);
-  if (!lock.allowed) {
+  const isAllowedReset = (!status && isPiketModeUnlocked && lock.reason !== 'frozen');
+  if (!lock.allowed && !isAllowedReset) {
     tampilkanToast(lock.message || '🔒 Khusus Mode Piket.');
     if (lock.reason === 'piket_only' || lock.reason === 'wrong_date') openModalPiketAuth();
     return;
@@ -499,6 +511,16 @@ function fallbackCopy(text, okMsg) {
 function copyAsatidzDailyWa() {
   if (!window.PPNUAsatidzSchedule) return;
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;
+  const kbmBanner = document.getElementById('asatidzKbmNoticeBanner');
+  if (kbmBanner && window.PPNUUstadzGuards && typeof PPNUUstadzGuards.evaluateKbmPeriodGuard === 'function') {
+    const kbmDay = PPNUUstadzGuards.evaluateKbmPeriodGuard({ dateISO });
+    if (kbmDay.isInactive) {
+      kbmBanner.innerHTML = `<b>KBM Belum Berjalan:</b> ${escapeHtml(kbmDay.message)}`;
+      kbmBanner.classList.remove('hidden');
+    } else {
+      kbmBanner.classList.add('hidden');
+    }
+  }
   const dayKey = PPNUAsatidzSchedule.getDayKeyFromISO(dateISO);
   const dayLabel = PPNUAsatidzSchedule.DAY_LABELS[dayKey] || dayKey;
   const slots = PPNUAsatidzSchedule.getScheduleForDate(dateISO, getEffectiveSchedule(), {
