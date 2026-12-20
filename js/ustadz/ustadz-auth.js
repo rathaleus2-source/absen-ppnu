@@ -226,7 +226,14 @@ async function handleGantiPinUstadz(e) {
     closeModalGantiPinUstadz();
     tampilkanToast('✅ PIN pribadi berhasil diperbarui!');
   } catch (err) {
-    alert('Gagal mengganti PIN: ' + (err.message || err));
+    const code = err && err.code;
+    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+      alert('PIN lama salah!');
+    } else if (code === 'auth/too-many-requests') {
+      alert('Terlalu banyak percobaan gagal. Tunggu beberapa menit lalu coba lagi.');
+    } else {
+      alert('Gagal mengganti PIN: ' + (err && err.message ? err.message : err));
+    }
   }
 }
 

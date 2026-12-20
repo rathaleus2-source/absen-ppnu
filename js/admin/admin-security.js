@@ -332,10 +332,13 @@ async function handleGantiPasswordAdmin(e) {
     document.getElementById('inputPassBaru').value = '';
     document.getElementById('inputPassBaruConfirm').value = '';
   } catch (err) {
-    if (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')) {
+    const code = err && err.code;
+    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
       alert("Kata sandi lama salah!");
+    } else if (code === 'auth/too-many-requests') {
+      alert("Terlalu banyak percobaan gagal. Tunggu beberapa menit lalu coba lagi.");
     } else {
-      alert("Gagal memperbarui kata sandi: " + err.message);
+      alert("Gagal memperbarui kata sandi: " + (err && err.message ? err.message : err));
     }
   }
 }
