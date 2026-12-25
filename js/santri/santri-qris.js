@@ -1,0 +1,192 @@
+/**
+ * santri-qris.js - Tombol & Modal QRIS Pembayaran Izin (Portal Santri, Read-Only)
+ */
+const SANTRI_QRIS_DEFAULT_CONFIG = {
+  enabled: false,
+  qrisImagePath: 'assets/qris-izin-ppnu.png',
+  nominalDefault: 1000,
+  tarifKeterangan: 'Rp 1.000 per surat izin (sesuai ketentuan Pos Keamanan)',
+  instruksiBayar: 'Scan QRIS, lalu kirim foto bukti transfer ke Bot WA PPNU dengan keterangan nomor surat izin.',
+  waBotDisplay: '',
+};
+
+let santriIzinPaymentConfig = { ...SANTRI_QRIS_DEFAULT_CONFIG };
+let santriQrisToastTimer = null;
+
+function getNormalizedSantriQrisConfig() {
+  const src = (santriIzinPaymentConfig && typeof santriIzinPaymentConfig === 'object')
+    ? santriIzinPaymentConfig
+    : {};
+  const rawNom = Number(src.nominalDefault);
+  const waClean = typeof normalizeWaNumber === 'function' ? normalizeWaNumber(src.waBotDisplay || '') : '';
+  return {
+    enabled: src.enabled === true,
+    qrisImagePath: String(src.qrisImagePath || SANTRI_QRIS_DEFAULT_CONFIG.qrisImagePath).trim() || SANTRI_QRIS_DEFAULT_CONFIG.qrisImagePath,
+    nominalDefault: Number.isFinite(rawNom) && rawNom >= 0 ? Math.round(rawNom) : SANTRI_QRIS_DEFAULT_CONFIG.nominalDefault,
+    tarifKeterangan: String(src.tarifKeterangan || SANTRI_QRIS_DEFAULT_CONFIG.tarifKeterangan).trim(),
+    instruksiBayar: String(src.instruksiBayar || SANTRI_QRIS_DEFAULT_CONFIG.instruksiBayar).trim(),
+    waBotDisplay: waClean,
+  };
+}
+
+function formatRupiahSantriQris(amount) {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n < 0) return 'Rp 0';
+  return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+}
+
+function formatWaReadable(waDigits) {
+  const clean = String(waDigits || '').replace(/[^0-9]/g, '');
+  if (!clean) return '-';
+  if (clean.startsWith('62')) {
+    return '+62 ' + clean.slice(2).replace(/(\d{3})(\d{4})(\d+)/, '$1-$2-$3');
+  }
+  return clean;
+}
+
+function updateSantriQrisVisibility() {
+  const cfg = getNormalizedSantriQrisConfig();
+  const show = cfg.enabled === true;
+  const topBtn = document.getElementById('btnOpenQrisTopbar');
+  const sideBtn = document.getElementById('btnOpenQrisSidebar');
+  const sideSec = document.getElementById('sectionQrisSidebar');
+  if (topBtn) topBtn.classList.toggle('hidden', !show);
+  if (sideBtn) sideBtn.classList.toggle('hidden', !show);
+  if (sideSec) sideSec.classList.toggle('hidden', !show);
+
+  const modal = document.getElementById('modalQrisIzin');
+  if (modal && !modal.classList.contains('hidden')) {
+    if (!show) {
+      closeModalQrisSantri();
+    } else {
+      renderSantriQrisModalContent();
+    }
+  }
+}
+
+function renderSantriQrisModalContent() {
+  const cfg = getNormalizedSantriQrisConfig();
+  const img = document.getElementById('qrisModalImage');
+  const fallback = document.getElementById('qrisModalImageFallback');
+  const tarifEl = document.getElementById('qrisModalTarif');
+  const ketEl = document.getElementById('qrisModalTarifKet');
+  const insEl = document.getElementById('qrisModalInstruksi');
+  const waBox = document.getElementById('qrisModalWaActionBox');
+  const waEmpty = document.getElementById('qrisModalWaEmptyNote');
+  const waNumEl = document.getElementById('qrisModalWaNumber');
+  const waLink = document.getElementById('qrisModalWaLink');
+
+  if (tarifEl) {
+    tarifEl.textContent = cfg.nominalDefault > 0
+      ? formatRupiahSantriQris(cfg.nominalDefault)
+      : 'Sesuai Ketentuan Pos';
+  }
+  if (ketEl) ketEl.textContent = cfg.tarifKeterangan || 'Sesuai ketentuan Pos Keamanan';
+  if (insEl) insEl.textContent = cfg.instruksiBayar || SANTRI_QRIS_DEFAULT_CONFIG.instruksiBayar;
+
+  if (img && fallback) {
+    if (cfg.qrisImagePath) {
+      img.onload = () => {
+        img.classList.remove('hidden');
+        fallback.classList.add('hidden');
+      };
+      img.onerror = () => {
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      };
+      img.src = cfg.qrisImagePath;
+    } else {
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+    }
+  }
+
+  if (cfg.waBotDisplay) {
+    if (waBox) waBox.classList.remove('hidden');
+    if (waEmpty) waEmpty.classList.add('hidden');
+    if (waNumEl) waNumEl.textContent = formatWaReadable(cfg.waBotDisplay);
+    if (waLink) {
+      const prefill = encodeURIComponent('Assalamu\'alaikum, ini bukti pembayaran surat izin saya.');
+      waLink.href = `https://wa.me/${cfg.waBotDisplay}?text=${prefill}`;
+    }
+  } else {
+    if (waBox) waBox.classList.add('hidden');
+    if (waEmpty) waEmpty.classList.remove('hidden');
+  }
+}
+
+function openModalQrisSantri() {
+  if (typeof toggleMobileSidebarSantri === 'function') {
+    toggleMobileSidebarSantri(false);
+  }
+  const modal = document.getElementById('modalQrisIzin');
+  if (!modal) return;
+  renderSantriQrisModalContent();
+  modal.classList.remove('hidden');
+}
+
+function closeModalQrisSantri(ev) {
+  if (ev && ev.target && ev.currentTarget && ev.target !== ev.currentTarget) return;
+  const modal = document.getElementById('modalQrisIzin');
+  if (modal) modal.classList.add('hidden');
+}
+
+function copyQrisWaBotNumber() {
+  const cfg = getNormalizedSantriQrisConfig();
+  if (!cfg.waBotDisplay) return;
+  const feedback = document.getElementById('qrisCopyFeedback');
+  const showCopied = () => {
+    if (!feedback) return;
+    feedback.textContent = 'Nomor Bot WA disalin!';
+    feedback.classList.remove('hidden');
+    if (santriQrisToastTimer) clearTimeout(santriQrisToastTimer);
+    santriQrisToastTimer = setTimeout(() => {
+      feedback.classList.add('hidden');
+      santriQrisToastTimer = null;
+    }, 2200);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cfg.waBotDisplay).then(showCopied).catch(() => {});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = cfg.waBotDisplay;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showCopied(); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+}
+
+function initSantriQrisModule() {
+  try {
+    const cached = localStorage.getItem('ppnu_cached_izinPaymentConfig');
+    if (cached) santriIzinPaymentConfig = JSON.parse(cached);
+  } catch (_) {}
+  updateSantriQrisVisibility();
+
+  try {
+    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+    const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+    firebase.database().ref(`${root}/izinPaymentConfig`).on('value', snap => {
+      santriIzinPaymentConfig = snap.exists() ? (snap.val() || {}) : { ...SANTRI_QRIS_DEFAULT_CONFIG };
+      try { localStorage.setItem('ppnu_cached_izinPaymentConfig', JSON.stringify(santriIzinPaymentConfig)); } catch (_) {}
+      updateSantriQrisVisibility();
+    }, () => {
+      // Fallback aman tetap disembunyikan jika node belum aktif
+      updateSantriQrisVisibility();
+    });
+  } catch (_) {
+    updateSantriQrisVisibility();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initSantriQrisModule();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModalQrisSantri();
+});

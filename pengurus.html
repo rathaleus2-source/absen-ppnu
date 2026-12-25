@@ -238,36 +238,46 @@
       <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl space-y-1">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
-            <span>📄</span> Perizinan Santri Pos Keamanan
+            <span>📄</span> Perizinan Berbayar Pos Keamanan
           </div>
-          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">Sinkron Otomatis Absen</span>
+          <span id="pillQrisStatusPengurus" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">QRIS Santri: Disembunyikan</span>
         </div>
-        <p class="text-[11px] text-emerald-800 leading-relaxed">
-          Surat izin yang dicatat langsung berlaku ke absensi <b>Asrama &amp; MDNU</b>.
+        <p class="text-[11px] text-emerald-900 leading-relaxed">
+          Izin baru masuk sebagai <b>Menunggu Pembayaran</b>. Absensi <b>Asrama &amp; MDNU</b> baru berubah menjadi <b>I</b> setelah Pengurus klik <b>ACC Lunas</b> (atau balas <code class="font-mono bg-white px-1 rounded">acc &lt;no&gt;</code> di Grup WA Pengurus).
         </p>
       </div>
 
-      <!-- 2 KARTU RINGKASAN & FILTER IZIN -->
-      <div class="grid grid-cols-2 gap-2">
+      <!-- 3 KARTU RINGKASAN & FILTER IZIN -->
+      <div class="grid grid-cols-3 gap-2">
         <button type="button" onclick="setIzinQuickFilter('all')" id="btnIzinFilterAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Semua Izin</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinAll">0</div>
         </button>
+        <button type="button" onclick="setIzinQuickFilter('pending')" id="btnIzinFilterPending" class="text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/70 shadow-sm transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Perlu Bayar / ACC</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinPending">0</div>
+        </button>
         <button type="button" onclick="setIzinQuickFilter('hari_ini')" id="btnIzinFilterHariIni" class="text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-sm transition active:scale-[0.98]">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktif Hari Ini</div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Sah Hari Ini</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinHariIni">0</div>
         </button>
       </div>
 
       <!-- TOOLBAR AKSI & FILTER SURAT IZIN -->
       <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5">
-        <div class="flex flex-col sm:flex-row gap-2">
-          <button type="button" onclick="openModalIzin()" class="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <button type="button" onclick="openModalIzin()" class="col-span-2 sm:flex-1 min-h-[44px] sm:min-w-[200px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition">
             <span>+ Input Surat Izin Baru</span>
           </button>
-          <button type="button" onclick="copyIzinHariIniWa()" class="min-h-[44px] sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition shrink-0">
-            <span>📋</span>
-            <span>Salin Izin Hari Ini (WA)</span>
+          <button type="button" onclick="openModalSantriContacts()" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
+            <span class="truncate">📒 Kontak WA</span>
+            <span id="badgeSantriContactsCount" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-white shrink-0">0</span>
+          </button>
+          <button type="button" onclick="openModalIzinPaymentConfig()" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
+            <span class="truncate">⚙️ Atur QRIS</span>
+          </button>
+          <button type="button" onclick="copyIzinHariIniWa()" class="col-span-2 sm:col-span-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition shrink-0">
+            <span>📋 Salin Sah Hari Ini (WA)</span>
           </button>
         </div>
 
@@ -506,7 +516,7 @@
         <button type="button" onclick="closeModalIzin()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-800 text-emerald-100 hover:text-white flex items-center justify-center text-xs">✕</button>
         <span class="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30" id="modalIzinBadge">SURAT IZIN BARU</span>
         <h3 class="text-sm sm:text-base font-extrabold mt-1 text-white" id="modalIzinTitle">Input Surat Izin Santri</h3>
-        <p class="text-[11px] text-emerald-200 mt-0.5">Langsung aktif ke tabel absensi Asrama &amp; MDNU.</p>
+        <p class="text-[11px] text-emerald-200 mt-0.5">Surat baru berstatus Menunggu Pembayaran; aktif ke absen setelah ACC Lunas.</p>
       </div>
 
       <form onsubmit="handleSimpanSuratIzin(event)" class="p-4 space-y-3 text-xs overflow-y-auto flex-1">
@@ -663,6 +673,18 @@
           </div>
         </div>
 
+        <!-- BIAYA IZIN FLEKSIBEL & NO WA SANTRI (OPSIONAL) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="izinNominalTagihan" class="block font-bold text-slate-700 mb-1">Biaya Izin (Rp, Fleksibel)</label>
+            <input type="number" id="izinNominalTagihan" min="0" step="500" value="1000" placeholder="1000" title="Nominal biaya izin dalam rupiah" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-900">
+          </div>
+          <div>
+            <label for="izinSantriWa" class="block font-bold text-slate-700 mb-1">No. WA Santri (Opsional)</label>
+            <input type="tel" id="izinSantriWa" placeholder="08xx / 628xx (utk notif sah)" title="Nomor WA santri untuk pencocokan bukti bayar & notifikasi sah" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800">
+          </div>
+        </div>
+
         <!-- ALASAN -->
         <div>
           <label for="izinAlasan" class="block font-bold text-slate-700 mb-1">Keterangan / Alasan Lengkap</label>
@@ -677,6 +699,123 @@
           </button>
           <button type="submit" id="btnSimpanIzin" disabled class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-slate-300 text-slate-500 cursor-not-allowed font-bold text-xs transition">
             Simpan Surat Izin
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL BUKU KONTAK WA SANTRI (PRIVAT) ================= -->
+  <div id="modalSantriContacts" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalSantriContacts()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="bg-slate-900 text-white p-4 relative shrink-0">
+        <button type="button" onclick="closeModalSantriContacts()" aria-label="Tutup buku kontak santri" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-xs">✕</button>
+        <span class="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30">NODE PRIVAT • ANTI PUBLIK</span>
+        <h3 class="text-sm sm:text-base font-extrabold mt-1 text-white">Buku Kontak WA Santri</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5">Dipakai Bot WA untuk mencocokkan bukti bayar izin &amp; mengirim notifikasi surat sah.</p>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="santriContactsSummary" class="text-xs font-mono font-bold text-slate-700">0 Santri Terisi WA</span>
+          <button type="button" onclick="toggleSantriContactsBulkBox()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+            📥 Impor Massal
+          </button>
+        </div>
+
+        <div id="santriContactsFeedback" class="hidden"></div>
+
+        <div id="boxSantriContactsBulk" class="hidden p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <label for="inputSantriContactsBulk" class="block text-xs font-bold text-slate-800">Tempel Daftar (1 baris per santri: PIN | WA Santri | WA Wali opsional)</label>
+          <textarea id="inputSantriContactsBulk" rows="4" placeholder="1UA05 | 081234567890&#10;2WA12 | 085712345678 | 081398765432" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono text-slate-900"></textarea>
+          <div class="flex justify-end">
+            <button type="button" onclick="handleBulkImportSantriContacts()" class="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+              Simpan Impor Massal
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input type="text" id="searchSantriContacts" oninput="renderSantriContactsList()" placeholder="Cari nama, PIN, kelas, nomor..." aria-label="Cari kontak santri" class="sm:col-span-2 min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900">
+          <select id="filterSantriContactsState" onchange="renderSantriContactsList()" aria-label="Filter status kontak santri" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <option value="all" selected>Semua Santri</option>
+            <option value="filled">Sudah Ada WA</option>
+            <option value="empty">Belum Ada WA</option>
+          </select>
+        </div>
+
+        <div id="listSantriContacts" class="rounded-2xl border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+          <div class="p-4 text-center text-xs text-slate-500">Memuat daftar santri...</div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeModalSantriContacts()" class="min-h-[42px] px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PENGATURAN QRIS & TARIF IZIN ================= -->
+  <div id="modalIzinPaymentConfig" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalIzinPaymentConfig()">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="bg-slate-900 text-white p-4 relative shrink-0">
+        <button type="button" onclick="closeModalIzinPaymentConfig()" aria-label="Tutup pengaturan QRIS" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-xs">✕</button>
+        <span class="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30">PORTAL SANTRI • PUBLIK</span>
+        <h3 class="text-sm sm:text-base font-extrabold mt-1 text-white">Pengaturan QRIS &amp; Tarif Izin</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5">Mengatur tampilan tombol QRIS di Portal Santri &amp; tarif default izin.</p>
+      </div>
+
+      <form onsubmit="handleSaveIzinPaymentConfig(event)" class="flex flex-col min-h-0 flex-1 overflow-hidden text-xs">
+        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="cfgIzinQrisEnabled" class="mt-0.5 rounded text-emerald-700 w-4 h-4">
+          <span>
+            <span class="block font-bold text-slate-900">Tampilkan Tombol QRIS Izin di Portal Santri</span>
+            <span class="block text-[11px] text-slate-600 mt-0.5">Matikan selama gambar QRIS resmi belum diunggah; nyalakan kapan saja saat siap dipakai santri.</span>
+          </span>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="cfgIzinNominalDefault" class="block font-bold text-slate-700 mb-1">Tarif Default (Rp)</label>
+            <input type="number" id="cfgIzinNominalDefault" min="0" step="500" value="1000" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-900" required>
+          </div>
+          <div>
+            <label for="cfgIzinWaBot" class="block font-bold text-slate-700 mb-1">Nomor WA Bot Tujuan</label>
+            <input type="tel" id="cfgIzinWaBot" placeholder="08xx / 628xx" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
+          </div>
+        </div>
+
+        <div>
+          <label for="cfgIzinTarifKet" class="block font-bold text-slate-700 mb-1">Keterangan Tarif</label>
+          <input type="text" id="cfgIzinTarifKet" placeholder="Rp 1.000 per izin (fleksibel sesuai ketentuan Pos Keamanan)" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900">
+        </div>
+
+        <div>
+          <label for="cfgIzinQrisPath" class="block font-bold text-slate-700 mb-1">Path / URL Gambar QRIS Resmi</label>
+          <input type="text" id="cfgIzinQrisPath" oninput="updateCfgQrisPreview()" value="assets/qris-izin-ppnu.png" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
+          <div class="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <img id="cfgQrisPreviewImg" src="" alt="Pratinjau QRIS Izin PPNU" class="hidden max-h-40 mx-auto rounded-lg border border-slate-200 bg-white p-1">
+            <p id="cfgQrisPreviewFallback" class="text-[11px] text-amber-900 font-medium">Gambar QRIS belum ditemukan di path tersebut. Simpan file asli ke <code class="font-mono">web-absen-v2/assets/qris-izin-ppnu.png</code> lalu deploy web.</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="cfgIzinInstruksi" class="block font-bold text-slate-700 mb-1">Instruksi Pembayaran untuk Santri</label>
+          <textarea id="cfgIzinInstruksi" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"></textarea>
+        </div>
+
+        <p class="text-[10.5px] text-slate-500">ID Grup Pengurus tujuan penerusan foto disimpan rahasia di <code class="font-mono">/etc/ppnu-vps.env</code> server VPS, bukan di konfigurasi publik ini.</p>
+        </div>
+
+        <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2 shrink-0">
+          <button type="button" onclick="closeModalIzinPaymentConfig()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs transition">
+            Batal
+          </button>
+          <button type="submit" id="btnSaveIzinPaymentConfig" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm">
+            Simpan Pengaturan
           </button>
         </div>
       </form>
@@ -699,9 +838,10 @@
   <script src="js/semester-period.js?v=2.6.6"></script>
   <script src="js/santri-store.js?v=2.6.7"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/pengurus/pengurus-core.js?v=2.6.9"></script>
-  <script src="js/pengurus/pengurus-izin-form.js?v=2.6.8"></script>
-  <script src="js/pengurus/pengurus-izin-list.js?v=2.6.8"></script>
+  <script src="js/pengurus/pengurus-core.js?v=2.7.0"></script>
+  <script src="js/pengurus/pengurus-izin-payment.js?v=2.7.0"></script>
+  <script src="js/pengurus/pengurus-izin-form.js?v=2.7.0"></script>
+  <script src="js/pengurus/pengurus-izin-list.js?v=2.7.0"></script>
   <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.6.8"></script>
   <script src="js/pengurus/pengurus-kontrol.js?v=2.6.8"></script>
 </body>

@@ -202,6 +202,11 @@ function selectIzinSantri(pin, fallbackItem = null) {
   if (selectedBox) selectedBox.classList.remove('hidden');
   if (pickerWrap) pickerWrap.classList.add('hidden');
   if (sugBox) sugBox.classList.add('hidden');
+  const waInput = document.getElementById('izinSantriWa');
+  if (waInput && typeof santriContactsMap !== 'undefined') {
+    const savedContact = santriContactsMap && santriContactsMap[cleanPin];
+    waInput.value = (savedContact && savedContact.wa) ? savedContact.wa : '';
+  }
   updateIzinSantriStatusHint();
   updateIzinSubmitState();
 }
@@ -505,10 +510,15 @@ function openModalIzin(editId = null, prefillPin = null) {
     document.getElementById('izinNoSurat').value = existing.noIzin || '';
     document.getElementById('izinPemberi').value = existing.pemberiIzin || 'Pos Keamanan Pondok';
     document.getElementById('izinAlasan').value = existing.alasan || '';
+    const nomInput = document.getElementById('izinNominalTagihan');
+    if (nomInput) {
+      const defNom = typeof getDefaultIzinNominal === 'function' ? getDefaultIzinNominal() : 1000;
+      nomInput.value = existing.nominalTagihan !== undefined && existing.nominalTagihan !== null ? String(existing.nominalTagihan) : String(defNom);
+    }
   } else {
     badge.innerText = 'SURAT IZIN BARU';
     title.innerText = 'Input Surat Izin Santri';
-    btnSubmit.innerText = 'Simpan Surat Izin';
+    btnSubmit.innerText = 'Simpan (Menunggu Bayar)';
     if (prefillPin) {
       selectIzinSantri(prefillPin);
     } else {
@@ -529,6 +539,12 @@ function openModalIzin(editId = null, prefillPin = null) {
     document.getElementById('izinNoSurat').value = getNextSuggestedNoIzin();
     document.getElementById('izinPemberi').value = 'Pos Keamanan Pondok';
     document.getElementById('izinAlasan').value = '';
+    const nomInput = document.getElementById('izinNominalTagihan');
+    if (nomInput) {
+      nomInput.value = String(typeof getDefaultIzinNominal === 'function' ? getDefaultIzinNominal() : 1000);
+    }
+    const waInput = document.getElementById('izinSantriWa');
+    if (waInput && !prefillPin) waInput.value = '';
   }
 
   toggleIzinModeSesi();
@@ -561,6 +577,16 @@ function handleSimpanSuratIzin(e) {
   const noIzin = (document.getElementById('izinNoSurat').value || '').trim();
   const pemberiIzin = (document.getElementById('izinPemberi').value || '').trim();
   const alasan = (document.getElementById('izinAlasan').value || '').trim();
+  const rawNom = Number(document.getElementById('izinNominalTagihan')?.value);
+  const defNom = typeof getDefaultIzinNominal === 'function' ? getDefaultIzinNominal() : 1000;
+  const nominalTagihan = Number.isFinite(rawNom) && rawNom >= 0 ? Math.round(rawNom) : defNom;
+  const rawSantriWa = (document.getElementById('izinSantriWa')?.value || '').trim();
+  const normSantriWa = rawSantriWa ? normalizeWaNumber(rawSantriWa) : '';
+
+  if (rawSantriWa && !normSantriWa) {
+    showToast('Format nomor WA santri tidak valid (pakai 08xx / 628xx).', '⚠️');
+    return;
+  }
 
   if (!pin) {
     showToast('Silakan pilih santri terlebih dahulu.', '⚠️');
@@ -631,86 +657,19 @@ function handleSimpanSuratIzin(e) {
     return;
   }
   const root = PPNUConfig.ROOT_PATH;
-  const updates = {};
-
-  // Hapus key permissionDetailsMap & jejak 'I' di matrix lama bila tanggal/sesi/santri berubah saat edit (kecuali zona freeze atau milik surat lain)
-  const newKeySet = new Set(built.keys);
-  if (existing && Array.isArray(existing.keys)) {
-    existing.keys.forEach(oldKey => {
-      if (newKeySet.has(oldKey)) return;
-      const parts = oldKey.split('__');
-      const [oldPin, dISO, oldSess, oldCat] = parts;
-      if (!dISO || PPNUStorageAdapter.isDateFrozen(dISO)) return;
-      const curPerm = permissionsMap && permissionsMap[oldKey];
-      if (curPerm && curPerm.suratIzinId && curPerm.suratIzinId !== izinId) return;
-      updates[`${root}/permissionDetailsMap/${oldKey}`] = null;
-      if (manualCellOverrides && manualCellOverrides[oldKey] === 'I') {
-        updates[`${root}/manualCellOverrides/${oldKey}`] = null;
-      }
-      const oldMatData = oldCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
-      const oldMatRec = oldMatData && oldMatData[oldPin] && oldMatData[oldPin][dISO];
-      const oldScanTime = oldMatRec && oldMatRec[`${oldSess}_time`];
-      const oldMatVal = oldMatRec && oldMatRec[oldSess];
-      if (!oldScanTime && oldMatVal === 'I') {
-        const oldMatRoot = oldCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
-        updates[`${root}/${oldMatRoot}/${oldPin}/${dISO}/${oldSess}`] = null;
-      }
-    });
-  }
-
-  const permPayload = {
-    alasan: `[${kategori}] ${alasan}`,
-    durasi: built.totalDays > 1 ? `${built.totalDays} Hari` : '1 Hari',
-    noIzin,
-    pemberiIzin,
-    suratIzinId: izinId,
-    waktuDicatat: new Date().toISOString(),
-  };
-
-  const takzirConflictKeys = built.keys.filter(key => {
-    const [kPin, kDate, kSess, kCat] = key.split('__');
-    const matData = kCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
-    const matRec = (matData && matData[kPin] && matData[kPin][kDate]) || {};
-    return matRec[kSess] === 'T' || (manualCellOverrides && manualCellOverrides[key] === 'T');
-  });
-  let overrideTakzir = false;
-  if (takzirConflictKeys.length > 0) {
-    overrideTakzir = confirm(`Terdapat ${takzirConflictKeys.length} sesi pada tanggal ini yang sedang berstatus Takzir (T).\nTimpa status Takzir menjadi Izin (I) sesuai surat izin resmi?`);
-    if (!overrideTakzir) return;
-  }
-
-  built.keys.forEach(key => {
-    const [kPin, kDate, kSess, kCat] = key.split('__');
-    const matData = kCat === 'asrama' ? asramaMatrixData : mdnuMatrixData;
-    const matRec = (matData && matData[kPin] && matData[kPin][kDate]) || {};
-    const scanTime = matRec[`${kSess}_time`];
-    const curMatVal = matRec[kSess];
-
-    updates[`${root}/permissionDetailsMap/${key}`] = permPayload;
-
-    if (overrideTakzir && takzirConflictKeys.includes(key)) {
-      const matRoot = kCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
-      updates[`${root}/${matRoot}/${kPin}/${kDate}/${kSess}`] = 'I';
-      updates[`${root}/manualCellOverrides/${key}`] = 'I';
-      updates[`${root}/takzirDetailsMap/${key}`] = null;
-    } else if (!scanTime && curMatVal !== 'H') {
-      if (manualCellOverrides && manualCellOverrides[key] === 'A') {
-        updates[`${root}/manualCellOverrides/${key}`] = 'I';
-      }
-      if (curMatVal === 'A') {
-        const matRoot = kCat === 'asrama' ? 'asramaMatrix' : 'mdnuMatrix';
-        updates[`${root}/${matRoot}/${kPin}/${kDate}/${kSess}`] = 'I';
-      }
-    }
-  });
-
+  const nowIso = new Date().toISOString();
   const effectiveTglMulai = (existingFrozenKeys.length > 0 && existing && existing.tglMulai && existing.tglMulai < tglMulai)
     ? existing.tglMulai
     : tglMulai;
   const mergedKeys = Array.from(new Set([...existingFrozenKeys, ...built.keys]));
   const effectiveTotalDays = calcIzinDurationDays(effectiveTglMulai, tglSelesai) || built.totalDays;
+  const existingStatus = existing
+    ? (typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(existing) : 'paid_valid')
+    : 'pending_payment';
+  const isValidRecord = existingStatus === 'paid_valid';
 
   const record = {
+    ...(existing && typeof existing === 'object' ? existing : {}),
     id: izinId,
     pin,
     nama: santriObj.nama || (existing && existing.nama) || pin,
@@ -727,13 +686,41 @@ function handleSimpanSuratIzin(e) {
     noIzin,
     pemberiIzin,
     alasan,
+    nominalTagihan,
+    paymentStatus: existingStatus,
     keys: mergedKeys,
-    createdAt: (existing && existing.createdAt) || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: (existing && existing.createdAt) || nowIso,
+    updatedAt: nowIso,
   };
 
+  let updates = {};
+  // Hanya tulis ke permissionDetailsMap / matrix jika izin sudah SAH (edit izin valid).
+  // Izin baru (pending_payment) wajib menunggu ACC Lunas terlebih dahulu.
+  if (isValidRecord && typeof buildIzinPermissionSyncUpdates === 'function') {
+    const syncRes = buildIzinPermissionSyncUpdates({
+      izinId,
+      record,
+      keys: built.keys,
+      existingKeys: existing && existing.keys,
+      existingWasValid: true,
+    });
+    if (syncRes.cancelled) return;
+    updates = { ...syncRes.updates };
+  }
+
+  if (normSantriWa) {
+    const existingContact = (typeof santriContactsMap !== 'undefined' && santriContactsMap && santriContactsMap[pin]) || {};
+    updates[`${root}/santriContacts/${pin}`] = {
+      pin,
+      nama: record.nama,
+      wa: normSantriWa,
+      waWali: existingContact.waWali || '',
+      updatedAt: nowIso,
+    };
+  }
+
   updates[`${root}/suratIzinList/${izinId}`] = record;
-  updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
+  updates[`${root}/meta/lastUpdated`] = nowIso;
 
   const btn = document.getElementById('btnSimpanIzin');
   if (btn) {
@@ -745,12 +732,21 @@ function handleSimpanSuratIzin(e) {
     .then(() => {
       suratIzinMap[izinId] = record;
       try { sessionStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
+      if (normSantriWa && typeof santriContactsMap !== 'undefined') {
+        santriContactsMap[pin] = updates[`${root}/santriContacts/${pin}`];
+        try { sessionStorage.setItem('ppnu_cached_santriContacts', JSON.stringify(santriContactsMap)); } catch (err) {}
+        if (typeof updateSantriContactsBadge === 'function') updateSantriContactsBadge();
+      }
       closeModalIzin();
       populateIzinMonthOptions();
       populatePemberiIzinDatalist();
       schedulePengurusRender();
       const skipInfo = built.skippedFrozenDates.length > 0 ? ` (${built.skippedFrozenDates.length} tgl freeze dilewati)` : '';
-      showToast(`${existing ? 'Perubahan' : 'Surat'} izin ${record.nama} tersimpan${skipInfo}`, '✅');
+      if (!existing) {
+        showToast(`Izin ${record.nama} tercatat (Menunggu Pembayaran)${skipInfo}`, '⏳');
+      } else {
+        showToast(`Perubahan izin ${record.nama} tersimpan${skipInfo}`, '✅');
+      }
     })
     .catch(err => {
       console.error('Gagal simpan surat izin:', err);
@@ -758,7 +754,7 @@ function handleSimpanSuratIzin(e) {
     })
     .finally(() => {
       if (btn) {
-        btn.innerText = editId ? 'Simpan Perubahan' : 'Simpan Surat Izin';
+        btn.innerText = editId ? 'Simpan Perubahan' : 'Simpan (Menunggu Bayar)';
       }
       updateIzinSubmitState();
     });

@@ -5,6 +5,27 @@ function batalkanSuratIzin(izinId) {
   const item = suratIzinMap && suratIzinMap[izinId];
   if (!item || !db) return;
 
+  const isPaidValid = typeof isIzinPaidValid === 'function' ? isIzinPaidValid(item) : true;
+  if (!isPaidValid) {
+    if (!confirm(`Hapus pengajuan surat izin milik ${item.nama || item.pin} yang belum disahkan?`)) return;
+    const root = PPNUConfig.ROOT_PATH;
+    const updates = {};
+    updates[`${root}/suratIzinList/${izinId}`] = null;
+    updates[`${root}/meta/lastUpdated`] = new Date().toISOString();
+    db.ref().update(updates)
+      .then(() => {
+        delete suratIzinMap[izinId];
+        try { sessionStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (_) {}
+        schedulePengurusRender();
+        showToast(`Pengajuan izin ${item.nama || item.pin} dibatalkan.`, '🗑️');
+      })
+      .catch(err => {
+        console.error('Gagal batalkan pengajuan izin:', err);
+        showToast('Gagal membatalkan surat izin', '❌');
+      });
+    return;
+  }
+
   const freezeDate = (typeof getEffectiveFreezeDate === 'function')
     ? getEffectiveFreezeDate()
     : (window.PPNUStorageAdapter && PPNUStorageAdapter.getFrozenUntilDate ? PPNUStorageAdapter.getFrozenUntilDate() : '2026-11-30');
@@ -111,17 +132,18 @@ function selesaikanTakzirIzin(izinId) {
 }
 
 function setIzinQuickFilter(filter) {
-  izinQuickFilter = (filter === 'hari_ini') ? 'hari_ini' : 'all';
+  izinQuickFilter = (filter === 'hari_ini' || filter === 'pending') ? filter : 'all';
   updateIzinFilterButtons();
   renderIzinList();
 }
 
 function updateIzinFilterButtons() {
-  if (izinQuickFilter !== 'all' && izinQuickFilter !== 'hari_ini') {
+  if (izinQuickFilter !== 'all' && izinQuickFilter !== 'hari_ini' && izinQuickFilter !== 'pending') {
     izinQuickFilter = 'all';
   }
   const map = {
     all: { id: 'btnIzinFilterAll', active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-sm transition active:scale-[0.98]' },
+    pending: { id: 'btnIzinFilterPending', active: 'text-left p-3 rounded-2xl border-2 border-amber-700 bg-amber-700 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/70 shadow-sm transition active:scale-[0.98]' },
     hari_ini: { id: 'btnIzinFilterHariIni', active: 'text-left p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-700 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-sm transition active:scale-[0.98]' },
   };
   Object.keys(map).forEach(k => {
@@ -137,6 +159,7 @@ function updateIzinFilterButtons() {
       } else {
         const idleLblMap = {
           all: 'text-[10px] font-bold uppercase tracking-wider text-slate-500',
+          pending: 'text-[10px] font-bold uppercase tracking-wider text-amber-800',
           hari_ini: 'text-[10px] font-bold uppercase tracking-wider text-emerald-700',
         };
         lbl.className = idleLblMap[k];
@@ -180,12 +203,15 @@ function renderIzinList() {
   const query = (document.getElementById('inputIzinSearch')?.value || '').toLowerCase().trim();
 
   const baseItems = Object.values(suratIzinMap || {}).filter(item => item && item.pin).map(item => {
+    const payStatus = typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(item) : 'paid_valid';
+    const isPaid = payStatus === 'paid_valid';
+    const isPending = !isPaid;
     const isActiveToday = Boolean(item.tglMulai && item.tglSelesai && item.tglMulai <= todayISO && todayISO <= item.tglSelesai);
     const isUpcoming = Boolean(item.tglMulai && item.tglMulai > todayISO);
-    return { item, isActiveToday, isUpcoming };
+    return { item, payStatus, isPaid, isPending, isActiveToday, isUpcoming };
   });
 
-  // Terapkan filter Bulan & Kategori sebelum hitung 2 KPI kartu
+  // Terapkan filter Bulan & Kategori sebelum hitung 3 KPI kartu
   const scoped = baseItems.filter(({ item }) => {
     if (monthFilter !== 'all') {
       const mStart = (item.tglMulai || '').slice(0, 7);
@@ -197,18 +223,23 @@ function renderIzinList() {
   });
 
   const statAll = scoped.length;
+  let statPending = 0;
   let statHariIni = 0;
-  scoped.forEach(({ isActiveToday }) => {
-    if (isActiveToday) statHariIni++;
+  scoped.forEach(({ isPaid, isPending, isActiveToday }) => {
+    if (isPending) statPending++;
+    if (isPaid && isActiveToday) statHariIni++;
   });
 
   const elAll = document.getElementById('statIzinAll');
+  const elPending = document.getElementById('statIzinPending');
   const elHari = document.getElementById('statIzinHariIni');
   if (elAll) elAll.innerText = statAll;
+  if (elPending) elPending.innerText = statPending;
   if (elHari) elHari.innerText = statHariIni;
 
-  let filtered = scoped.filter(({ isActiveToday }) => {
-    if (izinQuickFilter === 'hari_ini') return isActiveToday;
+  let filtered = scoped.filter(({ isPaid, isPending, isActiveToday }) => {
+    if (izinQuickFilter === 'pending') return isPending;
+    if (izinQuickFilter === 'hari_ini') return isPaid && isActiveToday;
     return true;
   });
 
@@ -222,8 +253,12 @@ function renderIzinList() {
     });
   }
 
-  // Prioritaskan aktif hari ini di atas, lalu tanggal terbaru
+  // Prioritaskan Bukti Masuk > Menunggu Bayar > Ditolak > Sah Aktif Hari Ini > terbaru
+  const payPriority = { proof_received: 1, pending_payment: 2, rejected: 3, paid_valid: 4 };
   filtered.sort((a, b) => {
+    const pA = payPriority[a.payStatus] || 4;
+    const pB = payPriority[b.payStatus] || 4;
+    if (pA !== pB) return pA - pB;
     if (a.isActiveToday !== b.isActiveToday) return a.isActiveToday ? -1 : 1;
     return String(b.item.updatedAt || b.item.tglMulai || '').localeCompare(String(a.item.updatedAt || a.item.tglMulai || ''));
   });
@@ -235,37 +270,55 @@ function renderIzinList() {
         <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
           <div class="text-3xl">📄</div>
           <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin Tercatat</div>
-          <p class="text-[11px] text-slate-500">Surat izin yang diinput lewat Portal Keamanan tampil di sini dan langsung aktif ke absensi Asrama &amp; MDNU.</p>
+          <p class="text-[11px] text-slate-500">Surat izin baru masuk sebagai Menunggu Pembayaran, lalu otomatis aktif ke absensi setelah di-ACC Lunas.</p>
         </div>
       `
       : `
         <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
           <div class="text-3xl">📄</div>
           <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin di Filter Ini</div>
-          <p class="text-[11px] text-slate-500">Klik <b>+ Input Surat Izin Baru</b> untuk mencatat izin santri dan langsung mensinkronkannya ke absen.</p>
+          <p class="text-[11px] text-slate-500">Ubah filter di atas atau klik <b>+ Input Surat Izin Baru</b> untuk mencatat izin santri.</p>
         </div>
       `;
     return;
   }
 
   let html = '';
-  filtered.forEach(({ item, isActiveToday, isUpcoming }) => {
+  filtered.forEach(({ item, payStatus, isPaid, isActiveToday, isUpcoming }) => {
     const sId = escapeJs(String(item.id || ''));
     let borderCls = 'border-slate-200 bg-white';
     let statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Selesai</span>`;
 
-    if (isActiveToday) {
+    if (payStatus === 'proof_received') {
+      borderCls = 'border-sky-300 bg-sky-50/35';
+    } else if (payStatus === 'pending_payment') {
+      borderCls = 'border-amber-300 bg-amber-50/25';
+    } else if (payStatus === 'rejected') {
+      borderCls = 'border-rose-300 bg-rose-50/25';
+    } else if (isActiveToday) {
       borderCls = 'border-emerald-200 bg-emerald-50/20';
-      statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Aktif Hari Ini</span>`;
     } else if (isUpcoming) {
-      borderCls = 'border-amber-200 bg-amber-50/20';
-      statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">Terjadwal</span>`;
+      borderCls = 'border-emerald-200 bg-white';
     }
+
+    if (isPaid) {
+      if (isActiveToday) {
+        statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Aktif Hari Ini</span>`;
+      } else if (isUpcoming) {
+        statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">Terjadwal</span>`;
+      }
+    } else {
+      statusBadge = '';
+    }
+
+    const payBadgeHtml = typeof renderIzinPaymentBadge === 'function' ? renderIzinPaymentBadge(item) : '';
+    const payDetailsHtml = typeof renderIzinPaymentDetailsBlock === 'function' ? renderIzinPaymentDetailsBlock(item) : '';
+    const payActionsHtml = typeof renderIzinPaymentActionButtons === 'function' ? renderIzinPaymentActionButtons(item, sId) : '';
 
     const dateLabel = item.tglMulai === item.tglSelesai ? item.tglMulai : `${item.tglMulai} s.d. ${item.tglSelesai} (${item.totalDays || 1} hr)`;
     const noSuratHtml = item.noIzin ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">No. ${escapeHtml(item.noIzin)}</span>` : '';
 
-    const isFullyFrozen = Boolean(item.tglSelesai && PPNUStorageAdapter.isDateFrozen(item.tglSelesai));
+    const isFullyFrozen = Boolean(isPaid && item.tglSelesai && PPNUStorageAdapter.isDateFrozen(item.tglSelesai));
     const cancelBtnCls = isFullyFrozen
       ? 'min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 text-[11px] font-bold transition ml-auto'
       : 'min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition ml-auto';
@@ -283,7 +336,10 @@ function renderIzinList() {
               ${noSuratHtml}
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">${escapeHtml(item.kategori || 'Izin')}</span>
             </div>
-            ${statusBadge}
+            <div class="flex items-center gap-1 flex-wrap justify-end">
+              ${payBadgeHtml}
+              ${statusBadge}
+            </div>
           </div>
 
           <div>
@@ -306,6 +362,7 @@ function renderIzinList() {
               <span class="text-slate-500">Pemberi Izin:</span>
               <span class="font-semibold text-slate-700 text-right">${escapeHtml(item.pemberiIzin || 'Pos Keamanan Pondok')}</span>
             </div>
+            ${payDetailsHtml}
           </div>
 
           <div class="text-xs text-slate-700 bg-white border border-slate-200 rounded-xl px-2.5 py-2 leading-relaxed">
@@ -315,6 +372,7 @@ function renderIzinList() {
         </div>
 
         <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+          ${payActionsHtml}
           <button type="button" onclick="openModalIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">✏️ Edit</button>
           <button type="button" onclick="copySingleIzinWa('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">📋 WA</button>
           <button type="button" onclick="batalkanSuratIzin('${sId}')" class="${cancelBtnCls}">${cancelBtnLabel}</button>
@@ -330,6 +388,16 @@ function copySingleIzinWa(izinId) {
   const item = suratIzinMap && suratIzinMap[izinId];
   if (!item) return;
   const dateStr = item.tglMulai === item.tglSelesai ? item.tglMulai : `${item.tglMulai} s.d. ${item.tglSelesai}`;
+  const st = typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(item) : 'paid_valid';
+  const statusLabelMap = {
+    pending_payment: 'Menunggu Pembayaran (Belum Aktif ke Absen)',
+    proof_received: 'Bukti Diterima (Sedang Dicek Pengurus)',
+    paid_valid: 'SAH / LUNAS',
+    rejected: `Bukti Ditolak (${item.rejectedReason || 'Perlu kirim ulang'})`,
+  };
+  const nomLine = item.nominalTagihan !== undefined && item.nominalTagihan !== null && typeof formatRupiahIzin === 'function'
+    ? `Biaya Izin: ${formatRupiahIzin(item.nominalTagihan)}`
+    : null;
   const lines = [
     `*SURAT IZIN SANTRI PPNU*`,
     item.noIzin ? `No. Surat: ${item.noIzin}` : null,
@@ -339,6 +407,8 @@ function copySingleIzinWa(izinId) {
     `Tanggal: ${dateStr}`,
     `Cakupan: ${formatIzinSessionScope(item)}`,
     `Alasan: ${item.alasan || '-'}`,
+    nomLine,
+    `Status: *${statusLabelMap[st] || 'SAH'}*`,
     `Pemberi Izin: ${item.pemberiIzin || 'Pos Keamanan Pondok'}`,
   ].filter(Boolean);
   copyTextWithFallback(lines.join('\n'), `Surat izin ${item.nama || item.pin} disalin!`);
@@ -348,17 +418,19 @@ function copyIzinHariIniWa() {
   const todayISO = PPNURules.getWIBTime().dateISO;
   const items = Object.values(suratIzinMap || {}).filter(item => {
     if (!item || !item.pin) return false;
+    const isPaid = typeof isIzinPaidValid === 'function' ? isIzinPaidValid(item) : true;
+    if (!isPaid) return false;
     return Boolean(item.tglMulai && item.tglSelesai && item.tglMulai <= todayISO && todayISO <= item.tglSelesai);
   });
 
   if (items.length === 0) {
-    showToast('Tidak ada surat izin aktif hari ini.', 'ℹ️');
+    showToast('Tidak ada surat izin sah yang aktif hari ini.', 'ℹ️');
     return;
   }
 
-  const lines = [`*REKAP IZIN KEAMANAN (${todayISO})*`, `Total: ${items.length} santri`, ''];
+  const lines = [`*REKAP IZIN RESMI KEAMANAN (${todayISO})*`, `Total Sah: ${items.length} santri`, ''];
   items.forEach((item, idx) => {
     lines.push(`${idx + 1}. ${item.nama} (${item.kelas}/${item.kamar}) — ${item.kategori}: ${item.alasan}`);
   });
-  copyTextWithFallback(lines.join('\n'), 'Rekap izin hari ini disalin ke clipboard!');
+  copyTextWithFallback(lines.join('\n'), 'Rekap izin sah hari ini disalin ke clipboard!');
 }

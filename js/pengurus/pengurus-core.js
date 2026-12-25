@@ -136,10 +136,11 @@ function clearSensitivePengurusCache() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '';
   });
-  ['statIzinAll', 'statIzinHariIni', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount'].forEach(id => {
+  ['statIzinAll', 'statIzinPending', 'statIzinHariIni', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount', 'badgeSantriContactsCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = '0';
   });
+  if (typeof clearPengurusPaymentCache === 'function') clearPengurusPaymentCache();
   ['badgeKontrolCount', 'badgeNakalCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -164,6 +165,7 @@ function loadSensitivePengurusSessionCache() {
       const c = sessionStorage.getItem('ppnu_cached_takzirIzinList');
       if (c) takzirIzinMap = JSON.parse(c);
     }
+    if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
     populateIzinMonthOptions();
     populatePemberiIzinDatalist();
   } catch (e) {}
@@ -175,6 +177,8 @@ function showAuthGate() {
   if (typeof toggleMobileSidebarPengurus === 'function') toggleMobileSidebarPengurus(false);
   if (typeof closeModalIzin === 'function') closeModalIzin();
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
+  if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
+  if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.classList.remove('hidden');
   const chk = document.getElementById('pengurusAuthCheckingSection');
@@ -326,6 +330,7 @@ function loadOfflineFirstData() {
       statusMDNUMap = window.PPNU_INITIAL_SEED.statusMDNU || {};
     }
     populateIzinSantriDropdown();
+    if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
     populateIzinMonthOptions();
     populatePemberiIzinDatalist();
   } catch (e) {
@@ -548,6 +553,8 @@ function startPengurusDataListeners() {
       schedulePengurusRender();
     });
 
+    if (typeof attachPengurusPaymentListeners === 'function') attachPengurusPaymentListeners();
+
   } catch (err) {
     console.error('Firebase error pengurus:', err);
   }
@@ -604,6 +611,8 @@ document.addEventListener('keydown', (e) => {
   if (typeof toggleKontrolPeriodPicker === 'function') toggleKontrolPeriodPicker(true);
   if (typeof closeModalIzin === 'function') closeModalIzin();
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
+  if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
+  if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
   toggleMobileSidebarPengurus(false);
 });
 
