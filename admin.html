@@ -393,6 +393,10 @@
           <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Sistem &amp; Keamanan
           </div>
+          <button type="button" onclick="switchAdminTab('waBot')" id="tabNavWaBot" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            <span class="sidebar-text truncate">Bot WA &amp; Pengingat</span>
+          </button>
           <button type="button" onclick="switchAdminTab('security')" id="tabNavSecurity" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             <span class="sidebar-text truncate">Reset &amp; Keamanan</span>
@@ -1319,6 +1323,154 @@
       </div>
     </section>
 
+    <!-- ================= TAB 7: BOT WA & PENGINGAT USTADZ ================= -->
+    <section id="panelWaBot" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-emerald-200 border-l-4 border-l-emerald-700 overflow-hidden">
+        <div class="bg-emerald-50/80 border-b border-emerald-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-extrabold text-slate-900">Pengingat Otomatis Jadwal Mengajar Ustadz</h2>
+            <p class="text-[11px] text-slate-600">Kirim pesan WA otomatis Pagi (H-1), Sore, dan Malam lewat antrean jeda acak anti-blokir.</p>
+          </div>
+          <span id="badgeWaReminderStatus" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
+            Nonaktif
+          </span>
+        </div>
+
+        <form onsubmit="handleSaveWaReminderConfig(event)" class="p-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-3 min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="chkWaReminderEnabled" class="w-4 h-4 rounded text-emerald-700">
+              <span class="min-w-0">
+                <span class="block text-xs font-extrabold text-slate-900">Aktifkan Pengingat Otomatis</span>
+                <span class="block text-[11px] text-slate-600">Bot mengirim pengingat sesuai jam WIB di bawah.</span>
+              </span>
+            </label>
+            <label class="flex items-center gap-3 min-h-[48px] px-3.5 py-2.5 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
+              <input type="checkbox" id="chkWaReminderTestMode" checked class="w-4 h-4 rounded text-amber-700">
+              <span class="min-w-0">
+                <span class="block text-xs font-extrabold text-slate-900">Mode Uji Coba (Whitelist Saja)</span>
+                <span class="block text-[11px] text-slate-600">Aman untuk tes: hanya kirim ke nomor whitelist.</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+            <div>
+              <label for="inputWaJamPagi" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Pagi (H-1 WIB)</label>
+              <input type="time" id="inputWaJamPagi" value="20:30" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-slate-900" required>
+            </div>
+            <div>
+              <label for="inputWaJamSore" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sore (WIB)</label>
+              <input type="time" id="inputWaJamSore" value="13:30" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-slate-900" required>
+            </div>
+            <div>
+              <label for="inputWaJamMalam" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Malam (WIB)</label>
+              <input type="time" id="inputWaJamMalam" value="16:30" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-slate-900" required>
+            </div>
+            <div>
+              <label for="inputWaDelayMin" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Jeda Min (dtk)</label>
+              <input type="number" id="inputWaDelayMin" min="5" max="60" value="10" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-slate-900" required>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label for="inputWaDelayMax" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Jeda Max (dtk)</label>
+              <input type="number" id="inputWaDelayMax" min="5" max="120" value="15" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-slate-900" required>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label for="inputWaWhitelist" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Nomor WA Whitelist Uji Coba (pisahkan koma)</label>
+              <input type="text" id="inputWaWhitelist" placeholder="081234567890, 0857..." class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-slate-900">
+            </div>
+            <div>
+              <label for="inputWaPortalUrl" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Link Portal Ustadz di Pesan</label>
+              <input type="url" id="inputWaPortalUrl" value="https://rathaleus2-source.github.io/absen-ppnu/ustadz.html" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-slate-900" required>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <div id="waReminderFeedback" class="text-xs font-semibold text-slate-600 min-h-[20px]"></div>
+            <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <button type="button" onclick="handleCopyWaAnnouncement()" class="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold transition">
+                Salin Pengumuman Save WA
+              </button>
+              <button type="submit" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                Simpan Pengaturan
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-end gap-2 text-xs">
+            <div class="w-full sm:w-40">
+              <label for="selectWaTestWave" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Uji Gelombang</label>
+              <select id="selectWaTestWave" class="w-full min-h-[44px] px-2.5 py-2 rounded-xl bg-white border border-slate-300 font-bold text-slate-800">
+                <option value="pagi">Ngaji Pagi</option>
+                <option value="sore">MDNU Sore</option>
+                <option value="malam" selected>MDNU Malam</option>
+              </select>
+            </div>
+            <div class="w-full sm:w-44">
+              <label for="inputWaTestDate" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tanggal Jadwal Tes</label>
+              <input type="date" id="inputWaTestDate" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-slate-300 font-mono font-bold text-slate-800">
+            </div>
+            <button type="button" onclick="handleTriggerWaTestReminder()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
+              Kirim Tes ke Whitelist
+            </button>
+          </div>
+          <div id="waManualTriggerStatus" class="text-[11px] font-mono text-slate-600">Belum ada riwayat kirim tes.</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-extrabold text-slate-900">Buku Kontak WA Asatidz (Privat)</h2>
+            <p class="text-[11px] text-slate-600">Tersimpan di node privat Firebase (tertutup dari publik). Format 08xx otomatis diubah ke 628xx.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="countWaContactsFilled" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-emerald-900 border border-emerald-300">0 / 0 Terisi WA</span>
+            <button type="button" onclick="toggleWaBulkImportBox()" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              Impor Massal
+            </button>
+          </div>
+        </div>
+
+        <div id="waBulkImportBox" class="hidden p-4 bg-slate-50/70 border-b border-slate-200 space-y-2.5">
+          <label for="inputWaBulkPaste" class="block text-xs font-bold text-slate-800">Tempel Daftar Kontak (1 baris = <span class="font-mono">Nama Ustadz | 08123456789</span>)</label>
+          <textarea id="inputWaBulkPaste" rows="4" placeholder="Ust. M. Suwandi N.H., S.Ag. | 081234567890&#10;Ust. Samito Manurung, M.S.I. | 085712345678" class="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs font-mono text-slate-900"></textarea>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="toggleWaBulkImportBox()" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Tutup</button>
+            <button type="button" onclick="handleBulkImportWaContacts()" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Impor &amp; Simpan Semua</button>
+          </div>
+        </div>
+
+        <div class="p-3 border-b border-slate-200 flex flex-col sm:flex-row gap-2">
+          <input type="text" id="searchWaTeacher" oninput="renderWaContactsList()" placeholder="Cari nama ustadz atau nomor WA..." aria-label="Cari nama ustadz" class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900">
+          <select id="filterWaContactState" onchange="renderWaContactsList()" aria-label="Filter status nomor WA" class="w-full sm:w-44 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800">
+            <option value="all">Semua Ustadz</option>
+            <option value="filled">Sudah Ada WA</option>
+            <option value="empty">Belum Ada WA</option>
+          </select>
+        </div>
+
+        <div id="listWaAsatidzContacts" class="max-h-[480px] overflow-y-auto divide-y divide-slate-200">
+          <div class="p-4 text-center text-xs text-slate-500">Memuat daftar Asatidz...</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200">
+          <h2 class="text-sm font-extrabold text-slate-900">Log Pengiriman Pengingat Terbaru</h2>
+          <p class="text-[11px] text-slate-600">Catatan anti-dobel pengiriman pesan WA pengingat ustadz.</p>
+        </div>
+        <div id="listWaReminderLogs" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+          <div class="p-4 text-center text-xs text-slate-500">Belum ada log pengiriman.</div>
+        </div>
+      </div>
+    </section>
+
       </main>
     </div>
   </div>
@@ -1656,7 +1808,8 @@
 
   <script src="js/config.js?v=2.6.6"></script>
   <script src="js/asrama-putri-rules.js?v=2.7.0"></script>
-  <script src="js/shared-utils.js?v=2.5.4"></script>
+  <script src="js/shared-utils.js?v=2.7.1"></script>
+  <script src="js/asatidz-schedule.js?v=2.7.1"></script>
   <script src="js/session-rules.js?v=2.6.6"></script>
   <script src="js/session-cell-eval.js?v=2.6.6"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
@@ -1671,6 +1824,7 @@
   <script src="js/admin/admin-santri.js?v=2.6.7"></script>
   <script src="js/admin/admin-libur.js?v=2.6.10"></script>
   <script src="js/admin/admin-security.js?v=2.6.10"></script>
+  <script src="js/admin/admin-wa-contacts.js?v=2.7.1"></script>
   <script src="js/admin/admin-ai-actions.js?v=2.6.7"></script>
   <script src="js/admin/admin-ai.js?v=2.6.10"></script>
 </body>

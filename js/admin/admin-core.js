@@ -562,6 +562,7 @@ function switchAdminTab(tab) {
     santri: { btn: document.getElementById('tabNavSantri'), panel: document.getElementById('panelSantri'), title: 'Kelola Santri' },
     malamSabtu: { btn: document.getElementById('tabNavMalamSabtu'), panel: document.getElementById('panelMalamSabtu'), title: 'Alokasi Malam Sabtu' },
     libur: { btn: document.getElementById('tabNavLibur'), panel: document.getElementById('panelLibur'), title: 'Jadwal Hari Libur' },
+    waBot: { btn: document.getElementById('tabNavWaBot'), panel: document.getElementById('panelWaBot'), title: 'Bot WA & Pengingat' },
     security: { btn: document.getElementById('tabNavSecurity'), panel: document.getElementById('panelSecurity'), title: 'Reset Data & Keamanan' }
   };
 
@@ -592,6 +593,7 @@ function switchAdminTab(tab) {
   if (tab === 'santri') renderSantriIndukList();
   if (tab === 'malamSabtu') renderAdminPanelMalamSabtu();
   if (tab === 'libur') renderLiburTable();
+  if (tab === 'waBot' && typeof renderAdminWaContactsPanel === 'function') renderAdminWaContactsPanel();
   if (tab === 'security') {
     updateFrozenControlUI();
     updateSemesterControlUI();

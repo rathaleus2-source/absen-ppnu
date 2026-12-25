@@ -314,6 +314,7 @@ function detachAdminPrivateListeners() {
   aiConfigRef = null;
   aiConfigCallback = null;
   ustadzAccountsListenerAttached = false;
+  if (typeof detachAdminWaListeners === 'function') detachAdminWaListeners();
 }
 
 async function attachAdminPrivateListeners(retryAttempt = 0) {
@@ -366,6 +367,8 @@ async function attachAdminPrivateListeners(retryAttempt = 0) {
   aiConfigRef.on('value', aiConfigCallback, err => {
     console.warn('Gagal memuat aiConfig:', err && err.code ? err.code : err);
   });
+
+  if (typeof attachAdminWaListeners === 'function') attachAdminWaListeners();
 }
 
 function retryLoadUstadzAccounts() {
