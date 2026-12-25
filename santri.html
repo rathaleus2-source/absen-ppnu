@@ -809,8 +809,12 @@
 
       <div class="p-4 space-y-3.5 text-xs overflow-y-auto flex-1">
         <!-- Area QRIS Resmi -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2.5">
           <img id="qrisModalImage" src="" alt="QRIS Resmi Pembayaran Izin PPNU" class="hidden w-full max-w-[260px] mx-auto rounded-xl bg-white p-2 border border-slate-200">
+          <a id="qrisModalDownloadBtn" href="" download="QRIS-Izin-PPNU.png" class="hidden min-h-[44px] inline-flex items-center justify-center gap-2 w-full max-w-[260px] mx-auto px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800 transition focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-1">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Unduh / Simpan QRIS</span>
+          </a>
           <div id="qrisModalImageFallback" class="py-6 px-3 space-y-1.5">
             <div class="text-2xl" aria-hidden="true">🧾</div>
             <div class="text-xs font-extrabold text-slate-900">QRIS Sedang Disiapkan Pos Keamanan</div>
@@ -874,6 +878,6 @@
   <script src="js/santri/santri-spreadsheet.js?v=2.6.7"></script>
   <script src="js/santri/santri-kartu.js?v=2.6.7"></script>
   <script src="js/santri/santri-modal.js?v=2.6.10"></script>
-  <script src="js/santri/santri-qris.js?v=2.7.0"></script>
+  <script src="js/santri/santri-qris.js?v=2.7.1"></script>
 </body>
 </html>

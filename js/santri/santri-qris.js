@@ -67,6 +67,7 @@ function updateSantriQrisVisibility() {
 function renderSantriQrisModalContent() {
   const cfg = getNormalizedSantriQrisConfig();
   const img = document.getElementById('qrisModalImage');
+  const dlBtn = document.getElementById('qrisModalDownloadBtn');
   const fallback = document.getElementById('qrisModalImageFallback');
   const tarifEl = document.getElementById('qrisModalTarif');
   const ketEl = document.getElementById('qrisModalTarifKet');
@@ -85,19 +86,35 @@ function renderSantriQrisModalContent() {
   if (insEl) insEl.textContent = cfg.instruksiBayar || SANTRI_QRIS_DEFAULT_CONFIG.instruksiBayar;
 
   if (img && fallback) {
-    if (cfg.qrisImagePath) {
-      img.onload = () => {
-        img.classList.remove('hidden');
-        fallback.classList.add('hidden');
-      };
-      img.onerror = () => {
-        img.classList.add('hidden');
-        fallback.classList.remove('hidden');
-      };
-      img.src = cfg.qrisImagePath;
-    } else {
+    const showLoaded = () => {
+      img.classList.remove('hidden');
+      fallback.classList.add('hidden');
+      if (dlBtn) dlBtn.classList.remove('hidden');
+    };
+    const showFailed = () => {
       img.classList.add('hidden');
       fallback.classList.remove('hidden');
+      if (dlBtn) dlBtn.classList.add('hidden');
+    };
+
+    if (cfg.qrisImagePath) {
+      img.onload = showLoaded;
+      img.onerror = showFailed;
+      if (dlBtn) {
+        dlBtn.href = cfg.qrisImagePath;
+        const extMatch = cfg.qrisImagePath.split('?')[0].match(/\.(png|jpe?g|webp|svg)$/i);
+        const ext = extMatch ? extMatch[1].toLowerCase() : 'png';
+        dlBtn.setAttribute('download', `QRIS-Izin-PPNU.${ext}`);
+      }
+      if (img.getAttribute('src') === cfg.qrisImagePath && img.complete) {
+        if (img.naturalWidth > 0) showLoaded();
+        else showFailed();
+      } else {
+        if (dlBtn) dlBtn.classList.add('hidden');
+        img.src = cfg.qrisImagePath;
+      }
+    } else {
+      showFailed();
     }
   }
 
