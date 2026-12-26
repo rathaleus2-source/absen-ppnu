@@ -121,7 +121,7 @@ function renderSantriIndukList() {
       <td class="py-2.5 px-3">${badgeMdn}</td>
       <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600">${escapeHtml(tglInfo)}</td>
       <td class="py-2.5 px-3 text-center">
-        <button type="button" onclick="openModalEditSantri('${escapeHtml(s.pin)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
+        <button type="button" onclick="openModalEditSantri('${escapeJs(s.pin)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
           Edit
         </button>
       </td>
@@ -136,7 +136,7 @@ function renderSantriIndukList() {
           </div>
           <div class="text-sm font-extrabold text-slate-900 mt-1 leading-snug">${escapeHtml(sName)}</div>
         </div>
-        <button type="button" onclick="openModalEditSantri('${escapeHtml(s.pin)}')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 active:scale-95 transition">
+        <button type="button" onclick="openModalEditSantri('${escapeJs(s.pin)}')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 active:scale-95 transition">
           Edit
         </button>
       </div>

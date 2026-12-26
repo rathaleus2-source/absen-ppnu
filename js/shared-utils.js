@@ -14,7 +14,12 @@ function escapeJs(str) {
   return String(str == null ? '' : str)
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
-    .replace(/"/g, '\\"')
+    .replace(/"/g, '\\u0022')
+    .replace(/</g, '\\u003C')
+    .replace(/>/g, '\\u003E')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
     .replace(/\r/g, '')
     .replace(/\n/g, ' ');
 }

@@ -389,7 +389,7 @@ function renderUstadzAccountsList() {
       </div>
       <div class="flex items-center gap-2 shrink-0">
         ${badge}
-        <button type="button" onclick="toggleUstadzAccountActive('${escapeHtml(item.uid)}', ${!isActive})" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${btnCls}">${btnLabel}</button>
+        <button type="button" onclick="toggleUstadzAccountActive('${escapeJs(item.uid)}', ${!isActive})" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${btnCls}">${btnLabel}</button>
       </div>
     </div>`;
   }).join('');

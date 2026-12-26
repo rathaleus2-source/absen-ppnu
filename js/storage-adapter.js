@@ -70,7 +70,7 @@ const PPNUStorageAdapter = {
    * @returns {string} Contoh: '1UA01'
    */
   sanitizePin(pin) {
-    return String(pin || '').toUpperCase().trim();
+    return String(pin || '').toUpperCase().trim().replace(/[.#$\[\]\/\u0000-\u001F\u007F]/g, '');
   },
 
   /**

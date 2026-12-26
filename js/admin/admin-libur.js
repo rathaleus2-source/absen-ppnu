@@ -348,7 +348,7 @@ function renderLiburTable() {
       <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(desc)}</td>
       <td class="py-2.5 px-3">${badgeHtml}</td>
       <td class="py-2.5 px-3 text-center">
-        <button type="button" onclick="handleHapusLibur('${escapeHtml(dateISO)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
+        <button type="button" onclick="handleHapusLibur('${escapeJs(dateISO)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
           Hapus
         </button>
       </td>
@@ -360,7 +360,7 @@ function renderLiburTable() {
           <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(dateISO)}</span>
           <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(desc)}</div>
         </div>
-        <button type="button" onclick="handleHapusLibur('${escapeHtml(dateISO)}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
+        <button type="button" onclick="handleHapusLibur('${escapeJs(dateISO)}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
           Hapus
         </button>
       </div>
