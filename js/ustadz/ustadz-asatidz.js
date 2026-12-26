@@ -489,25 +489,6 @@ function simpanStatusModalAsatidz(e) {
   saveAsatidzEntryToFirebase(entryKey, finalStatus, { badalName, catatan });
 }
 
-function copyTextWithFallback(text, okMsg) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => tampilkanToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
-  } else {
-    fallbackCopy(text, okMsg);
-  }
-}
-
-function fallbackCopy(text, okMsg) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); tampilkanToast(okMsg); } catch (e) {}
-  document.body.removeChild(ta);
-}
-
 function copyAsatidzDailyWa() {
   if (!window.PPNUAsatidzSchedule) return;
   const dateISO = asatidzDateISO || PPNURules.getWIBTime().dateISO;

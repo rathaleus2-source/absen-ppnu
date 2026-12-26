@@ -1,5 +1,5 @@
 /**
- * santri-period-picker.js - Custom Dropdown Pilihan Periode & Bulan Mading Santri
+ * period-picker.js - Dropdown Pemilih Periode & Bulan Bersama (Admin & Mading Santri)
  */
 const _periodOptionsCache = { asrama: [], mdnu: [] };
 
@@ -27,6 +27,10 @@ function parsePeriodOptionMeta(opt) {
     badgeText = 'Terkunci';
     badgeTone = 'locked';
     body = body.replace(/\(Terkunci\)/gi, '').trim();
+  } else if (/\(Arsip\)/i.test(body)) {
+    badgeText = 'Arsip';
+    badgeTone = 'slate';
+    body = body.replace(/\(Arsip\)/gi, '').trim();
   } else if (/\bAktif\b/i.test(body)) {
     badgeText = 'Aktif';
     badgeTone = 'emerald';
@@ -38,7 +42,14 @@ function parsePeriodOptionMeta(opt) {
   const shortTitle = rangeMatch ? body.replace(/\s*\([^)]+\)\s*$/, '').trim() : body;
   const section = (opt?.group === 'semester' || opt?.group === 'combined') ? 'semester' : 'month';
 
-  return { value: opt?.value || '', shortTitle: shortTitle || body || opt?.value || '', subtitle, badgeText, badgeTone, section };
+  return {
+    value: opt?.value || '',
+    shortTitle: shortTitle || body || opt?.value || '',
+    subtitle,
+    badgeText,
+    badgeTone,
+    section,
+  };
 }
 
 function renderCustomPeriodPicker(cat, options, selectedVal) {
@@ -57,6 +68,9 @@ function renderCustomPeriodPicker(cat, options, selectedVal) {
     if (item.badgeTone === 'emerald') {
       return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">${escapeHtml(item.badgeText)}</span>`;
     }
+    if (item.badgeTone === 'locked') {
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>${escapeHtml(item.badgeText)}</span>`;
+    }
     return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">${escapeHtml(item.badgeText)}</span>`;
   };
 
@@ -66,10 +80,12 @@ function renderCustomPeriodPicker(cat, options, selectedVal) {
     const checkSvg = isSelected
       ? `<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`
       : `<span class="w-4 shrink-0"></span>`;
-    const subHtml = item.subtitle ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${escapeHtml(item.subtitle)}</span>` : '';
+    const subHtml = item.subtitle
+      ? `<span class="block text-[10.5px] font-medium text-slate-500 truncate">${escapeHtml(item.subtitle)}</span>`
+      : '';
     return `
       <button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}"
-        onclick="selectPeriodOption('${cat}', '${escapeJs(item.value)}')"
+        onclick="selectPeriodOption('${escapeJs(cat)}', '${escapeJs(item.value)}')"
         class="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left transition ${rowCls}">
         <span class="flex items-center gap-2 min-w-0">
           ${checkSvg}
@@ -88,7 +104,9 @@ function renderCustomPeriodPicker(cat, options, selectedVal) {
   if (semItems.length > 0) {
     html += `<div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Rekap Semester</div>` + semItems.map(renderRow).join('');
   }
-  if (semItems.length > 0 && monthItems.length > 0) html += `<div class="border-t border-slate-100 my-1.5"></div>`;
+  if (semItems.length > 0 && monthItems.length > 0) {
+    html += `<div class="border-t border-slate-100 my-1.5"></div>`;
+  }
   if (monthItems.length > 0) {
     html += `<div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Per Bulan</div>` + monthItems.map(renderRow).join('');
   }
@@ -114,14 +132,23 @@ function togglePeriodPicker(cat, forceClose) {
 
 function selectPeriodOption(cat, value) {
   const isAsr = (cat === 'asrama');
+  if (typeof adminShowDailyDetail !== 'undefined') {
+    adminShowDailyDetail[isAsr ? 'asrama' : 'mdnu'] = false;
+  }
   const selEl = document.getElementById(isAsr ? 'selectMonthAsrama' : 'selectMonthMDNU');
   if (selEl) selEl.value = value;
-  if (isAsr) userSelectedAsramaMonth = true;
-  else userSelectedMDNUMonth = true;
+  if (isAsr) {
+    if (typeof userSelectedAsramaMonth !== 'undefined') userSelectedAsramaMonth = true;
+  } else {
+    if (typeof userSelectedMDNUMonth !== 'undefined') userSelectedMDNUMonth = true;
+  }
   togglePeriodPicker(cat, true);
   renderCustomPeriodPicker(cat, _periodOptionsCache[cat], value);
-  if (isAsr) renderAsramaSpreadsheet();
-  else renderMDNUSpreadsheet();
+  if (isAsr) {
+    if (typeof renderAsramaSpreadsheet === 'function') renderAsramaSpreadsheet();
+  } else {
+    if (typeof renderMDNUSpreadsheet === 'function') renderMDNUSpreadsheet();
+  }
 }
 
 document.addEventListener('click', (e) => {

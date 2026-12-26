@@ -74,18 +74,6 @@ function safeLocalCacheSet(key, data, maxChars = 0) {
   }
 }
 
-function getNormalizedSemesterConfig() {
-  return (window.PPNUStorageAdapter && window.PPNUStorageAdapter.normalizeSemesterConfig)
-    ? window.PPNUStorageAdapter.normalizeSemesterConfig(semesterConfig)
-    : {
-        activeSemesterId: 'sem1_2026',
-        semesters: [
-          { id: 'sem1_2026', label: 'Semester 1 (2026/2027)', shortLabel: 'Semester 1', asramaStart: '2026-07-14', mdnuStart: '2026-07-18', endDate: '2026-11-30', status: 'closed' },
-          { id: 'sem2_2026', label: 'Semester 2 (2026/2027)', shortLabel: 'Semester 2', asramaStart: '2026-12-01', mdnuStart: '2026-12-01', endDate: '', status: 'upcoming' },
-        ],
-      };
-}
-
 function getSantriTodayISO() {
   return currentDateISO || ((window.PPNURules && window.PPNURules.getWIBTime)
     ? window.PPNURules.getWIBTime().dateISO
@@ -185,32 +173,6 @@ function loadOfflineFirstData() {
   }
 }
 
-// Urutan Hierarki Kelas Resmi Pesantren: 2UA > 1UA > 2WA > 1WA > 2AA > 2UB > 2WB > 1WB
-const classOrder = ['2UA', '1UA', '2WA', '1WA', '2AA', '2UB', '2WB', '1WB'];
-function getClassPriority(pin) {
-  const p = String(pin || '').toUpperCase().trim();
-  for (let i = 0; i < classOrder.length; i++) {
-    if (p.startsWith(classOrder[i])) return i;
-  }
-  return 999;
-}
-
-/**
- * Standar Pembanding Urutan Santri PPNU:
- * 1. Hierarki jenjang kelas: 2UA > 1UA > 2WA > 1WA > 2AA
- * 2. Di dalam kelas yang sama, urut nomor PIN ascending (2UA01, 2UA02, ...)
- */
-function compareSantri(a, b) {
-  const pinA = String(a?.pin || a || '').toUpperCase().trim();
-  const pinB = String(b?.pin || b || '').toUpperCase().trim();
-  const prioA = getClassPriority(pinA);
-  const prioB = getClassPriority(pinB);
-  if (prioA !== prioB) {
-    return prioA - prioB;
-  }
-  return pinA.localeCompare(pinB, undefined, { numeric: true, sensitivity: 'base' });
-}
-
 function getSantriMasterList() {
   let src = [];
   if (rawSantriList && rawSantriList.length > 0) {
@@ -230,33 +192,6 @@ function getSantriMasterList() {
   }
   return [...src].sort(compareSantri);
 }
-
-function matchSantriClass(s, filterKelas) {
-  if (!filterKelas || filterKelas === 'all') return true;
-  const cleanTarget = String(filterKelas).toUpperCase().trim();
-  const pin = String(s?.pin || '').toUpperCase().trim();
-  if (pin && pin !== '-' && pin.substring(0, cleanTarget.length) === cleanTarget) {
-    return true;
-  }
-  if (window.PPNUSantriStore && window.PPNUSantriStore.matchClass) {
-    return window.PPNUSantriStore.matchClass(s, filterKelas);
-  }
-  if (s?.kelas) {
-    const k = String(s.kelas).toUpperCase();
-    const isPutriText = /\bB\b|PUTRI/.test(k);
-    if (cleanTarget === '1UA' && !isPutriText && k.includes('1') && k.includes('ULYA')) return true;
-    if (cleanTarget === '2UA' && !isPutriText && k.includes('2') && k.includes('ULYA')) return true;
-    if (cleanTarget === '1WA' && !isPutriText && k.includes('1') && k.includes('WUSTHO')) return true;
-    if (cleanTarget === '2WA' && !isPutriText && k.includes('2') && k.includes('WUSTHO')) return true;
-    if (cleanTarget === '2AA' && !isPutriText && k.includes('2') && k.includes('AWALIYAH')) return true;
-    if (cleanTarget === '2UB' && isPutriText && k.includes('2') && k.includes('ULYA')) return true;
-    if (cleanTarget === '2WB' && isPutriText && k.includes('2') && k.includes('WUSTHO')) return true;
-    if (cleanTarget === '1WB' && isPutriText && k.includes('1') && k.includes('WUSTHO')) return true;
-    if (k === cleanTarget) return true;
-  }
-  return false;
-}
-
 
 function hasMatrixDataForMonth(matrix, ym) {
   if (!matrix || !ym) return false;

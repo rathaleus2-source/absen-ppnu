@@ -238,9 +238,24 @@ const PPNUSantriStore = {
   },
 };
 
+function getClassPriority(pin) {
+  return PPNUSantriStore.getClassPriority(pin);
+}
+
+function compareSantri(a, b) {
+  return PPNUSantriStore.compareSantri(a, b);
+}
+
+function matchSantriClass(s, filterKelas) {
+  return PPNUSantriStore.matchClass(s, filterKelas);
+}
+
 // Ekspor Browser & Node.js
 if (typeof window !== 'undefined') {
   window.PPNUSantriStore = PPNUSantriStore;
+  window.getClassPriority = getClassPriority;
+  window.compareSantri = compareSantri;
+  window.matchSantriClass = matchSantriClass;
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = PPNUSantriStore;

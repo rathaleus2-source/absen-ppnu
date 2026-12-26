@@ -133,10 +133,6 @@ async function applyCellStatus(newStatus) {
 
 let bulkSessionState = null;
 
-function escapeAdminHtml(str) {
-  return escapeHtml(str);
-}
-
 function openModalBulkSession(category, dateISO, sessionKey) {
   const frozenDate = getFrozenDate();
   if (dateISO <= frozenDate) {
@@ -309,8 +305,8 @@ function renderBulkSessionRows() {
 
   container.innerHTML = filtered.map(s => {
     const metaLine = [
-      s.scanTime ? `<span class="text-emerald-700 font-mono">Tap ${escapeAdminHtml(s.scanTime)}</span>` : '',
-      s.izinNote ? `<span class="text-amber-700 truncate">Izin: ${escapeAdminHtml(s.izinNote)}</span>` : '',
+      s.scanTime ? `<span class="text-emerald-700 font-mono">Tap ${escapeHtml(s.scanTime)}</span>` : '',
+      s.izinNote ? `<span class="text-amber-700 truncate">Izin: ${escapeHtml(s.izinNote)}</span>` : '',
       s.dirty ? `<span class="text-sky-700 font-bold">• Diubah</span>` : ''
     ].filter(Boolean).join(' &bull; ');
 
@@ -319,7 +315,7 @@ function renderBulkSessionRows() {
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5">
             <span class="text-[10.5px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">${s.pin}</span>
-            <span class="text-xs font-bold text-slate-900 truncate">${escapeAdminHtml(s.nama)}</span>
+            <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(s.nama)}</span>
           </div>
           ${metaLine ? `<div class="text-[10px] mt-0.5 flex items-center gap-1 flex-wrap">${metaLine}</div>` : ''}
         </div>

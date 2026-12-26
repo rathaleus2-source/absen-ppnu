@@ -19,12 +19,8 @@ function getAiSessionId() {
   }
 }
 
-function escapeHtmlAi(str) {
-  return escapeHtml(str);
-}
-
 function formatAiReplyHtml(rawText) {
-  let html = escapeHtmlAi(rawText || '');
+  let html = escapeHtml(rawText || '');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\n/g, '<br>');
   return html;
@@ -239,11 +235,11 @@ function renderAiChatMessages() {
   let html = '';
   aiChatMessagesList.forEach((m, idx) => {
     if (m.role === 'user') {
-      html += `<div class="flex justify-end"><div class="max-w-[85%] rounded-xl bg-emerald-700 text-white px-3.5 py-2.5 text-xs leading-relaxed">${escapeHtmlAi(m.text)}</div></div>`;
+      html += `<div class="flex justify-end"><div class="max-w-[85%] rounded-xl bg-emerald-700 text-white px-3.5 py-2.5 text-xs leading-relaxed">${escapeHtml(m.text)}</div></div>`;
     } else if (m.role === 'error') {
       html += `
         <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 space-y-2">
-          <p class="font-semibold">${escapeHtmlAi(m.text)}</p>
+          <p class="font-semibold">${escapeHtml(m.text)}</p>
           <button type="button" onclick="retryLastAiPrompt()" class="px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[11px] transition">Coba Lagi</button>
         </div>`;
     } else {

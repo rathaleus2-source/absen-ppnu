@@ -45,11 +45,76 @@ function sanitizeTeacherKey(name) {
     .slice(0, 100);
 }
 
+function getNormalizedSemesterConfig(rawConfig) {
+  const src = rawConfig !== undefined
+    ? rawConfig
+    : (typeof semesterConfig !== 'undefined' ? semesterConfig : null);
+  if (typeof window !== 'undefined') {
+    if (window.PPNUStorageAdapter && typeof window.PPNUStorageAdapter.normalizeSemesterConfig === 'function') {
+      return window.PPNUStorageAdapter.normalizeSemesterConfig(src);
+    }
+    if (window.PPNUSemesterPeriod && typeof window.PPNUSemesterPeriod.normalizeSemesterConfig === 'function') {
+      return window.PPNUSemesterPeriod.normalizeSemesterConfig(src);
+    }
+  }
+  return {
+    activeSemesterId: 'sem1_2026',
+    semesters: [
+      { id: 'sem1_2026', label: 'Semester 1 (2026/2027)', shortLabel: 'Semester 1', asramaStart: '2026-07-14', mdnuStart: '2026-07-18', endDate: '2026-11-30', status: 'closed' },
+      { id: 'sem2_2026', label: 'Semester 2 (2026/2027)', shortLabel: 'Semester 2', asramaStart: '2026-12-01', mdnuStart: '2026-12-01', endDate: '', status: 'upcoming' },
+    ],
+  };
+}
+
+function _notifyCopySuccess(successMsg, onSuccess) {
+  if (typeof onSuccess === 'function') {
+    onSuccess(successMsg);
+    return;
+  }
+  if (!successMsg) return;
+  if (typeof showToast === 'function') {
+    showToast(successMsg, '📋');
+  } else if (typeof tampilkanToast === 'function') {
+    tampilkanToast(successMsg);
+  }
+}
+
+function _fallbackCopyTextarea(text, successMsg, onSuccess) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    _notifyCopySuccess(successMsg, onSuccess);
+  } catch (e) {
+    if (typeof alert === 'function') {
+      alert('Salin manual teks berikut:\n\n' + text);
+    }
+  }
+  document.body.removeChild(ta);
+}
+
+function copyTextWithFallback(text, successMsg, onSuccess) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => _notifyCopySuccess(successMsg, onSuccess))
+      .catch(() => _fallbackCopyTextarea(text, successMsg, onSuccess));
+  } else {
+    _fallbackCopyTextarea(text, successMsg, onSuccess);
+  }
+}
+
 const PPNUShared = {
   escapeHtml,
   escapeJs,
   normalizeWaNumber,
   sanitizeTeacherKey,
+  getNormalizedSemesterConfig,
+  copyTextWithFallback,
 };
 
 if (typeof window !== 'undefined') {
@@ -57,6 +122,8 @@ if (typeof window !== 'undefined') {
   window.escapeJs = escapeJs;
   window.normalizeWaNumber = normalizeWaNumber;
   window.sanitizeTeacherKey = sanitizeTeacherKey;
+  window.getNormalizedSemesterConfig = getNormalizedSemesterConfig;
+  window.copyTextWithFallback = copyTextWithFallback;
   window.PPNUShared = PPNUShared;
 }
 if (typeof module !== 'undefined' && module.exports) {

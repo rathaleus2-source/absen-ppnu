@@ -28,18 +28,6 @@ let semesterConfig = null;
 let semesterArchives = {};
 let userSelectedKontrolPeriode = false;
 
-function getNormalizedSemesterConfig() {
-  return (window.PPNUStorageAdapter && window.PPNUStorageAdapter.normalizeSemesterConfig)
-    ? window.PPNUStorageAdapter.normalizeSemesterConfig(semesterConfig)
-    : {
-        activeSemesterId: 'sem1_2026',
-        semesters: [
-          { id: 'sem1_2026', label: 'Semester 1 (2026/2027)', shortLabel: 'Semester 1', asramaStart: '2026-07-14', mdnuStart: '2026-07-18', endDate: '2026-11-30', status: 'closed' },
-          { id: 'sem2_2026', label: 'Semester 2 (2026/2027)', shortLabel: 'Semester 2', asramaStart: '2026-12-01', mdnuStart: '2026-12-01', endDate: '', status: 'upcoming' },
-        ],
-      };
-}
-
 // State Portal Keamanan (Surat Izin, Kontrol >= 15%, Nakal, Takzir)
 const PENGURUS_SENSITIVE_CACHE_KEYS = [
   'ppnu_cached_suratIzinList',
@@ -666,31 +654,4 @@ function showToast(msg, icon = '✅') {
     toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
     _pengurusToastTimer = null;
   }, 2500);
-}
-
-function copyTextWithFallback(text, successMsg) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text)
-      .then(() => showToast(successMsg, '📋'))
-      .catch(() => fallbackCopyTextarea(text, successMsg));
-  } else {
-    fallbackCopyTextarea(text, successMsg);
-  }
-}
-
-function fallbackCopyTextarea(text, successMsg) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.left = '-9999px';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    showToast(successMsg, '📋');
-  } catch (e) {
-    alert('Salin manual teks berikut:\n\n' + text);
-  }
-  document.body.removeChild(ta);
 }
