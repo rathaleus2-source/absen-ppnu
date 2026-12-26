@@ -84,23 +84,20 @@ function getActiveNonBoyongSantri() {
 function populateIzinMonthOptions() {
   const sel = document.getElementById('selectIzinMonth');
   if (!sel) return;
-  const curVal = sel.value || 'all';
   const todayMonth = PPNURules.getWIBTime().dateISO.slice(0, 7);
   const months = new Set([todayMonth]);
   Object.values(suratIzinMap || {}).forEach(item => {
     if (item && item.tglMulai && /^\d{4}-\d{2}-\d{2}$/.test(item.tglMulai)) months.add(item.tglMulai.slice(0, 7));
     if (item && item.tglSelesai && /^\d{4}-\d{2}-\d{2}$/.test(item.tglSelesai)) months.add(item.tglSelesai.slice(0, 7));
   });
-  const sorted = Array.from(months).sort().reverse();
-  const namaBulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  let html = '<option value="all">Semua Bulan</option>';
-  sorted.forEach(ym => {
-    const [yr, mo] = ym.split('-');
-    const label = `${namaBulan[Number(mo)] || mo} ${yr}`;
-    html += `<option value="${ym}">${label}</option>`;
-  });
-  sel.innerHTML = html;
-  sel.value = (curVal === 'all' || months.has(curVal)) ? curVal : 'all';
+  const cfg = getNormalizedSemesterConfig();
+  const built = (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.buildSimplePeriodOptions)
+    ? window.PPNUSemesterArchiveHelper.buildSimplePeriodOptions({ config: cfg, includeMonths: true, monthKeys: Array.from(months), allLabel: 'Semua Periode' })
+    : { defaultVal: 'all', options: [{ value: 'all', label: 'Semua Periode' }] };
+  const manualPicked = (typeof userSelectedIzinPeriode !== 'undefined' && userSelectedIzinPeriode);
+  const targetVal = manualPicked ? (sel.value || built.defaultVal) : built.defaultVal;
+  sel.innerHTML = built.options.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+  sel.value = built.options.some(o => o.value === targetVal) ? targetVal : built.defaultVal;
 }
 
 function formatSantriMetaCompact(s) {

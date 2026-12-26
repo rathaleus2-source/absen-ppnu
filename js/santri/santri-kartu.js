@@ -301,9 +301,12 @@ function hitungRekapSantri(pin, isLaju, dateMetaCache = null, periodVal = null) 
       }
     });
 
-    const live = evalLiveCounts(cleanPin, cache.liveMdnuDates || [], cache.liveAsramaDates || [], isLaju && !hasMidSemesterLaju);
-    mdnuH += live.mdnuH; mdnuI += live.mdnuI; mdnuA += live.mdnuA; mdnuT += live.mdnuT;
-    asramaH += live.asramaH; asramaI += live.asramaI; asramaA += live.asramaA; asramaT += live.asramaT;
+    const isBoyongLive = (statusSantriAsrama && statusSantriAsrama[cleanPin] === 'boyong') || (statusSantriMDNU && statusSantriMDNU[cleanPin] === 'boyong');
+    if (!isBoyongLive) {
+      const live = evalLiveCounts(cleanPin, cache.liveMdnuDates || [], cache.liveAsramaDates || [], isLaju && !hasMidSemesterLaju);
+      mdnuH += live.mdnuH; mdnuI += live.mdnuI; mdnuA += live.mdnuA; mdnuT += live.mdnuT;
+      asramaH += live.asramaH; asramaI += live.asramaI; asramaA += live.asramaA; asramaT += live.asramaT;
+    }
 
     const mdnuDisc = calcDisc(mdnuH, mdnuI, mdnuA + mdnuT);
     const asramaCalc = calcDisc(asramaH, asramaI, asramaA + asramaT);

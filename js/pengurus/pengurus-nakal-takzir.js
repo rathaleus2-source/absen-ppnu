@@ -1,29 +1,112 @@
 /**
  * pengurus-nakal-takzir.js - Meja Santri Nakal & Buku Takzir
  */
-function updateNakalBadge() {
-  const keys = Object.keys(penangguhanData || {}).sort((a, b) => {
+let userSelectedNakalPeriode = false;
+let userSelectedTakzirPeriode = false;
+
+function _populatePengurusPeriodSelect(selectId, manualPicked) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const cfg = getNormalizedSemesterConfig();
+  const built = (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.buildSimplePeriodOptions)
+    ? window.PPNUSemesterArchiveHelper.buildSimplePeriodOptions({ config: cfg, includeMonths: false, allLabel: 'Semua Periode' })
+    : { defaultVal: 'all', options: [{ value: 'all', label: 'Semua Periode' }] };
+  const targetVal = manualPicked ? (sel.value || built.defaultVal) : built.defaultVal;
+  sel.innerHTML = built.options.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+  sel.value = built.options.some(o => o.value === targetVal) ? targetVal : built.defaultVal;
+}
+
+function populateNakalTakzirPeriodeOptions() {
+  _populatePengurusPeriodSelect('selectNakalPeriode', userSelectedNakalPeriode);
+  _populatePengurusPeriodSelect('selectTakzirPeriode', userSelectedTakzirPeriode);
+}
+
+function handleNakalPeriodChange() {
+  userSelectedNakalPeriode = true;
+  updateNakalBadge();
+  renderNakalList();
+}
+
+function setNakalPeriodeAll() {
+  const sel = document.getElementById('selectNakalPeriode');
+  if (sel) sel.value = 'all';
+  userSelectedNakalPeriode = true;
+  updateNakalBadge();
+  renderNakalList();
+}
+
+function handleTakzirPeriodChange() {
+  userSelectedTakzirPeriode = true;
+  updateTakzirBadgeCount();
+  renderTakzirList();
+}
+
+function setTakzirPeriodeAll() {
+  const sel = document.getElementById('selectTakzirPeriode');
+  if (sel) sel.value = 'all';
+  userSelectedTakzirPeriode = true;
+  updateTakzirBadgeCount();
+  renderTakzirList();
+}
+
+function getScopedNakalKeys() {
+  const allKeys = Object.keys(penangguhanData || {}).sort((a, b) => {
     const aItem = penangguhanData[a] || {};
     const bItem = penangguhanData[b] || {};
     return String(bItem.tanggal || '').localeCompare(String(aItem.tanggal || ''))
       || String(bItem.waktuDicatat || '').localeCompare(String(aItem.waktuDicatat || ''));
   });
-  const hasItems = keys.length > 0;
+  const periodVal = document.getElementById('selectNakalPeriode')?.value || 'all';
+  if (periodVal === 'all') return { keys: allKeys, totalAll: allKeys.length, periodVal };
+  const cfg = getNormalizedSemesterConfig();
+  const helper = window.PPNUSemesterArchiveHelper;
+  const keys = allKeys.filter(k => {
+    const item = penangguhanData[k] || {};
+    return (helper && helper.isDateRangeInPeriod)
+      ? helper.isDateRangeInPeriod(item.tanggal, item.tanggal, periodVal, cfg, { capAtToday: false })
+      : true;
+  });
+  return { keys, totalAll: allKeys.length, periodVal };
+}
+
+function updateNakalBadge() {
+  const { keys } = getScopedNakalKeys();
   const badge = document.getElementById('badgeNakalCount');
-  if (badge) badge.classList.toggle('hidden', !hasItems);
+  if (badge) badge.classList.toggle('hidden', keys.length === 0);
 }
 
 function renderNakalList() {
   const container = document.getElementById('nakalListContainer');
   if (!container) return;
 
-  const keys = Object.keys(penangguhanData || {}).sort((a, b) => {
-    const aItem = penangguhanData[a] || {};
-    const bItem = penangguhanData[b] || {};
-    return String(bItem.tanggal || '').localeCompare(String(aItem.tanggal || ''))
-      || String(bItem.waktuDicatat || '').localeCompare(String(aItem.waktuDicatat || ''));
-  });
+  const { keys, totalAll, periodVal } = getScopedNakalKeys();
+  const summaryEl = document.getElementById('nakalPeriodSummary');
+  if (summaryEl) {
+    if (periodVal === 'all') {
+      summaryEl.textContent = `Total ${totalAll} kasus tercatat`;
+    } else if (totalAll > keys.length) {
+      summaryEl.textContent = `${keys.length} kasus di periode ini (${totalAll - keys.length} kasus di periode lain)`;
+    } else {
+      summaryEl.textContent = `${keys.length} kasus di periode ini`;
+    }
+  }
+
   if (keys.length === 0) {
+    if (totalAll > 0 && periodVal !== 'all') {
+      container.innerHTML = `
+        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-amber-200 space-y-3 shadow-sm">
+          <div class="text-3xl">📂</div>
+          <div class="text-xs font-extrabold text-slate-800">Tidak Ada Kasus Baru di Periode Ini</div>
+          <p class="text-[11px] text-slate-600 max-w-sm mx-auto">
+            Masih terdapat <b>${totalAll} kasus lama</b> di semester/periode lain yang belum diselesaikan.
+          </p>
+          <button type="button" onclick="setNakalPeriodeAll()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+            Lihat Semua Periode (${totalAll} kasus lama)
+          </button>
+        </div>
+      `;
+      return;
+    }
     container.innerHTML = `
       <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
         <div class="text-3xl">🕊️</div>
@@ -211,10 +294,34 @@ function getActiveTakzirIzinList() {
     .sort((a, b) => String(b.dicatatPada || '').localeCompare(String(a.dicatatPada || '')));
 }
 
+function getScopedTakzirData() {
+  const allTakzir = getActiveTakzirList();
+  const allTakzirIzin = getActiveTakzirIzinList();
+  const totalAll = allTakzir.length + allTakzirIzin.length;
+  const periodVal = document.getElementById('selectTakzirPeriode')?.value || 'all';
+  if (periodVal === 'all') {
+    return { listTakzir: allTakzir, listTakzirIzin: allTakzirIzin, totalScoped: totalAll, totalAll, periodVal };
+  }
+  const cfg = getNormalizedSemesterConfig();
+  const helper = window.PPNUSemesterArchiveHelper;
+  const inPeriod = (dateISO) => (helper && helper.isDateRangeInPeriod)
+    ? helper.isDateRangeInPeriod(dateISO, dateISO, periodVal, cfg, { capAtToday: false })
+    : true;
+  const listTakzir = allTakzir.filter(item => inPeriod(item.tanggal));
+  const listTakzirIzin = allTakzirIzin.filter(item => inPeriod(item.tglSelesai || String(item.dicatatPada || '').slice(0, 10)));
+  return {
+    listTakzir,
+    listTakzirIzin,
+    totalScoped: listTakzir.length + listTakzirIzin.length,
+    totalAll,
+    periodVal,
+  };
+}
+
 function updateTakzirBadgeCount() {
-  const total = getActiveTakzirList().length + getActiveTakzirIzinList().length;
+  const { totalScoped } = getScopedTakzirData();
   const badgeCount = document.getElementById('badgeTakzirCount');
-  if (badgeCount) badgeCount.innerText = total;
+  if (badgeCount) badgeCount.innerText = totalScoped;
 }
 
 function renderTakzirList() {
@@ -222,13 +329,36 @@ function renderTakzirList() {
   const badgeCount = document.getElementById('badgeTakzirCount');
   if (!container) return;
 
-  const listTakzir = getActiveTakzirList();
-  const listTakzirIzin = getActiveTakzirIzinList();
-  const totalAll = listTakzir.length + listTakzirIzin.length;
+  const { listTakzir, listTakzirIzin, totalScoped, totalAll, periodVal } = getScopedTakzirData();
+  if (badgeCount) badgeCount.innerText = totalScoped;
 
-  if (badgeCount) badgeCount.innerText = totalAll;
+  const summaryEl = document.getElementById('takzirPeriodSummary');
+  if (summaryEl) {
+    if (periodVal === 'all') {
+      summaryEl.textContent = `Total ${totalAll} tanggungan aktif`;
+    } else if (totalAll > totalScoped) {
+      summaryEl.textContent = `${totalScoped} tanggungan di periode ini (${totalAll - totalScoped} di periode lain)`;
+    } else {
+      summaryEl.textContent = `${totalScoped} tanggungan di periode ini`;
+    }
+  }
 
-  if (totalAll === 0) {
+  if (totalScoped === 0) {
+    if (totalAll > 0 && periodVal !== 'all') {
+      container.innerHTML = `
+        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-amber-200 space-y-3 shadow-sm">
+          <div class="text-3xl">📂</div>
+          <div class="text-xs font-extrabold text-slate-800">Tidak Ada Tanggungan di Periode Ini</div>
+          <p class="text-[11px] text-slate-600 max-w-sm mx-auto">
+            Masih terdapat <b>${totalAll} tanggungan takzir</b> pada semester/periode lain.
+          </p>
+          <button type="button" onclick="setTakzirPeriodeAll()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+            Lihat Semua Periode (${totalAll} tanggungan)
+          </button>
+        </div>
+      `;
+      return;
+    }
     container.innerHTML = `
       <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
         <div class="text-3xl">🎉</div>

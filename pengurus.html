@@ -449,9 +449,9 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1">
           <div>
-            <label for="selectIzinMonth" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bulan Surat Izin</label>
-            <select id="selectIzinMonth" onchange="renderIzinList()" title="Pilih Bulan Surat Izin" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-              <option value="all" selected>Semua Bulan</option>
+            <label for="selectIzinMonth" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Periode Surat Izin</label>
+            <select id="selectIzinMonth" onchange="handleIzinPeriodChange()" title="Pilih Periode Surat Izin" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+              <option value="all" selected>Semua Periode</option>
             </select>
           </div>
           <div>
@@ -494,6 +494,16 @@
         </p>
       </div>
 
+      <div class="bg-white rounded-2xl px-3 py-2.5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+          <label for="selectNakalPeriode" class="text-[10px] font-bold text-slate-500 uppercase whitespace-nowrap shrink-0">Periode Laporan</label>
+          <select id="selectNakalPeriode" onchange="handleNakalPeriodChange()" title="Pilih Periode Meja Nakal" class="w-full min-w-0 max-w-full sm:w-auto sm:min-w-[240px] min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <option value="all" selected>Semua Periode</option>
+          </select>
+        </div>
+        <div id="nakalPeriodSummary" class="text-[11px] font-medium text-slate-500"></div>
+      </div>
+
       <div id="nakalListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- Rendered by JS -->
       </div>
@@ -508,6 +518,16 @@
         <p class="text-[11px] text-indigo-700 leading-relaxed">
           Daftar santri yang terkena sanksi Takzir (<span class="font-mono font-bold">T</span>). Jika santri telah menyelesaikan hukuman/ro'an, Pengurus Keamanan dapat membebaskannya kembali ke Hadir (<span class="font-mono font-bold">H</span>).
         </p>
+      </div>
+
+      <div class="bg-white rounded-2xl px-3 py-2.5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+          <label for="selectTakzirPeriode" class="text-[10px] font-bold text-slate-500 uppercase whitespace-nowrap shrink-0">Periode Takzir</label>
+          <select id="selectTakzirPeriode" onchange="handleTakzirPeriodChange()" title="Pilih Periode Buku Takzir" class="w-full min-w-0 max-w-full sm:w-auto sm:min-w-[240px] min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <option value="all" selected>Semua Periode</option>
+          </select>
+        </div>
+        <div id="takzirPeriodSummary" class="text-[11px] font-medium text-slate-500"></div>
       </div>
 
       <div id="takzirListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1100,15 +1120,16 @@
   <script src="js/session-cell-eval.js?v=2.6.6"></script>
   <script src="js/storage-adapter.js?v=2.8.1"></script>
   <script src="js/semester-period.js?v=2.6.6"></script>
+  <script src="js/semester-archive-helper.js?v=2.8.2"></script>
   <script src="js/santri-store.js?v=2.7.3"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/pengurus/pengurus-core.js?v=2.8.0"></script>
+  <script src="js/pengurus/pengurus-core.js?v=2.8.2"></script>
   <script src="js/pengurus/pengurus-izin-approval.js?v=2.8.0"></script>
   <script src="js/pengurus/pengurus-izin-print.js?v=2.8.0"></script>
   <script src="js/pengurus/pengurus-izin-payment.js?v=2.8.0"></script>
-  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.0"></script>
-  <script src="js/pengurus/pengurus-izin-list.js?v=2.8.0"></script>
-  <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.6.8"></script>
+  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.2"></script>
+  <script src="js/pengurus/pengurus-izin-list.js?v=2.8.2"></script>
+  <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.8.2"></script>
   <script src="js/pengurus/pengurus-kontrol.js?v=2.6.8"></script>
 </body>
 </html>

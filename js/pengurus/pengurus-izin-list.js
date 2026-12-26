@@ -131,6 +131,20 @@ function selesaikanTakzirIzin(izinId) {
     });
 }
 
+let userSelectedIzinPeriode = false;
+
+function handleIzinPeriodChange() {
+  userSelectedIzinPeriode = true;
+  renderIzinList();
+}
+
+function resetIzinPeriodAll() {
+  const sel = document.getElementById('selectIzinMonth');
+  if (sel) sel.value = 'all';
+  userSelectedIzinPeriode = true;
+  renderIzinList();
+}
+
 function setIzinQuickFilter(filter) {
   izinQuickFilter = (filter === 'hari_ini' || filter === 'pending' || filter === 'approval') ? filter : 'all';
   updateIzinFilterButtons();
@@ -200,7 +214,8 @@ function renderIzinList() {
   updateIzinFilterButtons();
 
   const todayISO = PPNURules.getWIBTime().dateISO;
-  const monthFilter = document.getElementById('selectIzinMonth')?.value || 'all';
+  const periodFilter = document.getElementById('selectIzinMonth')?.value || 'all';
+  const semCfg = getNormalizedSemesterConfig();
   const katFilter = document.getElementById('selectIzinKategori')?.value || 'all';
   const query = (document.getElementById('inputIzinSearch')?.value || '').toLowerCase().trim();
 
@@ -216,10 +231,15 @@ function renderIzinList() {
   });
 
   const scoped = baseItems.filter(({ item }) => {
-    if (monthFilter !== 'all') {
-      const mStart = (item.tglMulai || '').slice(0, 7);
-      const mEnd = (item.tglSelesai || item.tglMulai || '').slice(0, 7);
-      if (!mStart || !mEnd || monthFilter < mStart || monthFilter > mEnd) return false;
+    if (periodFilter !== 'all') {
+      const inPeriod = (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.isDateRangeInPeriod)
+        ? window.PPNUSemesterArchiveHelper.isDateRangeInPeriod(item.tglMulai, item.tglSelesai, periodFilter, semCfg, { capAtToday: false })
+        : (() => {
+            const mStart = (item.tglMulai || '').slice(0, 7);
+            const mEnd = (item.tglSelesai || item.tglMulai || '').slice(0, 7);
+            return Boolean(mStart && mEnd && periodFilter >= mStart && periodFilter <= mEnd);
+          })();
+      if (!inPeriod) return false;
     }
     if (katFilter !== 'all' && item.kategori !== katFilter) return false;
     return true;
@@ -272,6 +292,7 @@ function renderIzinList() {
 
   if (filtered.length === 0) {
     const isEmptyStore = Object.keys(suratIzinMap || {}).length === 0;
+    const hasOtherPeriods = !isEmptyStore && periodFilter !== 'all' && scoped.length === 0 && baseItems.length > 0;
     container.innerHTML = isEmptyStore
       ? `
         <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
@@ -280,13 +301,24 @@ function renderIzinList() {
           <p class="text-[11px] text-slate-500">Surat izin baru masuk sebagai Menunggu Pembayaran, lalu otomatis aktif ke absensi setelah di-ACC Lunas.</p>
         </div>
       `
-      : `
-        <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
-          <div class="text-3xl">📄</div>
-          <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin di Filter Ini</div>
-          <p class="text-[11px] text-slate-500">Ubah filter di atas atau klik <b>+ Input Surat Izin Baru</b> untuk mencatat izin santri.</p>
-        </div>
-      `;
+      : hasOtherPeriods
+        ? `
+          <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-3 shadow-sm">
+            <div class="text-3xl">📄</div>
+            <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin di Periode Ini</div>
+            <p class="text-[11px] text-slate-500 max-w-sm mx-auto">Tersedia <b>${baseItems.length} surat izin</b> pada semester/periode lain. Klik tombol di bawah untuk membuka seluruh arsip.</p>
+            <button type="button" onclick="resetIzinPeriodAll()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+              Lihat Semua Periode (${baseItems.length} surat)
+            </button>
+          </div>
+        `
+        : `
+          <div class="col-span-full p-8 text-center bg-white rounded-3xl border border-slate-200 space-y-2 shadow-sm">
+            <div class="text-3xl">📄</div>
+            <div class="text-xs font-extrabold text-slate-800">Belum Ada Surat Izin di Filter Ini</div>
+            <p class="text-[11px] text-slate-500">Ubah filter di atas atau klik <b>+ Input Surat Izin Baru</b> untuk mencatat izin santri.</p>
+          </div>
+        `;
     return;
   }
 

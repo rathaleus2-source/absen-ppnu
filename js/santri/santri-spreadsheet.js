@@ -1,7 +1,9 @@
 /**
  * santri-spreadsheet.js - Renderer Spreadsheet Asrama & MDNU Mading Santri
  */
-function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibur = true) {
+function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibur = true, statusOverrides = null) {
+  const effAsr = (statusOverrides && statusOverrides.statusAsrama) || statusSantriAsrama;
+  const effMdn = (statusOverrides && statusOverrides.statusMDNU) || statusSantriMDNU;
   const cfg = getNormalizedSemesterConfig();
   const todayISO = getSantriTodayISO();
   const isSingleMonth = /^\d{4}-\d{2}$/.test(String(periodVal || ''));
@@ -34,7 +36,7 @@ function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibu
                   specialLiburAsrama,
                   settingMalamSabtuPerTanggal,
                   holidaysData,
-                  statusSantriAsrama,
+                  statusSantriAsrama: effAsr,
                   tglMulaiLajuSantri,
                   tanggalMulaiSantri,
                   cutiSantri,
@@ -54,7 +56,7 @@ function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibu
                   settingMalamSabtuPerTanggal,
                   holidaysData,
                   tanggalMulaiSantri,
-                  statusSantriMDNU,
+                  statusSantriMDNU: effMdn,
                   cutiSantri,
                   dispensasiSantri,
                 })
@@ -98,7 +100,9 @@ function isSantriSummaryPeriod(periodVal) {
   return Boolean(sem && sem.status === 'closed');
 }
 
-function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLabel, filterKelas) {
+function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLabel, filterKelas, statusOverrides = null) {
+  const effAsr = (statusOverrides && statusOverrides.statusAsrama) || statusSantriAsrama;
+  const effMdn = (statusOverrides && statusOverrides.statusMDNU) || statusSantriMDNU;
   const isAsr = (category === 'asrama');
   const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
   const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
@@ -136,8 +140,8 @@ function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLab
 
   list.forEach((santri, idx) => {
     const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
-    const isLaju = (statusSantriAsrama && (statusSantriAsrama[santri.pin] === 'laju' || statusSantriAsrama[santri.pin] === 'kantin'));
-    const isCuti = isAsr ? (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti') : (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
+    const isLaju = (effAsr && (effAsr[santri.pin] === 'laju' || effAsr[santri.pin] === 'kantin'));
+    const isCuti = isAsr ? (effAsr && effAsr[santri.pin] === 'cuti') : (effMdn && effMdn[santri.pin] === 'cuti');
 
     const rekap = (typeof hitungRekapSantri === 'function')
       ? hitungRekapSantri(santri.pin, isLaju, dateMetaCache, periodVal)
@@ -201,20 +205,18 @@ function renderAsramaSpreadsheet() {
     : null;
   const periodStartISO = periodRange?.minStartISO || '';
 
-  // Filter santri: Boyong disembunyikan; Putri tampil saat periode Asrama Putri aktif (S2+)
-  const isPutriAsrActive = window.PPNUAsramaPutriRules
-    ? PPNUAsramaPutriRules.isActiveForPeriod(monthVal, getNormalizedSemesterConfig())
-    : false;
-  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && (isPutriAsrActive || !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(s.pin))));
-  list = list.filter(s => {
-    if (isSantriBoyong(s)) return false;
-    const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-    if (st === 'laju' || st === 'kantin') {
-      const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[s.pin]) || s.tglMulaiLaju;
-      return Boolean(tglLaju && periodStartISO && periodStartISO < tglLaju);
-    }
-    return true;
-  });
+  const cfg = getNormalizedSemesterConfig();
+  const isPutriAsrActive = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(monthVal, cfg) : false;
+  const builtAsr = (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.buildSpreadsheetSantriList)
+    ? window.PPNUSemesterArchiveHelper.buildSpreadsheetSantriList({
+        periodVal: monthVal, category: 'asrama', semesterConfig: cfg, semesterArchives,
+        liveMasterList: getSantriMasterList(), statusSantriAsrama, statusSantriMDNU, tglMulaiLajuSantri,
+        filterStatus: 'mukim', periodStartISO, isPutriAsrActive,
+      })
+    : { list: getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !isSantriBoyong(s)), effectiveStatusAsrama: statusSantriAsrama, effectiveStatusMDNU: statusSantriMDNU };
+  let list = builtAsr.list;
+  const effAsr = builtAsr.effectiveStatusAsrama;
+  const effMdn = builtAsr.effectiveStatusMDNU;
 
   // Filter per kelas
   if (filterKelas === 'putra') {
@@ -236,12 +238,13 @@ function renderAsramaSpreadsheet() {
     });
   }
 
-  const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur);
+  const statusOverridesAsr = { statusAsrama: effAsr, statusMDNU: effMdn };
+  const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur, statusOverridesAsr);
   const summaryAsr = isSantriSummaryPeriod(monthVal);
   const navAsr = document.getElementById('scrollNavAsrama');
   if (navAsr) navAsr.classList.toggle('hidden', summaryAsr);
   if (summaryAsr) {
-    renderSantriSummaryTable('asrama', table, list, monthVal, namaBulanLabel, filterKelas);
+    renderSantriSummaryTable('asrama', table, list, monthVal, namaBulanLabel, filterKelas, statusOverridesAsr);
     return;
   }
 
@@ -317,7 +320,7 @@ function renderAsramaSpreadsheet() {
     let countH = 0, countI = 0, countA = 0, totalJP = 0;
     const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
 
-    const isLaju = (statusSantriAsrama[santri.pin] === 'laju' || statusSantriAsrama[santri.pin] === 'kantin');
+    const isLaju = (effAsr[santri.pin] === 'laju' || effAsr[santri.pin] === 'kantin');
 
     let sessionCells = '';
     dateList.forEach(d => {
@@ -333,7 +336,7 @@ function renderAsramaSpreadsheet() {
             specialLiburAsrama,
             settingMalamSabtuPerTanggal,
             holidaysData,
-            statusSantriAsrama,
+            statusSantriAsrama: effAsr,
             tglMulaiLajuSantri,
             tanggalMulaiSantri,
             cutiSantri,
@@ -370,7 +373,7 @@ function renderAsramaSpreadsheet() {
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const isCutiAsrNow = (statusSantriAsrama && statusSantriAsrama[santri.pin] === 'cuti');
+    const isCutiAsrNow = (effAsr && effAsr[santri.pin] === 'cuti');
 
     const sName = santri.name || santri.nama || santri.pin;
     html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
@@ -411,8 +414,16 @@ function renderMDNUSpreadsheet() {
   const filterKelas = document.getElementById('selectKelasMDNU').value;
   const hideEmptyLibur = true; // REVISI SENIOR: AUTO HIDE LIBUR SELALU TRUE
 
-  // Filter santri
-  let list = getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !isSantriBoyong(s));
+  const cfg = getNormalizedSemesterConfig();
+  const builtMdn = (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.buildSpreadsheetSantriList)
+    ? window.PPNUSemesterArchiveHelper.buildSpreadsheetSantriList({
+        periodVal: monthVal, category: 'mdnu', semesterConfig: cfg, semesterArchives,
+        liveMasterList: getSantriMasterList(), statusSantriAsrama, statusSantriMDNU, tglMulaiLajuSantri,
+      })
+    : { list: getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !isSantriBoyong(s)), effectiveStatusAsrama: statusSantriAsrama, effectiveStatusMDNU: statusSantriMDNU };
+  let list = builtMdn.list;
+  const effAsr = builtMdn.effectiveStatusAsrama;
+  const effMdn = builtMdn.effectiveStatusMDNU;
   if (filterKelas !== 'all') {
     list = list.filter(s => matchSantriClass(s, filterKelas));
   }
@@ -428,12 +439,13 @@ function renderMDNUSpreadsheet() {
     });
   }
 
-  const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur);
+  const statusOverridesMdn = { statusAsrama: effAsr, statusMDNU: effMdn };
+  const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur, statusOverridesMdn);
   const summaryMdn = isSantriSummaryPeriod(monthVal);
   const navMdn = document.getElementById('scrollNavMDNU');
   if (navMdn) navMdn.classList.toggle('hidden', summaryMdn);
   if (summaryMdn) {
-    renderSantriSummaryTable('mdnu', table, list, monthVal, namaBulanLabel, filterKelas);
+    renderSantriSummaryTable('mdnu', table, list, monthVal, namaBulanLabel, filterKelas, statusOverridesMdn);
     return;
   }
 
@@ -524,7 +536,7 @@ function renderMDNUSpreadsheet() {
             settingMalamSabtuPerTanggal,
             holidaysData,
             tanggalMulaiSantri,
-            statusSantriMDNU,
+            statusSantriMDNU: effMdn,
             cutiSantri,
             dispensasiSantri,
           })
@@ -554,7 +566,7 @@ function renderMDNUSpreadsheet() {
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const isCutiMdnNow = (statusSantriMDNU && statusSantriMDNU[santri.pin] === 'cuti');
+    const isCutiMdnNow = (effMdn && effMdn[santri.pin] === 'cuti');
 
     const sName = santri.name || santri.nama || santri.pin;
     html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">

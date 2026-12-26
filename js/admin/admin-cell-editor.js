@@ -444,27 +444,32 @@ function exportToExcel(category) {
     dayOfWeek: d.dayOfWeek,
   }));
 
-  const isBoyong = (s) => (statusSantriAsrama[s.pin] === 'boyong' || statusSantriMDNU[s.pin] === 'boyong' || s.status === 'boyong');
   const exportStartISO = resolvedExp.minStartISO || '';
+  const isPutriAsrActive = (category === 'asrama' && window.PPNUAsramaPutriRules)
+    ? PPNUAsramaPutriRules.isActiveForPeriod(monthVal, cfg)
+    : false;
+  const filterStatusAsr = document.getElementById('selectStatusAsrama')?.value || 'mukim';
+  const builtExp = (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.buildSpreadsheetSantriList)
+    ? window.PPNUSemesterArchiveHelper.buildSpreadsheetSantriList({
+        periodVal: monthVal,
+        category,
+        semesterConfig: cfg,
+        semesterArchives,
+        liveMasterList: getSantriMasterList(),
+        statusSantriAsrama,
+        statusSantriMDNU,
+        tglMulaiLajuSantri,
+        filterStatus: category === 'asrama' ? filterStatusAsr : 'all',
+        periodStartISO: exportStartISO,
+        isPutriAsrActive,
+      })
+    : { list: getSantriMasterList().filter(s => s.pin && s.pin !== '-' && !isSantriBoyong(s)), effectiveStatusAsrama: statusSantriAsrama, effectiveStatusMDNU: statusSantriMDNU };
 
-  let santriList = getSantriMasterList().filter(s => s.pin && s.pin !== '-');
+  let santriList = builtExp.list;
+  const effAsr = builtExp.effectiveStatusAsrama;
+  const effMdn = builtExp.effectiveStatusMDNU;
+
   if (category === 'asrama') {
-    const isPutriAsrActive = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(monthVal, cfg) : false;
-    santriList = santriList.filter(s => isPutriAsrActive || !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
-    const filterStatus = document.getElementById('selectStatusAsrama')?.value || 'mukim';
-    if (filterStatus === 'mukim') {
-      santriList = santriList.filter(s => {
-        if (isBoyong(s)) return false;
-        const st = (statusSantriAsrama && statusSantriAsrama[s.pin]) || s.status;
-        if (st === 'laju' || st === 'kantin') {
-          const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[s.pin]) || s.tglMulaiLaju;
-          return Boolean(tglLaju && exportStartISO && exportStartISO < tglLaju);
-        }
-        return true;
-      });
-    } else {
-      santriList = santriList.filter(s => !isBoyong(s));
-    }
     const filterKelas = document.getElementById('selectKelasAsrama')?.value || 'all';
     if (filterKelas === 'putra') {
       santriList = santriList.filter(s => !(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(s.pin)));
@@ -474,12 +479,12 @@ function exportToExcel(category) {
       santriList = santriList.filter(s => matchSantriClass(s, filterKelas));
     }
   } else {
-    santriList = santriList.filter(s => !isBoyong(s));
     const filterKelas = document.getElementById('selectKelasMDNU')?.value || 'all';
     if (filterKelas !== 'all') {
       santriList = santriList.filter(s => matchSantriClass(s, filterKelas));
     }
   }
+  santriList.sort(compareSantri);
 
   // Bangun Matrix Data Excel
   const headers = ['No', 'PIN', 'Nama Santri', 'Kelas'];
@@ -496,7 +501,7 @@ function exportToExcel(category) {
 
   santriList.forEach((s, idx) => {
     let countH = 0, countI = 0, countA = 0, countT = 0;
-    const row = [idx + 1, s.pin, s.name, s.kelas];
+    const row = [idx + 1, s.pin, s.name || s.nama || s.pin, s.kelas || '-'];
 
     exportDates.forEach(ed => {
       const dateISO = ed.dateISO;
@@ -515,7 +520,7 @@ function exportToExcel(category) {
               specialLiburAsrama,
               settingMalamSabtuPerTanggal,
               holidaysData,
-              statusSantriAsrama,
+              statusSantriAsrama: effAsr,
               tglMulaiLajuSantri,
               tanggalMulaiSantri,
               cutiSantri,
@@ -540,7 +545,7 @@ function exportToExcel(category) {
               settingMalamSabtuPerTanggal,
               holidaysData,
               tanggalMulaiSantri,
-              statusSantriMDNU,
+              statusSantriMDNU: effMdn,
               cutiSantri,
               dispensasiSantri,
             })

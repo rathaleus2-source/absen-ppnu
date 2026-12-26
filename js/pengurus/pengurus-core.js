@@ -45,6 +45,7 @@ window.addEventListener('DOMContentLoaded', () => {
   startLiveClock();
   populateKontrolPeriodeOptions();
   populateIzinMonthOptions();
+  if (typeof populateNakalTakzirPeriodeOptions === 'function') populateNakalTakzirPeriodeOptions();
   loadOfflineFirstData();
   initFirebase();
   checkAuthSession();
@@ -323,6 +324,7 @@ function loadOfflineFirstData() {
     populateIzinSantriDropdown();
     if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
     populateIzinMonthOptions();
+    if (typeof populateNakalTakzirPeriodeOptions === 'function') populateNakalTakzirPeriodeOptions();
     populatePemberiIzinDatalist();
   } catch (e) {
     console.warn('Gagal membaca cache santri:', e);
@@ -374,6 +376,8 @@ function startPengurusDataListeners() {
         if (window.PPNUAsramaPutriRules) PPNUAsramaPutriRules.setStartDateFromSemesterConfig(semesterConfig);
         try { localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(semesterConfig)); } catch (e) {}
         populateKontrolPeriodeOptions();
+        populateIzinMonthOptions();
+        if (typeof populateNakalTakzirPeriodeOptions === 'function') populateNakalTakzirPeriodeOptions();
         schedulePengurusRender();
       }
     });

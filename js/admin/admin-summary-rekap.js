@@ -109,11 +109,14 @@ function computeAdminSummaryRow(santri, category, periodVal, dateList) {
           countA += Number(c.alpha || 0) + Number(c.takzir || 0);
         }
       });
-      const liveDates = (dateList || []).filter(d => !coveredRanges.some(([st, en]) => d.dateISO >= st && d.dateISO <= en));
-      const live = evalAdminLiveCounts(pin, category, liveDates);
-      countH += live.countH;
-      countI += live.countI;
-      countA += live.countA;
+      const isBoyongLive = (statusSantriAsrama && statusSantriAsrama[pin] === 'boyong') || (statusSantriMDNU && statusSantriMDNU[pin] === 'boyong');
+      if (!isBoyongLive) {
+        const liveDates = (dateList || []).filter(d => !coveredRanges.some(([st, en]) => d.dateISO >= st && d.dateISO <= en));
+        const live = evalAdminLiveCounts(pin, category, liveDates);
+        countH += live.countH;
+        countI += live.countI;
+        countA += live.countA;
+      }
       return { countH, countI, countA, totalJP: countH + countI + countA, fromSnapshot: true };
     }
   }
@@ -122,7 +125,9 @@ function computeAdminSummaryRow(santri, category, periodVal, dateList) {
   return { ...live, fromSnapshot: false };
 }
 
-function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabel, dateList, filterKelas) {
+function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabel, dateList, filterKelas, statusOverrides = null) {
+  const effAsr = (statusOverrides && statusOverrides.statusAsrama) || statusSantriAsrama;
+  const effMdn = (statusOverrides && statusOverrides.statusMDNU) || statusSantriMDNU;
   const isAsr = (category === 'asrama');
   const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
   const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
@@ -163,7 +168,7 @@ function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabe
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const statusMap = isAsr ? statusSantriAsrama : statusSantriMDNU;
+    const statusMap = isAsr ? effAsr : effMdn;
     const stNow = statusMap && statusMap[santri.pin];
     const isLaju = isAsr && (stNow === 'laju' || stNow === 'kantin');
     const isCuti = (stNow === 'cuti');

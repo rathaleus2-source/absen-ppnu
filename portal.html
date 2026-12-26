@@ -195,14 +195,18 @@
           <span id="cloudConnText">Menghubungkan...</span>
         </span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5 text-[11px] font-medium text-slate-600">
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Pembaruan Terakhir</div>
-          <div id="cloudLastSyncText" class="font-mono text-slate-800 font-bold truncate">Memuat...</div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5 text-[11px] font-medium text-slate-600">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 sm:flex-col sm:items-start sm:gap-0.5">
+          <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wide shrink-0">Periode Aktif</div>
+          <div id="portalActivePeriodText" class="text-emerald-800 font-bold truncate max-w-full">⭐ Semester 1</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Jadwal Hari Ini</div>
-          <div id="todayScheduleStatus" class="text-slate-800 font-bold truncate">Memeriksa...</div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 sm:flex-col sm:items-start sm:gap-0.5">
+          <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wide shrink-0">Pembaruan Terakhir</div>
+          <div id="cloudLastSyncText" class="font-mono text-slate-800 font-bold truncate max-w-full">Memuat...</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 sm:flex-col sm:items-start sm:gap-0.5">
+          <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wide shrink-0">Jadwal Hari Ini</div>
+          <div id="todayScheduleStatus" class="text-slate-800 font-bold truncate max-w-full">Memeriksa...</div>
         </div>
       </div>
     </section>
@@ -219,9 +223,26 @@
   <script src="js/config.js?v=2.6.6"></script>
   <script src="js/session-rules.js?v=2.6.6"></script>
   <script src="js/session-cell-eval.js?v=2.6.6"></script>
+  <script src="js/semester-archive-helper.js?v=2.8.2"></script>
   <script>
     let holidaysData = {};
     let isCloudConnected = false;
+    let portalSemesterConfig = null;
+
+    function updateActivePeriodCard(rawCfg) {
+      const el = document.getElementById('portalActivePeriodText');
+      if (!el) return;
+      let label = '⭐ Semester 1';
+      if (window.PPNUSemesterArchiveHelper && window.PPNUSemesterArchiveHelper.buildSimplePeriodOptions) {
+        const res = window.PPNUSemesterArchiveHelper.buildSimplePeriodOptions({ config: rawCfg });
+        const activeOpt = (res.options || []).find(o => o.value === res.defaultVal) || (res.options || [])[0];
+        if (activeOpt && activeOpt.label) {
+          label = activeOpt.label.replace(/\s+—\s+Aktif$/, '').trim();
+        }
+      }
+      el.textContent = label;
+      el.title = `Periode semester aktif: ${label}`;
+    }
 
     function formatLastSyncWIB(isoStr) {
       if (!isoStr) return 'Belum tercatat';
@@ -290,6 +311,15 @@
           holidaysData = snap.val() || {};
           updateClock();
         });
+
+        db.ref(`${root}/semesterConfig`).on('value', snap => {
+          const rawVal = snap.val();
+          if (rawVal && typeof rawVal === 'object') {
+            portalSemesterConfig = rawVal;
+            try { localStorage.setItem('ppnu_cached_semesterConfig', JSON.stringify(rawVal)); } catch (e) {}
+          }
+          updateActivePeriodCard(portalSemesterConfig);
+        });
       } catch (err) {
         console.warn('Portal Firebase init warning:', err);
       }
@@ -333,6 +363,11 @@
       document.getElementById('liveSessionBadge').innerText = sessionName;
     }
 
+    try {
+      const cachedSem = localStorage.getItem('ppnu_cached_semesterConfig');
+      if (cachedSem) portalSemesterConfig = JSON.parse(cachedSem);
+    } catch (e) {}
+    updateActivePeriodCard(portalSemesterConfig);
     initPortalFirebase();
     updateClock();
     setInterval(updateClock, 1000);
