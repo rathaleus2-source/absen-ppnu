@@ -81,6 +81,162 @@
       background: rgba(148, 163, 184, 0.35);
       border-radius: 9999px;
     }
+    .izin-print-mount {
+      display: none;
+    }
+    .izin-print-sheet {
+      display: flex;
+      align-items: stretch;
+      width: 277mm;
+      min-height: 188mm;
+      background: #ffffff;
+      color: #111827;
+      font-family: "Times New Roman", Georgia, serif;
+      box-sizing: border-box;
+      margin: 0 auto;
+    }
+    .izin-print-half {
+      flex: 1 1 50%;
+      padding: 3mm 4.5mm;
+      box-sizing: border-box;
+      display: flex;
+    }
+    .izin-print-cutline {
+      width: 0;
+      border-left: 1px dashed #94a3b8;
+      margin: 2mm 0;
+    }
+    .izin-surat-card {
+      flex: 1;
+      border: 2.2pt solid #111111;
+      padding: 1.4mm;
+      box-sizing: border-box;
+      display: flex;
+    }
+    .izin-surat-inner {
+      flex: 1;
+      border: 0.75pt solid #111111;
+      padding: 5.5mm 6.5mm;
+      box-sizing: border-box;
+      font-size: 10pt;
+      line-height: 1.36;
+      display: flex;
+      flex-direction: column;
+    }
+    .izin-hdr-table, .izin-detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2.5mm;
+    }
+    .izin-hdr-table td, .izin-detail-table td {
+      vertical-align: top;
+      padding: 0.5mm 0;
+    }
+    .izin-hdr-lbl { width: 16mm; }
+    .izin-hdr-sep, .izin-dt-sep { width: 3.5mm; text-align: center; }
+    .izin-dt-lbl { width: 36mm; }
+    .izin-blank-num {
+      display: inline-block;
+      min-width: 12mm;
+      border-bottom: 0.75pt dotted #111111;
+    }
+    .izin-recipient {
+      margin: 2mm 0 3mm 0;
+    }
+    .izin-tempat {
+      padding-left: 8mm;
+    }
+    .izin-salam {
+      margin: 2mm 0;
+    }
+    .izin-intro {
+      margin-bottom: 1.5mm;
+    }
+    .izin-identity-table {
+      margin-left: 3mm;
+      width: calc(100% - 3mm);
+    }
+    .izin-paragraph {
+      margin: 2mm 0;
+      text-align: justify;
+    }
+    .izin-activities {
+      margin: 1.5mm 0 2.5mm 0;
+    }
+    .izin-act-list {
+      margin-top: 1.2mm;
+      padding-left: 4mm;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5mm 3mm;
+    }
+    .izin-act-plain {
+      display: inline-block;
+      padding: 0.5mm 2mm;
+    }
+    .izin-act-circled {
+      display: inline-block;
+      border: 1.3pt solid #111111;
+      border-radius: 999px;
+      padding: 0.5mm 2.8mm;
+      font-weight: 700;
+    }
+    .izin-date-right {
+      text-align: right;
+      margin-top: auto;
+      padding-top: 3mm;
+      margin-bottom: 2mm;
+    }
+    .izin-sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6mm;
+      text-align: center;
+      margin-top: 1mm;
+    }
+    .izin-sig-role {
+      font-weight: 600;
+    }
+    .izin-sig-space {
+      height: 15mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .izin-wa-stamp {
+      display: inline-block;
+      border: 1.1pt solid #111111;
+      border-radius: 3px;
+      padding: 1.2mm 2.5mm;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 7.5pt;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 6mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > *:not(#izinPrintMount) {
+        display: none !important;
+      }
+      #izinPrintMount {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .izin-print-sheet {
+        width: 100% !important;
+        min-height: 192mm !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen select-none">
@@ -235,23 +391,30 @@
 
     <!-- ================= TAB 1: SURAT IZIN SANTRI ================= -->
     <section id="panelIzin" class="space-y-3">
-      <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl space-y-1">
+      <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl space-y-1.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
-            <span>📄</span> Perizinan Berbayar Pos Keamanan
+            <span>📄</span> Perizinan Berjenjang &amp; Berbayar Pos Keamanan
           </div>
-          <span id="pillQrisStatusPengurus" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">QRIS Santri: Disembunyikan</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="pillApprovalStatusPengurus" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">WA Pimpinan: Belum Diatur</span>
+            <span id="pillQrisStatusPengurus" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">QRIS Santri: Disembunyikan</span>
+          </div>
         </div>
         <p class="text-[11px] text-emerald-900 leading-relaxed">
-          Izin baru masuk sebagai <b>Menunggu Pembayaran</b>. Absensi <b>Asrama &amp; MDNU</b> baru berubah menjadi <b>I</b> setelah Pengurus klik <b>ACC Lunas</b> (atau balas <code class="font-mono bg-white px-1 rounded">acc &lt;no&gt;</code> di Grup WA Pengurus).
+          <b>1 Hari</b> langsung ke pembayaran QRIS. <b>2 Hari</b> wajib ACC <b>Lurah</b> dulu, <b>&ge; 3 Hari</b> estafet <b>Lurah &rarr; Bidang Kepesantrenan</b>. Absensi baru berubah jadi <b>I</b> setelah <b>ACC Lunas</b>.
         </p>
       </div>
 
-      <!-- 3 KARTU RINGKASAN & FILTER IZIN -->
-      <div class="grid grid-cols-3 gap-2">
+      <!-- 4 KARTU RINGKASAN & FILTER IZIN -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button type="button" onclick="setIzinQuickFilter('all')" id="btnIzinFilterAll" class="text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Semua Izin</div>
           <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinAll">0</div>
+        </button>
+        <button type="button" onclick="setIzinQuickFilter('approval')" id="btnIzinFilterApproval" class="text-left p-3 rounded-2xl border border-teal-200 bg-teal-50 text-teal-950 hover:bg-teal-100/70 shadow-sm transition active:scale-[0.98]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800">ACC Pimpinan</div>
+          <div class="text-xl font-extrabold font-mono mt-0.5" id="statIzinApproval">0</div>
         </button>
         <button type="button" onclick="setIzinQuickFilter('pending')" id="btnIzinFilterPending" class="text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/70 shadow-sm transition active:scale-[0.98]">
           <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Perlu Bayar / ACC</div>
@@ -266,8 +429,11 @@
       <!-- TOOLBAR AKSI & FILTER SURAT IZIN -->
       <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-          <button type="button" onclick="openModalIzin()" class="col-span-2 sm:flex-1 min-h-[44px] sm:min-w-[200px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition">
+          <button type="button" onclick="openModalIzin()" class="col-span-2 sm:flex-1 min-h-[44px] sm:min-w-[190px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition">
             <span>+ Input Surat Izin Baru</span>
+          </button>
+          <button type="button" onclick="openModalIzinApprovalConfig()" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
+            <span class="truncate">🏛️ WA Pimpinan</span>
           </button>
           <button type="button" onclick="openModalSantriContacts()" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
             <span class="truncate">📒 Kontak WA</span>
@@ -611,6 +777,7 @@
           <div id="izinDatePreviewBox" class="text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 flex-wrap">
             <span>-</span>
           </div>
+          <div id="izinApprovalTierHint" class="hidden text-[11px] px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 leading-relaxed"></div>
         </div>
 
         <!-- MODE SESI IZIN -->
@@ -822,6 +989,103 @@
     </div>
   </div>
 
+  <!-- ================= MODAL PENGATURAN WA PIMPINAN (PRIVAT) ================= -->
+  <div id="modalIzinApprovalConfig" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-4 hidden" onclick="closeModalIzinApprovalConfig()">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="bg-slate-900 text-white p-4 relative shrink-0">
+        <button type="button" onclick="closeModalIzinApprovalConfig()" aria-label="Tutup pengaturan WA pimpinan" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-xs">✕</button>
+        <span class="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30">NODE PRIVAT • ANTI PUBLIK</span>
+        <h3 class="text-sm sm:text-base font-extrabold mt-1 text-white">Nomor WA Pimpinan (Persetujuan Izin &ge; 2 Hari)</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5">Dipakai Bot WA untuk japri Lurah &amp; Bidang Kepesantrenan dan memverifikasi balasan ACC asli.</p>
+      </div>
+
+      <form onsubmit="handleSaveIzinApprovalConfig(event)" class="flex flex-col min-h-0 flex-1 overflow-hidden text-xs">
+        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="cfgAppLurahNama" class="block font-bold text-slate-700 mb-1">Sebutan / Nama Lurah</label>
+              <input type="text" id="cfgAppLurahNama" value="Ketua Pondok" placeholder="Ketua Pondok" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900" required>
+            </div>
+            <div>
+              <label for="cfgAppLurahWa" class="block font-bold text-slate-700 mb-1">No. WA Asli Lurah</label>
+              <input type="tel" id="cfgAppLurahWa" placeholder="08xx / 628xx" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="cfgAppKepNama" class="block font-bold text-slate-700 mb-1">Sebutan / Nama Kepesantrenan</label>
+              <input type="text" id="cfgAppKepNama" value="Bidang Kepesantrenan" placeholder="Bidang Kepesantrenan" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900" required>
+            </div>
+            <div>
+              <label for="cfgAppKepWa" class="block font-bold text-slate-700 mb-1">No. WA Asli Kepesantrenan</label>
+              <input type="tel" id="cfgAppKepWa" placeholder="08xx / 628xx" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="cfgAppAutoNotifyWa" checked class="mt-0.5 rounded text-emerald-700 w-4 h-4">
+            <span>
+              <span class="block font-bold text-slate-900">Kirim Notifikasi WA Otomatis ke Pimpinan</span>
+              <span class="block text-[11px] text-slate-600 mt-0.5">Saat surat &ge; 2 hari disimpan, Bot WA mengirim detail izin &amp; % Alpha santri ke WA Lurah (estafet ke Kepesantrenan untuk &ge; 3 hari).</span>
+            </span>
+          </label>
+
+          <p class="text-[10.5px] text-slate-500 leading-relaxed">
+            Nomor ini disimpan di node privat Firebase <code class="font-mono">izinApprovalConfig</code> (tertutup 100% dari publik/santri). Jika belum diisi, jalur cadangan TTD basah &amp; verifikasi di Portal tetap berjalan.
+          </p>
+        </div>
+
+        <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2 shrink-0">
+          <button type="button" onclick="closeModalIzinApprovalConfig()" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs transition">
+            Batal
+          </button>
+          <button type="submit" id="btnSaveIzinApprovalConfig" class="min-h-[44px] flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm">
+            Simpan WA Pimpinan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PRATINJAU & CETAK SURAT RESMI PPNU ================= -->
+  <div id="modalPrintSuratIzin" class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-2 sm:p-4 hidden" onclick="closeModalPrintSuratIzin()">
+    <div class="bg-white rounded-3xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="bg-slate-900 text-white p-4 relative shrink-0">
+        <button type="button" onclick="closeModalPrintSuratIzin()" aria-label="Tutup pratinjau cetak surat" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-xs">✕</button>
+        <span id="printSuratTemplateBadge" class="inline-block max-w-[calc(100%-2.75rem)] truncate text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30">Template A</span>
+        <h3 id="printSuratTitle" class="text-sm sm:text-base font-extrabold mt-1 text-white pr-10 truncate">Cetak Surat Izin Resmi</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5">Format A4 Landscape (2 lembar identik kiri-kanan, siap gunting).</p>
+      </div>
+
+      <div class="p-3 sm:p-4 space-y-3 overflow-y-auto flex-1 bg-slate-100">
+        <div class="bg-white border border-slate-200 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer text-slate-800 font-semibold">
+            <input type="checkbox" id="chkPrintBlankoTtd" onchange="togglePrintBlankoMode()" class="rounded text-emerald-700 w-4 h-4">
+            <span>Kosongkan stempel ACC WA (cetak blanko TTD basah)</span>
+          </label>
+          <span class="text-[10.5px] text-slate-500">Geser ke samping di HP untuk mengecek lembar kiri &amp; kanan.</span>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-300 bg-slate-200/70 p-3">
+          <div id="printSuratPreviewHost" class="min-w-max"></div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeModalPrintSuratIzin()" class="min-h-[44px] flex-1 sm:flex-none sm:px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+          Tutup
+        </button>
+        <button type="button" onclick="triggerPrintSuratIzin()" class="min-h-[44px] flex-1 sm:ml-auto sm:flex-none sm:px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5">
+          <span>🖨️ Cetak / Simpan PDF (A4 Landscape)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOUNT KHUSUS @MEDIA PRINT -->
+  <div id="izinPrintMount" class="izin-print-mount" aria-hidden="true"></div>
+
   <!-- TOAST NOTIFIKASI -->
   <div id="toastNotification" class="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-xl border border-slate-800 transition-all opacity-0 pointer-events-none translate-y-3 flex items-center gap-2">
     <span id="toastIcon">✅</span>
@@ -838,10 +1102,12 @@
   <script src="js/semester-period.js?v=2.6.6"></script>
   <script src="js/santri-store.js?v=2.7.3"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
-  <script src="js/pengurus/pengurus-core.js?v=2.7.3"></script>
-  <script src="js/pengurus/pengurus-izin-payment.js?v=2.7.0"></script>
-  <script src="js/pengurus/pengurus-izin-form.js?v=2.7.0"></script>
-  <script src="js/pengurus/pengurus-izin-list.js?v=2.7.0"></script>
+  <script src="js/pengurus/pengurus-core.js?v=2.8.0"></script>
+  <script src="js/pengurus/pengurus-izin-approval.js?v=2.8.0"></script>
+  <script src="js/pengurus/pengurus-izin-print.js?v=2.8.0"></script>
+  <script src="js/pengurus/pengurus-izin-payment.js?v=2.8.0"></script>
+  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.0"></script>
+  <script src="js/pengurus/pengurus-izin-list.js?v=2.8.0"></script>
   <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.6.8"></script>
   <script src="js/pengurus/pengurus-kontrol.js?v=2.6.8"></script>
 </body>

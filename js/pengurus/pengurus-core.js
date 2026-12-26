@@ -124,11 +124,12 @@ function clearSensitivePengurusCache() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '';
   });
-  ['statIzinAll', 'statIzinPending', 'statIzinHariIni', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount', 'badgeSantriContactsCount'].forEach(id => {
+  ['statIzinAll', 'statIzinApproval', 'statIzinPending', 'statIzinHariIni', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount', 'badgeSantriContactsCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = '0';
   });
   if (typeof clearPengurusPaymentCache === 'function') clearPengurusPaymentCache();
+  if (typeof clearPengurusApprovalCache === 'function') clearPengurusApprovalCache();
   ['badgeKontrolCount', 'badgeNakalCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -167,6 +168,8 @@ function showAuthGate() {
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
   if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
+  if (typeof closeModalIzinApprovalConfig === 'function') closeModalIzinApprovalConfig();
+  if (typeof closeModalPrintSuratIzin === 'function') closeModalPrintSuratIzin();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.classList.remove('hidden');
   const chk = document.getElementById('pengurusAuthCheckingSection');
@@ -542,6 +545,7 @@ function startPengurusDataListeners() {
     });
 
     if (typeof attachPengurusPaymentListeners === 'function') attachPengurusPaymentListeners();
+    if (typeof attachPengurusApprovalListeners === 'function') attachPengurusApprovalListeners();
 
   } catch (err) {
     console.error('Firebase error pengurus:', err);
@@ -601,6 +605,8 @@ document.addEventListener('keydown', (e) => {
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
   if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
+  if (typeof closeModalIzinApprovalConfig === 'function') closeModalIzinApprovalConfig();
+  if (typeof closeModalPrintSuratIzin === 'function') closeModalPrintSuratIzin();
   toggleMobileSidebarPengurus(false);
 });
 

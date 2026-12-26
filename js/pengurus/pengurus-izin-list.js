@@ -132,17 +132,18 @@ function selesaikanTakzirIzin(izinId) {
 }
 
 function setIzinQuickFilter(filter) {
-  izinQuickFilter = (filter === 'hari_ini' || filter === 'pending') ? filter : 'all';
+  izinQuickFilter = (filter === 'hari_ini' || filter === 'pending' || filter === 'approval') ? filter : 'all';
   updateIzinFilterButtons();
   renderIzinList();
 }
 
 function updateIzinFilterButtons() {
-  if (izinQuickFilter !== 'all' && izinQuickFilter !== 'hari_ini' && izinQuickFilter !== 'pending') {
+  if (izinQuickFilter !== 'all' && izinQuickFilter !== 'hari_ini' && izinQuickFilter !== 'pending' && izinQuickFilter !== 'approval') {
     izinQuickFilter = 'all';
   }
   const map = {
     all: { id: 'btnIzinFilterAll', active: 'text-left p-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 shadow-sm transition active:scale-[0.98]' },
+    approval: { id: 'btnIzinFilterApproval', active: 'text-left p-3 rounded-2xl border-2 border-teal-700 bg-teal-700 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-teal-200 bg-teal-50 text-teal-950 hover:bg-teal-100/70 shadow-sm transition active:scale-[0.98]' },
     pending: { id: 'btnIzinFilterPending', active: 'text-left p-3 rounded-2xl border-2 border-amber-700 bg-amber-700 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/70 shadow-sm transition active:scale-[0.98]' },
     hari_ini: { id: 'btnIzinFilterHariIni', active: 'text-left p-3 rounded-2xl border-2 border-emerald-700 bg-emerald-700 text-white shadow-sm transition active:scale-[0.98]', idle: 'text-left p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/70 shadow-sm transition active:scale-[0.98]' },
   };
@@ -159,6 +160,7 @@ function updateIzinFilterButtons() {
       } else {
         const idleLblMap = {
           all: 'text-[10px] font-bold uppercase tracking-wider text-slate-500',
+          approval: 'text-[10px] font-bold uppercase tracking-wider text-teal-800',
           pending: 'text-[10px] font-bold uppercase tracking-wider text-amber-800',
           hari_ini: 'text-[10px] font-bold uppercase tracking-wider text-emerald-700',
         };
@@ -204,14 +206,15 @@ function renderIzinList() {
 
   const baseItems = Object.values(suratIzinMap || {}).filter(item => item && item.pin).map(item => {
     const payStatus = typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(item) : 'paid_valid';
+    const appStatus = typeof getEffectiveIzinApprovalStatus === 'function' ? getEffectiveIzinApprovalStatus(item) : 'not_required';
     const isPaid = payStatus === 'paid_valid';
-    const isPending = !isPaid;
+    const isApprovalQueue = payStatus === 'awaiting_approval' || payStatus === 'approval_rejected';
+    const isPending = !isPaid && !isApprovalQueue;
     const isActiveToday = Boolean(item.tglMulai && item.tglSelesai && item.tglMulai <= todayISO && todayISO <= item.tglSelesai);
     const isUpcoming = Boolean(item.tglMulai && item.tglMulai > todayISO);
-    return { item, payStatus, isPaid, isPending, isActiveToday, isUpcoming };
+    return { item, payStatus, appStatus, isPaid, isApprovalQueue, isPending, isActiveToday, isUpcoming };
   });
 
-  // Terapkan filter Bulan & Kategori sebelum hitung 3 KPI kartu
   const scoped = baseItems.filter(({ item }) => {
     if (monthFilter !== 'all') {
       const mStart = (item.tglMulai || '').slice(0, 7);
@@ -223,21 +226,26 @@ function renderIzinList() {
   });
 
   const statAll = scoped.length;
+  let statApproval = 0;
   let statPending = 0;
   let statHariIni = 0;
-  scoped.forEach(({ isPaid, isPending, isActiveToday }) => {
+  scoped.forEach(({ isPaid, isApprovalQueue, isPending, isActiveToday }) => {
+    if (isApprovalQueue) statApproval++;
     if (isPending) statPending++;
     if (isPaid && isActiveToday) statHariIni++;
   });
 
   const elAll = document.getElementById('statIzinAll');
+  const elApproval = document.getElementById('statIzinApproval');
   const elPending = document.getElementById('statIzinPending');
   const elHari = document.getElementById('statIzinHariIni');
   if (elAll) elAll.innerText = statAll;
+  if (elApproval) elApproval.innerText = statApproval;
   if (elPending) elPending.innerText = statPending;
   if (elHari) elHari.innerText = statHariIni;
 
-  let filtered = scoped.filter(({ isPaid, isPending, isActiveToday }) => {
+  let filtered = scoped.filter(({ isPaid, isApprovalQueue, isPending, isActiveToday }) => {
+    if (izinQuickFilter === 'approval') return isApprovalQueue;
     if (izinQuickFilter === 'pending') return isPending;
     if (izinQuickFilter === 'hari_ini') return isPaid && isActiveToday;
     return true;
@@ -253,11 +261,10 @@ function renderIzinList() {
     });
   }
 
-  // Prioritaskan Bukti Masuk > Menunggu Bayar > Ditolak > Sah Aktif Hari Ini > terbaru
-  const payPriority = { proof_received: 1, pending_payment: 2, rejected: 3, paid_valid: 4 };
+  const payPriority = { proof_received: 1, awaiting_approval: 2, pending_payment: 3, rejected: 4, approval_rejected: 5, paid_valid: 6 };
   filtered.sort((a, b) => {
-    const pA = payPriority[a.payStatus] || 4;
-    const pB = payPriority[b.payStatus] || 4;
+    const pA = payPriority[a.payStatus] || 6;
+    const pB = payPriority[b.payStatus] || 6;
     if (pA !== pB) return pA - pB;
     if (a.isActiveToday !== b.isActiveToday) return a.isActiveToday ? -1 : 1;
     return String(b.item.updatedAt || b.item.tglMulai || '').localeCompare(String(a.item.updatedAt || a.item.tglMulai || ''));
@@ -284,16 +291,18 @@ function renderIzinList() {
   }
 
   let html = '';
-  filtered.forEach(({ item, payStatus, isPaid, isActiveToday, isUpcoming }) => {
+  filtered.forEach(({ item, payStatus, appStatus, isPaid, isActiveToday, isUpcoming }) => {
     const sId = escapeJs(String(item.id || ''));
     let borderCls = 'border-slate-200 bg-white';
     let statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Selesai</span>`;
 
     if (payStatus === 'proof_received') {
       borderCls = 'border-sky-300 bg-sky-50/35';
-    } else if (payStatus === 'pending_payment') {
+    } else if (appStatus === 'awaiting_kepesantrenan') {
+      borderCls = 'border-teal-300 bg-teal-50/30';
+    } else if (payStatus === 'awaiting_approval' || payStatus === 'pending_payment') {
       borderCls = 'border-amber-300 bg-amber-50/25';
-    } else if (payStatus === 'rejected') {
+    } else if (payStatus === 'rejected' || payStatus === 'approval_rejected') {
       borderCls = 'border-rose-300 bg-rose-50/25';
     } else if (isActiveToday) {
       borderCls = 'border-emerald-200 bg-emerald-50/20';
@@ -311,6 +320,9 @@ function renderIzinList() {
       statusBadge = '';
     }
 
+    const appBadgeHtml = typeof renderIzinApprovalBadge === 'function' ? renderIzinApprovalBadge(item) : '';
+    const appDetailsHtml = typeof renderIzinApprovalDetailsBlock === 'function' ? renderIzinApprovalDetailsBlock(item) : '';
+    const appActionsHtml = typeof renderIzinApprovalActionButtons === 'function' ? renderIzinApprovalActionButtons(item, sId) : '';
     const payBadgeHtml = typeof renderIzinPaymentBadge === 'function' ? renderIzinPaymentBadge(item) : '';
     const payDetailsHtml = typeof renderIzinPaymentDetailsBlock === 'function' ? renderIzinPaymentDetailsBlock(item) : '';
     const payActionsHtml = typeof renderIzinPaymentActionButtons === 'function' ? renderIzinPaymentActionButtons(item, sId) : '';
@@ -337,6 +349,7 @@ function renderIzinList() {
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">${escapeHtml(item.kategori || 'Izin')}</span>
             </div>
             <div class="flex items-center gap-1 flex-wrap justify-end">
+              ${appBadgeHtml}
               ${payBadgeHtml}
               ${statusBadge}
             </div>
@@ -362,6 +375,7 @@ function renderIzinList() {
               <span class="text-slate-500">Pemberi Izin:</span>
               <span class="font-semibold text-slate-700 text-right">${escapeHtml(item.pemberiIzin || 'Pos Keamanan Pondok')}</span>
             </div>
+            ${appDetailsHtml}
             ${payDetailsHtml}
           </div>
 
@@ -372,7 +386,9 @@ function renderIzinList() {
         </div>
 
         <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+          ${appActionsHtml}
           ${payActionsHtml}
+          <button type="button" onclick="openPrintSuratIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-bold transition">🖨️ Cetak</button>
           <button type="button" onclick="openModalIzin('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">✏️ Edit</button>
           <button type="button" onclick="copySingleIzinWa('${sId}')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">📋 WA</button>
           <button type="button" onclick="batalkanSuratIzin('${sId}')" class="${cancelBtnCls}">${cancelBtnLabel}</button>
@@ -389,7 +405,12 @@ function copySingleIzinWa(izinId) {
   if (!item) return;
   const dateStr = item.tglMulai === item.tglSelesai ? item.tglMulai : `${item.tglMulai} s.d. ${item.tglSelesai}`;
   const st = typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(item) : 'paid_valid';
+  const appSt = typeof getEffectiveIzinApprovalStatus === 'function' ? getEffectiveIzinApprovalStatus(item) : 'not_required';
   const statusLabelMap = {
+    awaiting_approval: appSt === 'awaiting_kepesantrenan'
+      ? 'Menunggu ACC Bidang Kepesantrenan (Belum Bayar/Aktif)'
+      : 'Menunggu ACC Lurah / Ketua Pondok (Belum Bayar/Aktif)',
+    approval_rejected: `Ditolak Pimpinan (${item.rejectedReason || '-'})`,
     pending_payment: 'Menunggu Pembayaran (Belum Aktif ke Absen)',
     proof_received: 'Bukti Diterima (Sedang Dicek Pengurus)',
     paid_valid: 'SAH / LUNAS',

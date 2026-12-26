@@ -450,6 +450,15 @@ function updateIzinDatePreview() {
   if (multiNote) {
     multiNote.classList.toggle('hidden', !(mode === 'custom' && days > 1));
   }
+  const selectedPin = String(document.getElementById('izinSantriPin')?.value || '').toUpperCase().trim();
+  if (typeof updateIzinApprovalTierHint === 'function') {
+    updateIzinApprovalTierHint(days, selectedPin);
+  }
+  const editIdVal = String(document.getElementById('izinEditId')?.value || '').trim();
+  const submitBtn = document.getElementById('btnSimpanIzin');
+  if (submitBtn && !editIdVal) {
+    submitBtn.innerText = days >= 2 ? 'Simpan (Ajukan ACC Pimpinan)' : 'Simpan (Menunggu Bayar)';
+  }
   updateIzinSubmitState();
 }
 
@@ -667,6 +676,9 @@ function handleSimpanSuratIzin(e) {
     ? (typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(existing) : 'paid_valid')
     : 'pending_payment';
   const isValidRecord = existingStatus === 'paid_valid';
+  const approvalMeta = typeof buildInitialIzinApprovalMeta === 'function'
+    ? buildInitialIzinApprovalMeta({ totalDays: effectiveTotalDays, pin, existing, isValidRecord })
+    : { paymentStatus: existingStatus };
 
   const record = {
     ...(existing && typeof existing === 'object' ? existing : {}),
@@ -687,7 +699,7 @@ function handleSimpanSuratIzin(e) {
     pemberiIzin,
     alasan,
     nominalTagihan,
-    paymentStatus: existingStatus,
+    ...approvalMeta,
     keys: mergedKeys,
     createdAt: (existing && existing.createdAt) || nowIso,
     updatedAt: nowIso,
@@ -742,7 +754,9 @@ function handleSimpanSuratIzin(e) {
       populatePemberiIzinDatalist();
       schedulePengurusRender();
       const skipInfo = built.skippedFrozenDates.length > 0 ? ` (${built.skippedFrozenDates.length} tgl freeze dilewati)` : '';
-      if (!existing) {
+      if (!existing && record.paymentStatus === 'awaiting_approval') {
+        showToast(`Izin ${record.nama} (${record.totalDays} hr) tercatat — Menunggu ACC Lurah${skipInfo}`, '🏛️');
+      } else if (!existing) {
         showToast(`Izin ${record.nama} tercatat (Menunggu Pembayaran)${skipInfo}`, '⏳');
       } else {
         showToast(`Perubahan izin ${record.nama} tersimpan${skipInfo}`, '✅');

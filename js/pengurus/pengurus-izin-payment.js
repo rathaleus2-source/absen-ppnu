@@ -11,12 +11,26 @@ const DEFAULT_IZIN_PAYMENT_CONFIG = {
 };
 
 const IZIN_PAYMENT_STATUS_META = {
+  awaiting_approval: {
+    label: 'Menunggu ACC Pimpinan',
+    shortLabel: 'ACC Pimpinan',
+    badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
+    borderCls: 'border-amber-300 bg-amber-50/30',
+    priority: 2,
+  },
+  approval_rejected: {
+    label: 'Ditolak Pimpinan',
+    shortLabel: 'Ditolak Pimpinan',
+    badgeCls: 'bg-rose-100 text-rose-900 border-rose-300',
+    borderCls: 'border-rose-300 bg-rose-50/30',
+    priority: 5,
+  },
   pending_payment: {
     label: 'Menunggu Bayar',
     shortLabel: 'Menunggu Bayar',
     badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
     borderCls: 'border-amber-300 bg-amber-50/30',
-    priority: 2,
+    priority: 3,
   },
   proof_received: {
     label: 'Bukti Masuk • Cek Mutasi',
@@ -30,14 +44,14 @@ const IZIN_PAYMENT_STATUS_META = {
     shortLabel: 'Sah / Lunas',
     badgeCls: 'bg-emerald-100 text-emerald-900 border-emerald-200',
     borderCls: 'border-emerald-200 bg-emerald-50/20',
-    priority: 4,
+    priority: 6,
   },
   rejected: {
     label: 'Bukti Ditolak',
     shortLabel: 'Ditolak',
     badgeCls: 'bg-rose-100 text-rose-900 border-rose-300',
     borderCls: 'border-rose-300 bg-rose-50/30',
-    priority: 3,
+    priority: 4,
   },
 };
 
@@ -237,6 +251,14 @@ function buildIzinPermissionSyncUpdates({ izinId, record, keys, existingKeys = n
 function accPembayaranIzin(izinId) {
   const item = suratIzinMap && suratIzinMap[izinId];
   if (!item || !db) return;
+  if (typeof isIzinAwaitingPimpinan === 'function' && isIzinAwaitingPimpinan(item)) {
+    showToast('Belum bisa ACC Lunas: surat izin ini masih menunggu ACC Pimpinan.', '⚠️');
+    return;
+  }
+  if (typeof isIzinApprovalRejected === 'function' && isIzinApprovalRejected(item)) {
+    showToast('Surat izin ini sudah ditolak Pimpinan.', '⚠️');
+    return;
+  }
   if (isIzinPaidValid(item)) {
     showToast('Surat izin ini sudah berstatus Sah / Lunas.', 'ℹ️');
     return;
@@ -328,6 +350,10 @@ function accPembayaranIzin(izinId) {
 function tolakBuktiPembayaranIzin(izinId) {
   const item = suratIzinMap && suratIzinMap[izinId];
   if (!item || !db) return;
+  if (typeof isIzinAwaitingPimpinan === 'function' && isIzinAwaitingPimpinan(item)) {
+    showToast('Gunakan tombol Tolak Pimpinan untuk izin yang masih menunggu ACC Pimpinan.', 'ℹ️');
+    return;
+  }
   if (isIzinPaidValid(item)) {
     showToast('Izin sudah Sah. Gunakan tombol Batal jika ingin mencabut izin.', 'ℹ️');
     return;
@@ -379,6 +405,9 @@ function tolakBuktiPembayaranIzin(izinId) {
 
 function renderIzinPaymentBadge(item) {
   const st = getEffectiveIzinPaymentStatus(item);
+  if ((st === 'awaiting_approval' || st === 'approval_rejected') && typeof renderIzinApprovalBadge === 'function') {
+    return '';
+  }
   const meta = IZIN_PAYMENT_STATUS_META[st] || IZIN_PAYMENT_STATUS_META.pending_payment;
   return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badgeCls}">${escapeHtml(meta.label)}</span>`;
 }
@@ -394,10 +423,13 @@ function renderIzinPaymentDetailsBlock(item) {
   if (nomTxt) {
     lines.push(`<div class="flex items-center justify-between gap-2"><span class="text-slate-500">Biaya Izin:</span><span class="font-mono font-bold text-slate-900">${escapeHtml(nomTxt)}</span></div>`);
   }
-  if (proof && (proof.senderWa || proof.receivedAt)) {
+  if (proof && (proof.senderWa || proof.receivedAt || proof.driveUrl)) {
     const waLabel = proof.senderWa ? escapeHtml(proof.senderWa) : '-';
     const timeLabel = proof.receivedAt ? ` • ${escapeHtml(formatIsoTimeWibShort(proof.receivedAt))}` : '';
-    lines.push(`<div class="flex items-center justify-between gap-2"><span class="text-slate-500">Bukti WA:</span><span class="font-mono font-semibold text-sky-900 text-right">${waLabel}${timeLabel}</span></div>`);
+    const driveLink = proof.driveUrl && /^https:\/\/[^\s"'<>]+$/i.test(String(proof.driveUrl).trim())
+      ? ` <a href="${escapeHtml(proof.driveUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-1.5 py-0.5 rounded bg-white border border-slate-300 text-emerald-800 font-bold hover:bg-emerald-50">🖼️ Lihat Bukti</a>`
+      : '';
+    lines.push(`<div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-slate-500">Bukti Bayar WA:</span><span class="font-mono font-semibold text-sky-900 text-right">${waLabel}${timeLabel}${driveLink}</span></div>`);
   }
   if (st === 'rejected' && item.rejectedReason) {
     lines.push(`<div class="text-[11px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 mt-1"><b>Alasan Tolak:</b> ${escapeHtml(item.rejectedReason)}</div>`);
@@ -407,7 +439,9 @@ function renderIzinPaymentDetailsBlock(item) {
     const waSent = notif && notif.validSentAt ? ' • Notif WA Terkirim' : '';
     lines.push(`<div class="text-[10.5px] text-emerald-800 pt-0.5">Disahkan ${escapeHtml(formatIsoTimeWibShort(item.validatedAt))}${byTxt}${escapeHtml(waSent)}</div>`);
   }
-  if (st === 'pending_payment' || st === 'proof_received') {
+  if (st === 'awaiting_approval') {
+    lines.push(`<div class="text-[10.5px] text-amber-800 font-semibold pt-0.5">Belum masuk absensi — menunggu ACC pimpinan sebelum bayar QRIS.</div>`);
+  } else if (st === 'pending_payment' || st === 'proof_received') {
     lines.push(`<div class="text-[10.5px] text-amber-800 font-semibold pt-0.5">Belum masuk ke absensi (menunggu ACC Lunas).</div>`);
   }
 
@@ -415,7 +449,8 @@ function renderIzinPaymentDetailsBlock(item) {
 }
 
 function renderIzinPaymentActionButtons(item, sId) {
-  if (isIzinPaidValid(item)) return '';
+  const st = getEffectiveIzinPaymentStatus(item);
+  if (st === 'paid_valid' || st === 'awaiting_approval' || st === 'approval_rejected') return '';
   return `
     <button type="button" onclick="accPembayaranIzin('${sId}')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition shadow-sm">
       ✅ ACC Lunas
