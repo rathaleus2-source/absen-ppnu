@@ -121,17 +121,17 @@ function clearSensitivePengurusCache() {
   if (izinEl) {
     izinEl.innerHTML = '<div class="col-span-full p-6 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">Memuat daftar surat izin santri...</div>';
   }
-  ['kontrolListContainer', 'nakalListContainer', 'takzirListContainer'].forEach(id => {
+  ['kontrolListContainer', 'nakalListContainer', 'takzirListContainer', 'cutiListContainer'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '';
   });
-  ['statIzinAll', 'statIzinApproval', 'statIzinPending', 'statIzinHariIni', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount', 'badgeSantriContactsCount'].forEach(id => {
+  ['statIzinAll', 'statIzinApproval', 'statIzinPending', 'statIzinHariIni', 'statCutiAll', 'statCutiActive', 'statCutiUpcoming', 'statCutiEnded', 'statKontrolAll', 'statKontrolRingan', 'statKontrolSedang', 'statKontrolBerat', 'badgeTakzirCount', 'badgeSantriContactsCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = '0';
   });
   if (typeof clearPengurusPaymentCache === 'function') clearPengurusPaymentCache();
   if (typeof clearPengurusApprovalCache === 'function') clearPengurusApprovalCache();
-  ['badgeKontrolCount', 'badgeNakalCount'].forEach(id => {
+  ['badgeKontrolCount', 'badgeNakalCount', 'badgeCutiAktifCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
@@ -166,6 +166,7 @@ function showAuthGate() {
   clearSensitivePengurusCache();
   if (typeof toggleMobileSidebarPengurus === 'function') toggleMobileSidebarPengurus(false);
   if (typeof closeModalIzin === 'function') closeModalIzin();
+  if (typeof closeModalCuti === 'function') closeModalCuti();
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
   if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
@@ -199,6 +200,7 @@ function showWorkspace() {
   updateNakalBadge();
   updateTakzirBadgeCount();
   updateKontrolBadgeCount();
+  if (typeof updateCutiBadgeCount === 'function') updateCutiBadgeCount();
   renderCurrentTab();
 }
 
@@ -339,6 +341,7 @@ function schedulePengurusRender() {
     _pengurusRenderTimer = null;
     updateNakalBadge();
     updateTakzirBadgeCount();
+    if (typeof updateCutiBadgeCount === 'function') updateCutiBadgeCount();
     if (activeTab !== 'kontrol' && isPengurusLoggedIn && (Date.now() - _lastKontrolBadgeAt > 1200)) {
       _lastKontrolBadgeAt = Date.now();
       updateKontrolBadgeCount();
@@ -606,6 +609,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (typeof toggleKontrolPeriodPicker === 'function') toggleKontrolPeriodPicker(true);
   if (typeof closeModalIzin === 'function') closeModalIzin();
+  if (typeof closeModalCuti === 'function') closeModalCuti();
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
   if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
@@ -620,6 +624,7 @@ function switchTab(tab) {
   toggleMobileSidebarPengurus(false);
   const tabs = {
     izin: { btn: document.getElementById('tabBtnIzin'), panel: document.getElementById('panelIzin'), title: 'Surat Izin' },
+    cuti: { btn: document.getElementById('tabBtnCuti'), panel: document.getElementById('panelCuti'), title: 'Izin Cuti' },
     kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol'), title: 'Kontrol >= 15%' },
     nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal'), title: 'Meja Nakal' },
     takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir'), title: 'Buku Takzir' },
@@ -646,6 +651,7 @@ function switchTab(tab) {
 function renderCurrentTab() {
   if (!isPengurusLoggedIn) return;
   if (activeTab === 'izin') renderIzinList();
+  else if (activeTab === 'cuti' && typeof renderCutiList === 'function') renderCutiList();
   else if (activeTab === 'kontrol') renderKontrolList();
   else if (activeTab === 'nakal') renderNakalList();
   else if (activeTab === 'takzir') renderTakzirList();

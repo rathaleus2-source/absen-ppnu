@@ -140,8 +140,10 @@ function renderAsramaSpreadsheet() {
     list = list.filter(s => (s.name || s.nama || '').toLowerCase().includes(searchAsr) || (s.pin || '').toLowerCase().includes(searchAsr));
   }
 
-  const statusOverridesAsr = { statusAsrama: effAsr, statusMDNU: effMdn };
+  const isArchiveAsr = (builtAsr.mode === 'single_archive' || builtAsr.mode === 'month_in_archive');
+  const statusOverridesAsr = { statusAsrama: effAsr, statusMDNU: effMdn, isArchive: isArchiveAsr };
   const { label: namaBulanLabel, dateList } = buildAdminSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur, statusOverridesAsr);
+  const cutiRefDateAsr = (() => { const t = getAdminTodayISO(); const last = dateList.length ? dateList[dateList.length - 1].dateISO : t; return (last && last < t) ? last : t; })();
 
   const isSummaryOnlyAsr = (typeof isAdminSummaryPeriod === 'function')
     && isAdminSummaryPeriod(monthVal)
@@ -296,7 +298,11 @@ function renderAsramaSpreadsheet() {
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const isCutiAsrNow = (effAsr && effAsr[santri.pin] === 'cuti');
+    const isCutiAsrNow = isArchiveAsr
+      ? Boolean(effAsr && effAsr[santri.pin] === 'cuti')
+      : (window.PPNURules && window.PPNURules.isSantriCutiOnDate
+          ? window.PPNURules.isSantriCutiOnDate(santri.pin, 'asrama', cutiRefDateAsr, effAsr, effMdn, cutiSantri)
+          : Boolean(effAsr && effAsr[santri.pin] === 'cuti'));
 
     html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
       <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${escapeHtml(santri.pin)}</td>
@@ -358,8 +364,10 @@ function renderMDNUSpreadsheet() {
     list = list.filter(s => (s.name || s.nama || '').toLowerCase().includes(searchMdn) || (s.pin || '').toLowerCase().includes(searchMdn));
   }
 
-  const statusOverridesMdn = { statusAsrama: effAsr, statusMDNU: effMdn };
+  const isArchiveMdn = (builtMdn.mode === 'single_archive' || builtMdn.mode === 'month_in_archive');
+  const statusOverridesMdn = { statusAsrama: effAsr, statusMDNU: effMdn, isArchive: isArchiveMdn };
   const { label: namaBulanLabel, dateList } = buildAdminSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur, statusOverridesMdn);
+  const cutiRefDateMdn = (() => { const t = getAdminTodayISO(); const last = dateList.length ? dateList[dateList.length - 1].dateISO : t; return (last && last < t) ? last : t; })();
 
   const isSummaryOnlyMdn = (typeof isAdminSummaryPeriod === 'function')
     && isAdminSummaryPeriod(monthVal)
@@ -506,7 +514,11 @@ function renderMDNUSpreadsheet() {
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const isCutiMdnNow = (effMdn && effMdn[santri.pin] === 'cuti');
+    const isCutiMdnNow = isArchiveMdn
+      ? Boolean(effMdn && effMdn[santri.pin] === 'cuti')
+      : (window.PPNURules && window.PPNURules.isSantriCutiOnDate
+          ? window.PPNURules.isSantriCutiOnDate(santri.pin, 'mdnu', cutiRefDateMdn, effAsr, effMdn, cutiSantri)
+          : Boolean(effMdn && effMdn[santri.pin] === 'cuti'));
 
     html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">
       <td class="col-pin sticky-col-pin font-mono font-bold text-slate-700">${escapeHtml(santri.pin)}</td>

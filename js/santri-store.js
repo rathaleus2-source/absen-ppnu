@@ -102,6 +102,15 @@ const PPNUSantriStore = {
     const evalDate = dateISO || ((typeof window !== 'undefined' && window.PPNURules && window.PPNURules.getWIBTime) ? window.PPNURules.getWIBTime().dateISO : '');
     const tglMulaiLajuMap = (extraMaps && extraMaps.tglMulaiLajuSantri) || {};
     const tanggalMulaiMap = (extraMaps && extraMaps.tanggalMulaiSantri) || {};
+    let cellEvalRef = (typeof window !== 'undefined' && window.PPNURules && window.PPNURules.isSantriCutiOnDate)
+      ? window.PPNURules
+      : null;
+    if (!cellEvalRef && typeof require === 'function') {
+      try {
+        const mod = require('./session-cell-eval.js');
+        if (mod && typeof mod.isSantriCutiOnDate === 'function') cellEvalRef = mod;
+      } catch (e) {}
+    }
 
     return rawSantriList
       .filter(item => {
@@ -128,18 +137,8 @@ const PPNUSantriStore = {
         }
 
         // Santri Cuti sementara bebas di kategori bersangkutan pada masa cutinya
-        if (typeof window !== 'undefined' && window.PPNURules && window.PPNURules.isSantriCutiOnDate) {
-          if (window.PPNURules.isSantriCutiOnDate(pin, category, evalDate, statusAsramaMap, statusMDNUMap, cutiSantri)) {
-            return false;
-          }
-        } else {
-          const catSt = category === 'asrama' ? asramaStatus : mdnuStatus;
-          if (catSt === 'cuti') {
-            const info = (cutiSantri && cutiSantri[pin]) || {};
-            if ((!info.mulai || !evalDate || evalDate >= info.mulai) && (!info.selesai || !evalDate || evalDate <= info.selesai)) {
-              return false;
-            }
-          }
+        if (cellEvalRef && cellEvalRef.isSantriCutiOnDate(pin, category, evalDate, statusAsramaMap, statusMDNUMap, cutiSantri)) {
+          return false;
         }
 
         // Santri Dispensasi (KKN / Tugas Pondok) bebas panggilan absensi harian selama masa dispensasi

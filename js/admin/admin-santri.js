@@ -7,25 +7,37 @@ function renderSantriIndukList() {
 
   let list = getSantriMasterList();
   const search = (document.getElementById('inputSearchSantriInduk')?.value || '').toLowerCase().trim();
-
-  // Counts
-  let cAll = list.length, cMukim = 0, cLaju = 0, cPutri = 0, cKantin = 0, cCuti = 0, cBoyong = 0;
-  list.forEach(s => {
+  const todayISO = (typeof getAdminTodayISO === 'function') ? getAdminTodayISO() : '';
+  const resolveActiveCuti = (pin, cat) => (window.PPNURules && window.PPNURules.getActiveCutiEntry)
+    ? window.PPNURules.getActiveCutiEntry(pin, cat, todayISO, statusSantriAsrama, statusSantriMDNU, cutiSantri)
+    : null;
+  const classifySantriRow = (s) => {
     const pin = s.pin;
     const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
     const stAsr = (pin && statusSantriAsrama[pin]) || s.status;
     const stMdn = (pin && statusSantriMDNU[pin]) || '';
     const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
-    const isCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
-    const isKantin = !isPutriPin && (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
-    const isLaju = !isPutriPin && (stAsr === 'laju' || s.status === 'laju');
+    const isLegacyCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
+    const cutiAsr = !isBoyong ? resolveActiveCuti(pin, 'asrama') : null;
+    const cutiMdn = !isBoyong ? resolveActiveCuti(pin, 'mdnu') : null;
+    const activeCuti = cutiAsr || cutiMdn;
+    const isCuti = Boolean(activeCuti || isLegacyCuti);
+    const isKantin = !isPutriPin && !isBoyong && (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
+    const isLaju = !isPutriPin && !isBoyong && !isKantin && (stAsr === 'laju' || s.status === 'laju');
+    const isPutri = isPutriPin && !isBoyong;
+    const isMukim = !isPutriPin && !isBoyong && !isLegacyCuti && !isKantin && !isLaju;
+    return { isPutriPin, isPutri, stAsr, stMdn, isBoyong, isLegacyCuti, cutiAsr, cutiMdn, activeCuti, isCuti, isKantin, isLaju, isMukim };
+  };
 
-    if (isBoyong) cBoyong++;
-    else if (isCuti) cCuti++;
-    else if (isPutriPin) cPutri++;
-    else if (isKantin) cKantin++;
-    else if (isLaju) cLaju++;
-    else cMukim++;
+  let cAll = list.length, cMukim = 0, cLaju = 0, cPutri = 0, cKantin = 0, cCuti = 0, cBoyong = 0;
+  list.forEach(s => {
+    const cls = classifySantriRow(s);
+    if (cls.isCuti) cCuti++;
+    if (cls.isBoyong) cBoyong++;
+    else if (cls.isPutri) cPutri++;
+    else if (cls.isKantin) cKantin++;
+    else if (cls.isLaju) cLaju++;
+    else if (cls.isMukim) cMukim++;
   });
 
   document.getElementById('badgeTotalSantri').textContent = cAll;
@@ -39,24 +51,15 @@ function renderSantriIndukList() {
   if (elCountCuti) elCountCuti.textContent = cCuti;
   document.getElementById('countFsBoyong').textContent = cBoyong;
 
-  // Filter by active tab & search
   let filtered = list.filter(s => {
-    const pin = s.pin;
-    const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
-    const stAsr = (pin && statusSantriAsrama[pin]) || s.status;
-    const stMdn = (pin && statusSantriMDNU[pin]) || '';
-    const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
-    const isCuti = !isBoyong && (stAsr === 'cuti' || stMdn === 'cuti');
-    const isKantin = !isPutriPin && (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
-    const isLaju = !isPutriPin && (stAsr === 'laju' || s.status === 'laju');
-    const isMukim = (!isPutriPin && !isBoyong && !isCuti && !isKantin && !isLaju);
+    const cls = classifySantriRow(s);
 
-    if (filterSantriIndukActive === 'mukim' && !isMukim) return false;
-    if (filterSantriIndukActive === 'laju' && !isLaju) return false;
-    if (filterSantriIndukActive === 'putri' && !isPutriPin) return false;
-    if (filterSantriIndukActive === 'kantin' && !isKantin) return false;
-    if (filterSantriIndukActive === 'cuti' && !isCuti) return false;
-    if (filterSantriIndukActive === 'boyong' && !isBoyong) return false;
+    if (filterSantriIndukActive === 'mukim' && !cls.isMukim) return false;
+    if (filterSantriIndukActive === 'laju' && !cls.isLaju) return false;
+    if (filterSantriIndukActive === 'putri' && !cls.isPutri) return false;
+    if (filterSantriIndukActive === 'kantin' && !cls.isKantin) return false;
+    if (filterSantriIndukActive === 'cuti' && !cls.isCuti) return false;
+    if (filterSantriIndukActive === 'boyong' && !cls.isBoyong) return false;
 
     if (search) {
       const matchName = (s.name || s.nama || '').toLowerCase().includes(search);
@@ -71,26 +74,25 @@ function renderSantriIndukList() {
 
   let html = '';
   let cardsHtml = '';
+  const pillCuti = `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-300 font-bold text-[10px]">Cuti</span>`;
   filtered.forEach((s, idx) => {
     const pin = s.pin;
-    const stAsr = (pin && statusSantriAsrama[pin]) || s.status || 'mukim';
-    const stMdn = (pin && statusSantriMDNU[pin]) || (s.status === 'boyong' ? 'boyong' : 'aktif');
-    const isBoyong = (stAsr === 'boyong' || stMdn === 'boyong' || s.status === 'boyong');
-    const isCutiAsr = !isBoyong && (stAsr === 'cuti');
-    const isCutiMdn = !isBoyong && (stMdn === 'cuti');
-    const isCutiAny = isCutiAsr || isCutiMdn;
-    const isKantin = (s.status === 'kantin' || s.kamar === 'Kantin' || stAsr === 'kantin');
-    const isLaju = (stAsr === 'laju' || s.status === 'laju');
-    const cutiInfo = (pin && cutiSantri && cutiSantri[pin]) || {};
-    
+    const cls = classifySantriRow(s);
+    const { isPutriPin, isBoyong, cutiAsr, cutiMdn, activeCuti, isCuti: isCutiAny, isKantin, isLaju } = cls;
+    const stAsr = cls.stAsr || 'mukim';
+    const stMdn = cls.stMdn || (isBoyong ? 'boyong' : 'aktif');
+    const isCutiAsr = Boolean(cutiAsr || (!isBoyong && stAsr === 'cuti'));
+    const isCutiMdn = Boolean(cutiMdn || (!isBoyong && stMdn === 'cuti'));
+
     let tglInfo = '-';
     if (isBoyong && s.tglBoyong) {
       tglInfo = `Boyong: ${s.tglBoyong}`;
     } else if (isCutiAny) {
-      const mulai = cutiInfo.mulai || 'Sekarang';
-      const selesai = cutiInfo.selesai || 'Seterusnya';
-      tglInfo = `Cuti: ${mulai} s.d ${selesai}`;
-      if (cutiInfo.alasan) tglInfo += ` (${cutiInfo.alasan})`;
+      const info = activeCuti || (pin && cutiSantri && cutiSantri[pin]) || {};
+      const mulai = info.mulai || 'Sekarang';
+      const selesai = info.selesai || 'Tanpa batas';
+      tglInfo = `Cuti: ${mulai} s.d. ${selesai}`;
+      if (info.alasan) tglInfo += ` (${info.alasan})`;
     } else if (isLaju && (tglMulaiLajuSantri[pin] || s.tglMulaiLaju)) {
       tglInfo = tglMulaiLajuSantri[pin] || s.tglMulaiLaju;
     }
@@ -99,17 +101,18 @@ function renderSantriIndukList() {
     const sKelas = s.kelas || '-';
     const sKamar = s.kamar || '-';
 
-    const isPutriPin = Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass(pin));
     let badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">Mukim</span>`;
-    if (isPutriPin) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[10px]">Putri (MDNU)</span>`;
+    if (isPutriPin && !isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[10px]">Putri (MDNU)</span>`;
     else if (isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
-    else if (isCutiAsr) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-300 font-bold text-[10px]">Cuti</span>`;
+    else if (stAsr === 'cuti') badgeAsr = pillCuti;
     else if (isKantin) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[10px]">Kantin</span>`;
     else if (isLaju) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">Laju</span>`;
+    else if (isCutiAsr) badgeAsr = `<span class="inline-flex items-center gap-1 flex-wrap">${badgeAsr}${pillCuti}</span>`;
 
     let badgeMdn = `<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px]">Aktif</span>`;
     if (isBoyong) badgeMdn = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
-    else if (isCutiMdn) badgeMdn = `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-300 font-bold text-[10px]">Cuti</span>`;
+    else if (stMdn === 'cuti') badgeMdn = pillCuti;
+    else if (isCutiMdn) badgeMdn = `<span class="inline-flex items-center gap-1 flex-wrap">${badgeMdn}${pillCuti}</span>`;
 
     html += `<tr class="hover:bg-slate-50 transition">
       <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${idx + 1}</td>
@@ -299,6 +302,10 @@ async function handleSimpanStatusSantri(e) {
     stMdn = 'boyong';
   }
 
+  const prevStAsr = String((statusSantriAsrama && statusSantriAsrama[pin]) || '').toLowerCase().trim();
+  const prevStMdn = String((statusSantriMDNU && statusSantriMDNU[pin]) || '').toLowerCase().trim();
+  const wasLegacyCuti = (prevStAsr === 'cuti' || prevStMdn === 'cuti');
+
   const isCuti = (stAsr === 'cuti' || stMdn === 'cuti');
   if (isCuti && tglMulaiCuti && tglSelesaiCuti && tglSelesaiCuti < tglMulaiCuti) {
     alert("Tanggal selesai cuti tidak boleh lebih awal dari tanggal mulai cuti.");
@@ -327,13 +334,16 @@ async function handleSimpanStatusSantri(e) {
     updates[`${root}/tanggalMulaiSantri/${pin}`] = tglMulaiMondok || null;
 
     if (isCuti) {
-      updates[`${root}/cutiSantri/${pin}`] = {
-        mulai: tglMulaiCuti || '',
-        selesai: tglSelesaiCuti || '',
-        alasan: alasanCuti || ''
-      };
-    } else {
-      updates[`${root}/cutiSantri/${pin}`] = null;
+      const cutiScope = (stAsr === 'cuti' && stMdn === 'cuti') ? 'both' : (stAsr === 'cuti' ? 'asrama' : 'mdnu');
+      updates[`${root}/cutiSantri/${pin}/mulai`] = tglMulaiCuti || '';
+      updates[`${root}/cutiSantri/${pin}/selesai`] = tglSelesaiCuti || '';
+      updates[`${root}/cutiSantri/${pin}/alasan`] = alasanCuti || '';
+      updates[`${root}/cutiSantri/${pin}/scope`] = cutiScope;
+    } else if (wasLegacyCuti) {
+      updates[`${root}/cutiSantri/${pin}/mulai`] = null;
+      updates[`${root}/cutiSantri/${pin}/selesai`] = null;
+      updates[`${root}/cutiSantri/${pin}/alasan`] = null;
+      updates[`${root}/cutiSantri/${pin}/scope`] = null;
     }
 
     const dbRef = db || (adminFirebaseApp && adminFirebaseApp.database());
@@ -373,13 +383,23 @@ async function handleSimpanStatusSantri(e) {
     else delete tanggalMulaiSantri[pin];
 
     if (isCuti) {
+      const cutiScope = (stAsr === 'cuti' && stMdn === 'cuti') ? 'both' : (stAsr === 'cuti' ? 'asrama' : 'mdnu');
+      const existingNode = (cutiSantri[pin] && typeof cutiSantri[pin] === 'object') ? { ...cutiSantri[pin] } : {};
       cutiSantri[pin] = {
+        ...existingNode,
         mulai: tglMulaiCuti || '',
         selesai: tglSelesaiCuti || '',
-        alasan: alasanCuti || ''
+        alasan: alasanCuti || '',
+        scope: cutiScope,
       };
-    } else {
-      delete cutiSantri[pin];
+    } else if (wasLegacyCuti && cutiSantri[pin] && typeof cutiSantri[pin] === 'object') {
+      const cleaned = { ...cutiSantri[pin] };
+      delete cleaned.mulai;
+      delete cleaned.selesai;
+      delete cleaned.alasan;
+      delete cleaned.scope;
+      if (Object.keys(cleaned).length > 0) cutiSantri[pin] = cleaned;
+      else delete cutiSantri[pin];
     }
 
     try {

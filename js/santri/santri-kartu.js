@@ -504,7 +504,17 @@ function renderKartuSantri() {
     if (c.isPutri) statusDomisiliLabel = c.isLaju ? 'Putri' : 'Putri • Mukim';
     else if (c.isKantin) statusDomisiliLabel = 'Kantin';
     else if (c.isLaju) statusDomisiliLabel = 'Laju';
-    else if (c.asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) statusDomisiliLabel = 'Cuti';
+    else if (c.asramaStatus === 'cuti' || (!isSnapMode && statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) statusDomisiliLabel = 'Cuti';
+    const activeCuti = (!isSnapMode && window.PPNURules && window.PPNURules.getActiveCutiEntry)
+      ? window.PPNURules.getActiveCutiEntry(pin, 'any', currentDateISO, statusSantriAsrama, statusSantriMDNU, typeof cutiSantri !== 'undefined' ? cutiSantri : {})
+      : null;
+    const cutiRange = activeCuti && activeCuti.mulai ? `${activeCuti.mulai} s.d. ${activeCuti.selesai || 'Tanpa batas'}` : '';
+    const cutiTitle = activeCuti
+      ? `Sedang Cuti${cutiRange ? ` (${cutiRange})` : ''}${activeCuti.alasan ? ` — ${activeCuti.alasan}` : ''}`
+      : '';
+    const cutiBadgeHtml = (activeCuti && statusDomisiliLabel !== 'Cuti')
+      ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 font-bold" title="${escapeHtml(cutiTitle)}">Cuti</span>`
+      : '';
     const activeDisp = (window.PPNURules && window.PPNURules.getDispensasiOnDate)
       ? window.PPNURules.getDispensasiOnDate(pin, currentDateISO, dispensasiSantri)
       : null;
@@ -531,6 +541,7 @@ function renderKartuSantri() {
                   <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">Kelas ${escapeHtml(s.kelas || '-')}</span>
                   <span class="text-slate-300">&bull;</span>
                   <span class="text-slate-600">${statusDomisiliLabel}</span>
+                  ${cutiBadgeHtml}
                   ${dispBadgeHtml}
                   ${tapBadgeHtml}
                 </div>

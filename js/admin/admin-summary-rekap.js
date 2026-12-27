@@ -128,6 +128,8 @@ function computeAdminSummaryRow(santri, category, periodVal, dateList) {
 function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabel, dateList, filterKelas, statusOverrides = null) {
   const effAsr = (statusOverrides && statusOverrides.statusAsrama) || statusSantriAsrama;
   const effMdn = (statusOverrides && statusOverrides.statusMDNU) || statusSantriMDNU;
+  const isArchiveSnap = Boolean(statusOverrides && statusOverrides.isArchive);
+  const cutiRefDate = (() => { const t = getAdminTodayISO(); const last = (dateList && dateList.length) ? dateList[dateList.length - 1].dateISO : t; return (last && last < t) ? last : t; })();
   const isAsr = (category === 'asrama');
   const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
   const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
@@ -171,7 +173,11 @@ function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabe
     const statusMap = isAsr ? effAsr : effMdn;
     const stNow = statusMap && statusMap[santri.pin];
     const isLaju = isAsr && (stNow === 'laju' || stNow === 'kantin');
-    const isCuti = (stNow === 'cuti');
+    const isCuti = isArchiveSnap
+      ? (stNow === 'cuti')
+      : (window.PPNURules && window.PPNURules.isSantriCutiOnDate
+          ? window.PPNURules.isSantriCutiOnDate(santri.pin, category, cutiRefDate, effAsr, effMdn, cutiSantri)
+          : (stNow === 'cuti'));
     const statusPill = totalJP === 0
       ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Belum Ada Sesi</span>'
       : (alphaFmt.isOverLimit

@@ -69,11 +69,17 @@ function bukaModalDetail(pin, periodOverride = null) {
   if (isPutri) domisiliText = isPutriExemptAsrama ? 'Santri Putri (MDNU)' : 'Santri Putri (Mukim)';
   else if (isKantin) domisiliText = 'Santri Kantin (Laju Khusus)';
   else if (isLaju) domisiliText = 'Santri Laju';
-  else if (asramaStatus === 'cuti' || (statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) domisiliText = 'Santri Cuti';
+  else if (asramaStatus === 'cuti' || (!isSnapMode && statusSantriMDNU && statusSantriMDNU[pin] === 'cuti')) domisiliText = 'Santri Cuti';
+  const activeCuti = (!isSnapMode && window.PPNURules && window.PPNURules.getActiveCutiEntry)
+    ? window.PPNURules.getActiveCutiEntry(pin, 'any', currentDateISO, statusSantriAsrama, statusSantriMDNU, typeof cutiSantri !== 'undefined' ? cutiSantri : {})
+    : null;
+  const cutiSuffix = (activeCuti && domisiliText !== 'Santri Cuti')
+    ? ` • Sedang Cuti${activeCuti.selesai ? ` (s.d. ${activeCuti.selesai})` : ''}`
+    : '';
 
   document.getElementById('modalPin').innerText = pin;
   document.getElementById('modalNama').innerText = santri.name || santri.nama || pin;
-  document.getElementById('modalKelasKependudukan').innerText = `Kelas ${santri.kelas || '-'} • ${domisiliText}`;
+  document.getElementById('modalKelasKependudukan').innerText = `Kelas ${santri.kelas || '-'} • ${domisiliText}${cutiSuffix}`;
 
   // 1. Kotak Vonis Kelayakan Naik Kelas
   const boxVonis = document.getElementById('modalVonisNaikKelas');

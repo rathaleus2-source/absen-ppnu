@@ -22,6 +22,43 @@ const PRINT_SESSION_ORDER = {
   asrama_malam: 5,
 };
 
+const PRINT_STAMP_ASSETS = {
+  lurah: {
+    src: 'assets/stempel-lurah.png?v=1',
+    alt: 'Stempel Disetujui Ketua Pondok',
+    cls: 'izin-stamp-img izin-stamp-round',
+  },
+  kepesantrenan: {
+    src: 'assets/stempel-kepesantrenan.png?v=1',
+    alt: 'Stempel Disetujui Bidang Kepesantrenan',
+    cls: 'izin-stamp-img izin-stamp-rect',
+  },
+};
+
+const GENERIC_OFFICIAL_LABELS = new Set([
+  'ketua pondok',
+  'lurah',
+  'bidang kepesantrenan',
+  'kepesantrenan',
+  'keamanan',
+  'pos keamanan',
+]);
+
+function resolveOfficialNameForPrint(roleKey, officialNames) {
+  const src = (officialNames && typeof officialNames === 'object') ? officialNames : {};
+  const fieldMap = {
+    lurah: 'lurahNama',
+    kepesantrenan: 'kepesantrenanNama',
+    keamanan: 'keamananNama',
+  };
+  const field = fieldMap[roleKey];
+  if (!field) return '';
+  const cleaned = String(src[field] || '').trim();
+  if (!cleaned) return '';
+  if (GENERIC_OFFICIAL_LABELS.has(cleaned.toLowerCase())) return '';
+  return cleaned;
+}
+
 let currentPrintSuratId = null;
 
 function escapePrintHtml(str) {
@@ -137,7 +174,13 @@ function getTemplateACoveredActivities(item) {
   return covered;
 }
 
-function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko) {
+function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko, blockOpts = {}) {
+  const roleKey = blockOpts.roleKey || '';
+  const officialName = String(blockOpts.officialName || '').trim();
+  const nameLineHtml = officialName
+    ? `<div class="izin-sig-line izin-sig-named">${escapePrintHtml(officialName)}</div>`
+    : `<div class="izin-sig-line">(...............................)</div>`;
+
   const isApproved = Boolean(
     !forceBlanko
     && approvalRec
@@ -149,13 +192,17 @@ function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko) {
     else if (approvalRec.method === 'keamanan_paid') prefix = 'SAH DIGITAL';
     const stampTime = formatWibStampCompact(approvalRec.at);
     const stampText = stampTime ? `${prefix} \u2022 ${stampTime}` : prefix;
+    const asset = PRINT_STAMP_ASSETS[roleKey];
+    const stampInnerHtml = asset
+      ? `<img src="${asset.src}" alt="${escapePrintHtml(asset.alt)}" class="${asset.cls}"><div class="izin-wa-stamp-meta">${escapePrintHtml(stampText)}</div>`
+      : `<div class="izin-wa-stamp">${escapePrintHtml(stampText)}</div>`;
     return `
       <div class="izin-sig-col">
         <div class="izin-sig-role">${escapePrintHtml(roleLabel)}</div>
         <div class="izin-sig-space izin-sig-stamped">
-          <div class="izin-wa-stamp">${escapePrintHtml(stampText)}</div>
+          ${stampInnerHtml}
         </div>
-        <div class="izin-sig-line">(...............................)</div>
+        ${nameLineHtml}
       </div>
     `;
   }
@@ -163,7 +210,7 @@ function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko) {
     <div class="izin-sig-col">
       <div class="izin-sig-role">${escapePrintHtml(roleLabel)}</div>
       <div class="izin-sig-space"></div>
-      <div class="izin-sig-line">(...............................)</div>
+      ${nameLineHtml}
     </div>
   `;
 }
@@ -240,26 +287,37 @@ function buildSingleSuratHtml(item, opts = {}) {
     ? { status: 'approved', method: 'keamanan_paid', at: item.validatedAt || item.updatedAt || item.createdAt || '' }
     : null;
 
+  const officialNames = (opts && opts.officialNames && typeof opts.officialNames === 'object')
+    ? opts.officialNames
+    : (typeof getNormalizedIzinApprovalConfig === 'function' ? getNormalizedIzinApprovalConfig() : {});
+
+  const makeSig = (roleLabel, approvalRec, roleKey) => buildSignatureBlockHtml(
+    roleLabel,
+    approvalRec,
+    forceBlanko,
+    { roleKey, officialName: resolveOfficialNameForPrint(roleKey, officialNames) }
+  );
+
   let signaturesHtml = '';
   if (tpl === 'A') {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-single">
         <div></div>
-        ${buildSignatureBlockHtml('Keamanan', keamananRec, forceBlanko)}
+        ${makeSig('Keamanan', keamananRec, 'keamanan')}
       </div>
     `;
   } else if (tpl === 'B') {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-dual">
-        ${buildSignatureBlockHtml('Ketua Pondok', approvals.lurah, forceBlanko)}
-        ${buildSignatureBlockHtml('Keamanan', keamananRec, forceBlanko)}
+        ${makeSig('Ketua Pondok', approvals.lurah, 'lurah')}
+        ${makeSig('Keamanan', keamananRec, 'keamanan')}
       </div>
     `;
   } else {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-dual">
-        ${buildSignatureBlockHtml('Bidang Kepesantrenan', approvals.kepesantrenan, forceBlanko)}
-        ${buildSignatureBlockHtml('Ketua Pondok', approvals.lurah, forceBlanko)}
+        ${makeSig('Bidang Kepesantrenan', approvals.kepesantrenan, 'kepesantrenan')}
+        ${makeSig('Ketua Pondok', approvals.lurah, 'lurah')}
       </div>
     `;
   }
@@ -385,6 +443,8 @@ function triggerPrintSuratIzin() {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    PRINT_STAMP_ASSETS,
+    resolveOfficialNameForPrint,
     toRomanMonth,
     formatKelasTingkatSurat,
     formatHariTanggalIndo,

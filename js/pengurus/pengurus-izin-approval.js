@@ -7,6 +7,7 @@ const DEFAULT_IZIN_APPROVAL_CONFIG = {
   lurahWa: '',
   kepesantrenanNama: 'Bidang Kepesantrenan',
   kepesantrenanWa: '',
+  keamananNama: '',
   autoNotifyWa: true,
 };
 
@@ -68,6 +69,7 @@ function getNormalizedIzinApprovalConfig(overrideSrc) {
     lurahWa: normalizeWaFallback(src.lurahWa || ''),
     kepesantrenanNama: String(src.kepesantrenanNama || DEFAULT_IZIN_APPROVAL_CONFIG.kepesantrenanNama).trim() || DEFAULT_IZIN_APPROVAL_CONFIG.kepesantrenanNama,
     kepesantrenanWa: normalizeWaFallback(src.kepesantrenanWa || ''),
+    keamananNama: String(src.keamananNama || '').trim(),
     autoNotifyWa: src.autoNotifyWa !== false,
   };
 }
@@ -464,6 +466,7 @@ function openModalIzinApprovalConfig() {
   setVal('cfgAppLurahWa', cfg.lurahWa);
   setVal('cfgAppKepNama', cfg.kepesantrenanNama);
   setVal('cfgAppKepWa', cfg.kepesantrenanWa);
+  setVal('cfgAppKeamananNama', cfg.keamananNama);
   const elAuto = document.getElementById('cfgAppAutoNotifyWa');
   if (elAuto) elAuto.checked = cfg.autoNotifyWa;
   modal.classList.remove('hidden');
@@ -490,6 +493,7 @@ async function handleSaveIzinApprovalConfig(e) {
     lurahWa,
     kepesantrenanNama: String(document.getElementById('cfgAppKepNama')?.value || '').trim() || DEFAULT_IZIN_APPROVAL_CONFIG.kepesantrenanNama,
     kepesantrenanWa,
+    keamananNama: String(document.getElementById('cfgAppKeamananNama')?.value || '').trim(),
     autoNotifyWa: Boolean(document.getElementById('cfgAppAutoNotifyWa')?.checked),
     updatedAt: new Date().toISOString(),
   };

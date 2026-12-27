@@ -99,7 +99,98 @@ const PPNURulesCellEval = {
   },
 
   /**
+   * Ekstrak daftar entri cuti milik santri (mendukung format multi-entri cutiSantri[pin][cutiId]
+   * sekaligus format tunggal legacy cutiSantri[pin] = { mulai, selesai, alasan }).
+   * @param {string} pin
+   * @param {Object} cutiSantri
+   * @returns {Array<Object>}
+   */
+  getSantriCutiEntries(pin, cutiSantri = {}) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    if (!cleanPin || !cutiSantri || typeof cutiSantri !== 'object') return [];
+    const raw = cutiSantri[cleanPin];
+    if (!raw || typeof raw !== 'object') return [];
+    if (Array.isArray(raw)) {
+      return raw.filter(item => item && typeof item === 'object');
+    }
+    const entries = [];
+    if (typeof raw.mulai === 'string' || typeof raw.selesai === 'string') {
+      entries.push(raw);
+    }
+    Object.entries(raw).forEach(([key, val]) => {
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        entries.push({ ...val, id: val.id || key });
+      }
+    });
+    return entries;
+  },
+
+  /**
+   * Ambil entri cuti aktif pada tanggal tertentu (atau { legacy: true } untuk status induk 'cuti').
+   * Mendukung category 'asrama', 'mdnu', atau 'any' (untuk tampilan badge ringkas).
+   * @param {string} pin
+   * @param {'asrama'|'mdnu'|'any'} category
+   * @param {string} dateISO - 'YYYY-MM-DD'
+   * @param {Object} statusSantriAsrama
+   * @param {Object} statusSantriMDNU
+   * @param {Object} cutiSantri
+   * @returns {Object|null}
+   */
+  getActiveCutiEntry(pin, category, dateISO, statusSantriAsrama = {}, statusSantriMDNU = {}, cutiSantri = {}) {
+    const cleanPin = String(pin || '').toUpperCase().trim();
+    if (!cleanPin) return null;
+
+    const cat = category === 'any' ? 'any' : (category === 'mdnu' ? 'mdnu' : 'asrama');
+    const stAsr = String((statusSantriAsrama && statusSantriAsrama[cleanPin]) || '').toLowerCase().trim();
+    const stMdn = String((statusSantriMDNU && statusSantriMDNU[cleanPin]) || '').toLowerCase().trim();
+    if (stAsr === 'boyong' || stMdn === 'boyong') return null;
+
+    const isLegacyCatCuti = (cat === 'any')
+      ? (stAsr === 'cuti' || stMdn === 'cuti')
+      : ((cat === 'mdnu' ? stMdn : stAsr) === 'cuti');
+    const entries = this.getSantriCutiEntries(cleanPin, cutiSantri);
+    const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+    const validDate = isoRe.test(String(dateISO || ''));
+
+    if (entries.length > 0) {
+      for (const info of entries) {
+        if (!info || info.deleted) continue;
+        const scope = String(info.scope || 'both').toLowerCase().trim();
+        if (cat !== 'any') {
+          if (scope === 'asrama' && cat !== 'asrama') continue;
+          if (scope === 'mdnu' && cat !== 'mdnu') continue;
+        }
+
+        const mulai = String(info.mulai || '').trim();
+        const selesai = String(info.selesai || '').trim();
+        const hasMulai = isoRe.test(mulai);
+        const hasSelesai = isoRe.test(selesai);
+
+        // Tanpa status induk 'cuti', entri wajib memiliki tanggal mulai valid agar tidak dianggap cuti permanen
+        if (!hasMulai && !isLegacyCatCuti) continue;
+        if (hasMulai && hasSelesai && selesai < mulai) continue;
+
+        if (!validDate) {
+          if (isLegacyCatCuti) return info;
+          continue;
+        }
+        if (hasMulai && dateISO < mulai) continue;
+        if (hasSelesai && dateISO > selesai) continue;
+        return info;
+      }
+      return null;
+    }
+
+    if (isLegacyCatCuti) {
+      const legacyScope = (stAsr === 'cuti' && stMdn === 'cuti') ? 'both' : (stAsr === 'cuti' ? 'asrama' : 'mdnu');
+      return { mulai: '', selesai: '', alasan: '', scope: legacyScope, legacy: true };
+    }
+    return null;
+  },
+
+  /**
    * Cek apakah santri berstatus Cuti aktif pada tanggal tertentu untuk kategori asrama/mdnu.
+   * Otomatis aktif/habis mengikuti rentang pada cutiSantri tanpa perlu mengubah status induk santri.
    * @param {string} pin
    * @param {'asrama'|'mdnu'} category
    * @param {string} dateISO - 'YYYY-MM-DD'
@@ -109,16 +200,7 @@ const PPNURulesCellEval = {
    * @returns {boolean}
    */
   isSantriCutiOnDate(pin, category, dateISO, statusSantriAsrama = {}, statusSantriMDNU = {}, cutiSantri = {}) {
-    const cleanPin = String(pin || '').toUpperCase().trim();
-    const st = category === 'mdnu'
-      ? String((statusSantriMDNU && statusSantriMDNU[cleanPin]) || '').toLowerCase().trim()
-      : String((statusSantriAsrama && statusSantriAsrama[cleanPin]) || '').toLowerCase().trim();
-    if (st !== 'cuti') return false;
-
-    const info = (cutiSantri && cutiSantri[cleanPin]) || {};
-    if (info.mulai && dateISO && dateISO < info.mulai) return false;
-    if (info.selesai && dateISO && dateISO > info.selesai) return false;
-    return true;
+    return Boolean(this.getActiveCutiEntry(pin, category, dateISO, statusSantriAsrama, statusSantriMDNU, cutiSantri));
   },
 
   /**

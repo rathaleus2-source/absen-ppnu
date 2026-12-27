@@ -103,6 +103,8 @@ function isSantriSummaryPeriod(periodVal) {
 function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLabel, filterKelas, statusOverrides = null) {
   const effAsr = (statusOverrides && statusOverrides.statusAsrama) || statusSantriAsrama;
   const effMdn = (statusOverrides && statusOverrides.statusMDNU) || statusSantriMDNU;
+  const isArchiveSnap = Boolean(statusOverrides && statusOverrides.isArchive);
+  const cutiRefDate = getSantriTodayISO();
   const isAsr = (category === 'asrama');
   const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
   const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
@@ -141,7 +143,11 @@ function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLab
   list.forEach((santri, idx) => {
     const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
     const isLaju = (effAsr && (effAsr[santri.pin] === 'laju' || effAsr[santri.pin] === 'kantin'));
-    const isCuti = isAsr ? (effAsr && effAsr[santri.pin] === 'cuti') : (effMdn && effMdn[santri.pin] === 'cuti');
+    const isCuti = isArchiveSnap
+      ? (isAsr ? (effAsr && effAsr[santri.pin] === 'cuti') : (effMdn && effMdn[santri.pin] === 'cuti'))
+      : (window.PPNURules && window.PPNURules.isSantriCutiOnDate
+          ? window.PPNURules.isSantriCutiOnDate(santri.pin, category, cutiRefDate, effAsr, effMdn, cutiSantri)
+          : (isAsr ? (effAsr && effAsr[santri.pin] === 'cuti') : (effMdn && effMdn[santri.pin] === 'cuti')));
 
     const rekap = (typeof hitungRekapSantri === 'function')
       ? hitungRekapSantri(santri.pin, isLaju, dateMetaCache, periodVal)
@@ -238,8 +244,10 @@ function renderAsramaSpreadsheet() {
     });
   }
 
-  const statusOverridesAsr = { statusAsrama: effAsr, statusMDNU: effMdn };
+  const isArchiveAsr = (builtAsr.mode === 'single_archive' || builtAsr.mode === 'month_in_archive');
+  const statusOverridesAsr = { statusAsrama: effAsr, statusMDNU: effMdn, isArchive: isArchiveAsr };
   const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur, statusOverridesAsr);
+  const cutiRefDateAsr = (() => { const t = getSantriTodayISO(); const last = dateList.length ? dateList[dateList.length - 1].dateISO : t; return (last && last < t) ? last : t; })();
   const summaryAsr = isSantriSummaryPeriod(monthVal);
   const navAsr = document.getElementById('scrollNavAsrama');
   if (navAsr) navAsr.classList.toggle('hidden', summaryAsr);
@@ -373,7 +381,11 @@ function renderAsramaSpreadsheet() {
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const isCutiAsrNow = (effAsr && effAsr[santri.pin] === 'cuti');
+    const isCutiAsrNow = isArchiveAsr
+      ? Boolean(effAsr && effAsr[santri.pin] === 'cuti')
+      : (window.PPNURules && window.PPNURules.isSantriCutiOnDate
+          ? window.PPNURules.isSantriCutiOnDate(santri.pin, 'asrama', cutiRefDateAsr, effAsr, effMdn, cutiSantri)
+          : Boolean(effAsr && effAsr[santri.pin] === 'cuti'));
 
     const sName = santri.name || santri.nama || santri.pin;
     html += `<tr class="${rowBg} hover:bg-emerald-50/40 transition">
@@ -439,8 +451,10 @@ function renderMDNUSpreadsheet() {
     });
   }
 
-  const statusOverridesMdn = { statusAsrama: effAsr, statusMDNU: effMdn };
+  const isArchiveMdn = (builtMdn.mode === 'single_archive' || builtMdn.mode === 'month_in_archive');
+  const statusOverridesMdn = { statusAsrama: effAsr, statusMDNU: effMdn, isArchive: isArchiveMdn };
   const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'mdnu', activePinsMDN, hideEmptyLibur, statusOverridesMdn);
+  const cutiRefDateMdn = (() => { const t = getSantriTodayISO(); const last = dateList.length ? dateList[dateList.length - 1].dateISO : t; return (last && last < t) ? last : t; })();
   const summaryMdn = isSantriSummaryPeriod(monthVal);
   const navMdn = document.getElementById('scrollNavMDNU');
   if (navMdn) navMdn.classList.toggle('hidden', summaryMdn);
@@ -566,7 +580,11 @@ function renderMDNUSpreadsheet() {
       : { label: `${totalJP > 0 ? Math.round((countA / totalJP) * 100) : 0}%`, isOverLimit: (totalJP > 0 && countA * 100 >= totalJP * 15) };
     const cellPercentClass = alphaFmt.isOverLimit ? 'bg-red-600 text-white font-black' : 'bg-white text-slate-800 font-semibold';
 
-    const isCutiMdnNow = (effMdn && effMdn[santri.pin] === 'cuti');
+    const isCutiMdnNow = isArchiveMdn
+      ? Boolean(effMdn && effMdn[santri.pin] === 'cuti')
+      : (window.PPNURules && window.PPNURules.isSantriCutiOnDate
+          ? window.PPNURules.isSantriCutiOnDate(santri.pin, 'mdnu', cutiRefDateMdn, effAsr, effMdn, cutiSantri)
+          : Boolean(effMdn && effMdn[santri.pin] === 'cuti'));
 
     const sName = santri.name || santri.nama || santri.pin;
     html += `<tr class="${rowBg} hover:bg-indigo-50/40 transition">

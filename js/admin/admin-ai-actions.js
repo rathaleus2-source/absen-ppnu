@@ -481,6 +481,9 @@ async function executeAiActionProposal(msgIdx) {
       const pin = String(p.pin || '').toUpperCase().trim();
       const st = String(p.status || '').toLowerCase().trim();
       if (!pin) throw new Error('PIN santri tidak valid.');
+      const prevStAsr = String((typeof statusSantriAsrama !== 'undefined' && statusSantriAsrama && statusSantriAsrama[pin]) || '').toLowerCase().trim();
+      const prevStMdn = String((typeof statusSantriMDNU !== 'undefined' && statusSantriMDNU && statusSantriMDNU[pin]) || '').toLowerCase().trim();
+      const wasLegacyCuti = (prevStAsr === 'cuti' || prevStMdn === 'cuti');
       const stAsr = st;
       const stMdn = st === 'cuti' ? 'cuti' : (st === 'boyong' ? 'boyong' : 'aktif');
       updates[`${root}/statusSantriAsrama/${pin}`] = stAsr;
@@ -491,9 +494,15 @@ async function executeAiActionProposal(msgIdx) {
         updates[`${root}/tglMulaiLajuSantri/${pin}`] = null;
       }
       if (st === 'cuti') {
-        updates[`${root}/cutiSantri/${pin}`] = { mulai: p.cutiMulai || '', selesai: p.cutiSelesai || '', alasan: p.alasanCuti || '' };
-      } else {
-        updates[`${root}/cutiSantri/${pin}`] = null;
+        updates[`${root}/cutiSantri/${pin}/mulai`] = p.cutiMulai || '';
+        updates[`${root}/cutiSantri/${pin}/selesai`] = p.cutiSelesai || '';
+        updates[`${root}/cutiSantri/${pin}/alasan`] = p.alasanCuti || '';
+        updates[`${root}/cutiSantri/${pin}/scope`] = 'both';
+      } else if (wasLegacyCuti) {
+        updates[`${root}/cutiSantri/${pin}/mulai`] = null;
+        updates[`${root}/cutiSantri/${pin}/selesai`] = null;
+        updates[`${root}/cutiSantri/${pin}/alasan`] = null;
+        updates[`${root}/cutiSantri/${pin}/scope`] = null;
       }
       await ref.update(updates);
       if (typeof statusSantriAsrama !== 'undefined') statusSantriAsrama[pin] = stAsr;
@@ -503,8 +512,18 @@ async function executeAiActionProposal(msgIdx) {
         else if (stAsr !== 'laju' && stAsr !== 'kantin') delete tglMulaiLajuSantri[pin];
       }
       if (typeof cutiSantri !== 'undefined') {
-        if (st === 'cuti') cutiSantri[pin] = { mulai: p.cutiMulai || '', selesai: p.cutiSelesai || '', alasan: p.alasanCuti || '' };
-        else delete cutiSantri[pin];
+        if (st === 'cuti') {
+          const existingNode = (cutiSantri[pin] && typeof cutiSantri[pin] === 'object') ? { ...cutiSantri[pin] } : {};
+          cutiSantri[pin] = { ...existingNode, mulai: p.cutiMulai || '', selesai: p.cutiSelesai || '', alasan: p.alasanCuti || '', scope: 'both' };
+        } else if (wasLegacyCuti && cutiSantri[pin] && typeof cutiSantri[pin] === 'object') {
+          const cleaned = { ...cutiSantri[pin] };
+          delete cleaned.mulai;
+          delete cleaned.selesai;
+          delete cleaned.alasan;
+          delete cleaned.scope;
+          if (Object.keys(cleaned).length > 0) cutiSantri[pin] = cleaned;
+          else delete cutiSantri[pin];
+        }
       }
       try {
         if (typeof statusSantriAsrama !== 'undefined') localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusSantriAsrama));
