@@ -138,15 +138,17 @@ function getTemplateACoveredActivities(item) {
 }
 
 function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko) {
-  const isWaApproved = Boolean(
+  const isApproved = Boolean(
     !forceBlanko
     && approvalRec
     && approvalRec.status === 'approved'
-    && approvalRec.method === 'wa_direct'
   );
-  if (isWaApproved) {
+  if (isApproved) {
+    let prefix = 'ACC SAH';
+    if (approvalRec.method === 'wa_direct') prefix = 'ACC WA';
+    else if (approvalRec.method === 'keamanan_paid') prefix = 'SAH DIGITAL';
     const stampTime = formatWibStampCompact(approvalRec.at);
-    const stampText = stampTime ? `ACC WA \u2022 ${stampTime}` : 'ACC WA';
+    const stampText = stampTime ? `${prefix} \u2022 ${stampTime}` : prefix;
     return `
       <div class="izin-sig-col">
         <div class="izin-sig-role">${escapePrintHtml(roleLabel)}</div>
@@ -234,19 +236,23 @@ function buildSingleSuratHtml(item, opts = {}) {
     `;
   }
 
+  const keamananRec = (item && item.paymentStatus === 'paid_valid')
+    ? { status: 'approved', method: 'keamanan_paid', at: item.validatedAt || item.updatedAt || item.createdAt || '' }
+    : null;
+
   let signaturesHtml = '';
   if (tpl === 'A') {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-single">
         <div></div>
-        ${buildSignatureBlockHtml('Keamanan', null, true)}
+        ${buildSignatureBlockHtml('Keamanan', keamananRec, forceBlanko)}
       </div>
     `;
   } else if (tpl === 'B') {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-dual">
         ${buildSignatureBlockHtml('Ketua Pondok', approvals.lurah, forceBlanko)}
-        ${buildSignatureBlockHtml('Keamanan', null, true)}
+        ${buildSignatureBlockHtml('Keamanan', keamananRec, forceBlanko)}
       </div>
     `;
   } else {
