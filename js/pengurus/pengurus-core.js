@@ -131,6 +131,7 @@ function clearSensitivePengurusCache() {
   });
   if (typeof clearPengurusPaymentCache === 'function') clearPengurusPaymentCache();
   if (typeof clearPengurusApprovalCache === 'function') clearPengurusApprovalCache();
+  if (typeof clearPengurusContactInboxCache === 'function') clearPengurusContactInboxCache();
   ['badgeKontrolCount', 'badgeNakalCount', 'badgeCutiAktifCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -156,6 +157,7 @@ function loadSensitivePengurusSessionCache() {
       if (c) takzirIzinMap = JSON.parse(c);
     }
     if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
+    if (typeof loadPengurusContactInboxSessionCache === 'function') loadPengurusContactInboxSessionCache();
     populateIzinMonthOptions();
     populatePemberiIzinDatalist();
   } catch (e) {}
@@ -169,6 +171,7 @@ function showAuthGate() {
   if (typeof closeModalCuti === 'function') closeModalCuti();
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
+  if (typeof closeModalContactInbox === 'function') closeModalContactInbox();
   if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
   if (typeof closeModalIzinApprovalConfig === 'function') closeModalIzinApprovalConfig();
   if (typeof closeModalPrintSuratIzin === 'function') closeModalPrintSuratIzin();
@@ -325,6 +328,7 @@ function loadOfflineFirstData() {
     }
     populateIzinSantriDropdown();
     if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
+    if (typeof loadPengurusContactInboxSessionCache === 'function') loadPengurusContactInboxSessionCache();
     populateIzinMonthOptions();
     if (typeof populateNakalTakzirPeriodeOptions === 'function') populateNakalTakzirPeriodeOptions();
     populatePemberiIzinDatalist();
@@ -553,6 +557,7 @@ function startPengurusDataListeners() {
 
     if (typeof attachPengurusPaymentListeners === 'function') attachPengurusPaymentListeners();
     if (typeof attachPengurusApprovalListeners === 'function') attachPengurusApprovalListeners();
+    if (typeof attachPengurusContactInboxListeners === 'function') attachPengurusContactInboxListeners();
 
   } catch (err) {
     console.error('Firebase error pengurus:', err);
@@ -612,6 +617,7 @@ document.addEventListener('keydown', (e) => {
   if (typeof closeModalCuti === 'function') closeModalCuti();
   if (typeof closeModalTindakLanjut === 'function') closeModalTindakLanjut();
   if (typeof closeModalSantriContacts === 'function') closeModalSantriContacts();
+  if (typeof closeModalContactInbox === 'function') closeModalContactInbox();
   if (typeof closeModalIzinPaymentConfig === 'function') closeModalIzinPaymentConfig();
   if (typeof closeModalIzinApprovalConfig === 'function') closeModalIzinApprovalConfig();
   if (typeof closeModalPrintSuratIzin === 'function') closeModalPrintSuratIzin();

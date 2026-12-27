@@ -605,11 +605,13 @@ async function saveSingleSantriContact(pin, nama) {
     return;
   }
 
+  const existingPlat = (santriContactsMap[cleanPin] && santriContactsMap[cleanPin].platMotor) || '';
   const record = {
     pin: cleanPin,
     nama: nama || cleanPin,
     wa: normWa,
     waWali: normWali,
+    ...(existingPlat ? { platMotor: existingPlat } : {}),
     updatedAt: new Date().toISOString(),
   };
   try {
@@ -649,11 +651,13 @@ async function handleBulkImportSantriContacts() {
     const waWali = parts[2] ? normalizeWaNumber(parts[2]) : '';
     if (!pin || /[.#$\[\]/]/.test(pin) || !wa) { skipped++; return; }
     const santri = byPin.get(pin);
+    const existingPlat = (santriContactsMap[pin] && santriContactsMap[pin].platMotor) || '';
     updates[`${root}/santriContacts/${pin}`] = {
       pin,
       nama: (santri && santri.nama) || (santriContactsMap[pin] && santriContactsMap[pin].nama) || pin,
       wa,
       waWali,
+      ...(existingPlat ? { platMotor: existingPlat } : {}),
       updatedAt: nowIso,
     };
     saved++;
