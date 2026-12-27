@@ -1051,14 +1051,19 @@
           </span>
         </label>
 
+        <div>
+          <label for="cfgIzinNominalDefault" class="block font-bold text-slate-700 mb-1">Tarif Default (Rp)</label>
+          <input type="number" id="cfgIzinNominalDefault" min="0" step="500" value="1000" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-900" required>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label for="cfgIzinNominalDefault" class="block font-bold text-slate-700 mb-1">Tarif Default (Rp)</label>
-            <input type="number" id="cfgIzinNominalDefault" min="0" step="500" value="1000" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-900" required>
+            <label for="cfgIzinWaBot" class="block font-bold text-slate-700 mb-1">No. WA Bot Asrama (Mukim &amp; Kantin)</label>
+            <input type="tel" id="cfgIzinWaBot" placeholder="08xx / 628xx" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
           </div>
           <div>
-            <label for="cfgIzinWaBot" class="block font-bold text-slate-700 mb-1">Nomor WA Bot Tujuan</label>
-            <input type="tel" id="cfgIzinWaBot" placeholder="08xx / 628xx" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
+            <label for="cfgIzinWaBotMdnu" class="block font-bold text-slate-700 mb-1">No. WA Bot MDNU <span class="font-normal text-slate-500">(Laju &bull; Opsional)</span></label>
+            <input type="tel" id="cfgIzinWaBotMdnu" placeholder="Kosongkan jika 1 bot saja" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900">
           </div>
         </div>
 
@@ -1081,7 +1086,7 @@
           <textarea id="cfgIzinInstruksi" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"></textarea>
         </div>
 
-        <p class="text-[10.5px] text-slate-500">ID Grup Pengurus tujuan penerusan foto disimpan rahasia di <code class="font-mono">/etc/ppnu-vps.env</code> server VPS, bukan di konfigurasi publik ini.</p>
+        <p class="text-[10.5px] text-slate-500">ID Grup Pengurus Asrama (<code class="font-mono">PENGURUS_GROUP_JID</code>) &amp; MDNU (<code class="font-mono">MDNU_PENGURUS_GROUP_JID</code>) disimpan rahasia di <code class="font-mono">/etc/ppnu-vps.env</code> VPS, bukan di konfigurasi publik ini.</p>
         </div>
 
         <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2 shrink-0">
@@ -1130,11 +1135,17 @@
             </div>
           </div>
 
-          <div>
-            <label for="cfgAppKeamananNama" class="block font-bold text-slate-700 mb-1">Nama Koordinator Keamanan <span class="font-normal text-slate-500">(Opsional — untuk Cetak Surat)</span></label>
-            <input type="text" id="cfgAppKeamananNama" placeholder="Kosongkan jika ingin titik-titik manual" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900">
-            <p class="text-[10px] text-slate-500 mt-1">Nama asli yang diisi (Lurah, Kepesantrenan, Keamanan) otomatis tampil di bawah stempel pada surat izin cetak.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="cfgAppKeamananNama" class="block font-bold text-slate-700 mb-1">Nama Koordinator Keamanan <span class="font-normal text-slate-500">(Opsional)</span></label>
+              <input type="text" id="cfgAppKeamananNama" placeholder="Kosong = titik-titik manual" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900">
+            </div>
+            <div>
+              <label for="cfgAppKesiswaanMdnuNama" class="block font-bold text-slate-700 mb-1">Nama Kesiswaan MDNU <span class="font-normal text-slate-500">(Laju &bull; Opsional)</span></label>
+              <input type="text" id="cfgAppKesiswaanMdnuNama" placeholder="Kosong = titik-titik manual" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900">
+            </div>
           </div>
+          <p class="text-[10px] text-slate-500 -mt-1.5">Nama asli yang diisi (Lurah, Kepesantrenan, Keamanan, Kesiswaan MDNU) otomatis tampil di bawah stempel pada surat izin cetak.</p>
 
           <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
             <input type="checkbox" id="cfgAppAutoNotifyWa" checked class="mt-0.5 rounded text-emerald-700 w-4 h-4">
@@ -1318,11 +1329,12 @@
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/pengurus/pengurus-core.js?v=2.8.5"></script>
   <script src="js/pengurus/pengurus-cuti.js?v=2.8.5"></script>
-  <script src="js/pengurus/pengurus-izin-approval.js?v=2.8.4"></script>
-  <script src="js/pengurus/pengurus-izin-print.js?v=2.8.4"></script>
-  <script src="js/pengurus/pengurus-izin-payment.js?v=2.8.0"></script>
-  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.2"></script>
-  <script src="js/pengurus/pengurus-izin-list.js?v=2.8.2"></script>
+  <script src="js/pengurus/pengurus-izin-routing.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-approval.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-print.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-payment.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-list.js?v=2.8.7"></script>
   <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.8.2"></script>
   <script src="js/pengurus/pengurus-kontrol.js?v=2.6.8"></script>
 </body>

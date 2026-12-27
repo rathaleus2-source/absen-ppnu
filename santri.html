@@ -843,21 +843,43 @@
           </ol>
         </div>
 
-        <!-- Aksi Kirim ke Bot WA -->
-        <div id="qrisModalWaActionBox" class="hidden space-y-2 pt-1">
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
-            <div>
-              <div class="text-[10px] font-bold uppercase text-slate-500">Nomor Bot WA PPNU</div>
-              <div id="qrisModalWaNumber" class="text-xs font-mono font-extrabold text-slate-900">-</div>
+        <!-- Aksi Kirim ke Bot WA (1 Bot atau Dual-Bot Asrama vs MDNU) -->
+        <div id="qrisModalWaActionBox" class="hidden space-y-2.5 pt-1">
+          <p id="qrisModalWaDualHeading" class="hidden text-[11px] font-extrabold text-slate-900 uppercase tracking-wide">
+            Pilih Tujuan Bot WA Sesuai Status Santri
+          </p>
+
+          <div id="qrisModalWaAsramaCard" class="space-y-2">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="min-w-0">
+                <div id="qrisModalWaAsramaTitle" class="text-[10px] font-bold uppercase text-emerald-800">Nomor Bot WA PPNU</div>
+                <div id="qrisModalWaNumber" class="text-xs font-mono font-extrabold text-slate-900 truncate">-</div>
+              </div>
+              <button type="button" onclick="copyQrisWaBotNumber('asrama')" class="min-h-[44px] px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-800 transition shrink-0">
+                Salin
+              </button>
             </div>
-            <button type="button" onclick="copyQrisWaBotNumber()" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-800 transition shrink-0">
-              Salin
-            </button>
+            <a id="qrisModalWaLink" href="#" target="_blank" rel="noopener noreferrer" class="touch-target min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition text-center">
+              <span id="qrisModalWaLinkText">Kirim Bukti Bayar via WhatsApp</span>
+            </a>
           </div>
+
+          <div id="qrisModalWaMdnuCard" class="hidden space-y-2 pt-2 border-t border-slate-200">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-teal-50/70 border border-teal-200">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase text-teal-900">Bot WA MDNU &bull; Santri Laju</div>
+                <div id="qrisModalWaMdnuNumber" class="text-xs font-mono font-extrabold text-slate-900 truncate">-</div>
+              </div>
+              <button type="button" onclick="copyQrisWaBotNumber('mdnu')" class="min-h-[44px] px-3.5 py-2 rounded-lg bg-white hover:bg-teal-50 border border-teal-300 text-[11px] font-bold text-teal-950 transition shrink-0">
+                Salin
+              </button>
+            </div>
+            <a id="qrisModalWaMdnuLink" href="#" target="_blank" rel="noopener noreferrer" class="touch-target min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition text-center">
+              <span>Kirim Bukti ke Bot MDNU (Santri Laju)</span>
+            </a>
+          </div>
+
           <p id="qrisCopyFeedback" class="hidden text-[11px] font-bold text-emerald-800 text-center"></p>
-          <a id="qrisModalWaLink" href="#" target="_blank" rel="noopener noreferrer" class="touch-target w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
-            <span>Kirim Bukti Bayar via WhatsApp</span>
-          </a>
         </div>
 
         <p id="qrisModalWaEmptyNote" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
@@ -879,6 +901,6 @@
   <script src="js/santri/santri-spreadsheet.js?v=2.8.6"></script>
   <script src="js/santri/santri-kartu.js?v=2.8.6"></script>
   <script src="js/santri/santri-modal.js?v=2.8.6"></script>
-  <script src="js/santri/santri-qris.js?v=2.7.1"></script>
+  <script src="js/santri/santri-qris.js?v=2.8.7"></script>
 </body>
 </html>

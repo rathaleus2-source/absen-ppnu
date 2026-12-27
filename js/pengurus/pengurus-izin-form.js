@@ -106,8 +106,10 @@ function formatSantriMetaCompact(s) {
   const kmRaw = String(s.kamar || '').trim();
   const kmIsTag = ['-', 'laju', 'kantin', 'laju/kantin', 'putri'].includes(kmRaw.toLowerCase());
   const kmPart = (!kmIsTag && kmRaw) ? `Km. ${kmRaw}` : '';
-  const isPutri = Boolean(s.isPutri || isPutriSantriPin(s.pin));
-  const statusPart = isPutri ? 'Putri (MDNU)' : (s.isExemptAsrama ? 'Laju/Kantin' : '');
+  const route = typeof resolveSantriIzinRoute === 'function' ? resolveSantriIzinRoute({ pin: s.pin, santriObj: s }) : null;
+  const statusPart = route
+    ? route.metaLabel
+    : (Boolean(s.isPutri || isPutriSantriPin(s.pin)) ? 'Putri (MDNU)' : (s.isExemptAsrama ? 'Laju/Kantin' : ''));
   return [kls, kmPart, statusPart].filter(Boolean).join(' • ') || 'Santri Aktif';
 }
 
@@ -204,6 +206,14 @@ function selectIzinSantri(pin, fallbackItem = null) {
     const savedContact = santriContactsMap && santriContactsMap[cleanPin];
     waInput.value = (savedContact && savedContact.wa) ? savedContact.wa : '';
   }
+  const editIdVal = String(document.getElementById('izinEditId')?.value || '').trim();
+  const pemberiInput = document.getElementById('izinPemberi');
+  if (!editIdVal && pemberiInput && typeof resolveSantriIzinRoute === 'function') {
+    const curVal = String(pemberiInput.value || '').trim();
+    if (!curVal || curVal === 'Pos Keamanan Pondok' || curVal === 'Kesiswaan MDNU') {
+      pemberiInput.value = resolveSantriIzinRoute({ pin: cleanPin, santriObj: displayObj }).defaultPemberiIzin;
+    }
+  }
   updateIzinSantriStatusHint();
   updateIzinSubmitState();
 }
@@ -297,29 +307,17 @@ function updateIzinSantriStatusHint() {
     updateIzinDatePreview();
     return;
   }
-  const santri = getActiveNonBoyongSantri().find(s => s.pin === pin);
-  const isPutri = santri ? Boolean(santri.isPutri) : isPutriSantriPin(pin);
-  const isExempt = santri ? santri.isExemptAsrama : isSantriExemptAsrama(pin);
+  const route = typeof resolveSantriIzinRoute === 'function' ? resolveSantriIzinRoute({ pin }) : null;
   badge.classList.remove('hidden');
-  if (isPutri && !isExempt) {
-    badge.innerText = 'Santri Putri (Mukim)';
-    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200';
-    note.innerHTML = 'ℹ️ Surat izin santri <b>Putri (Mukim)</b> berlaku untuk <b>Asrama (Subuh &amp; Malam)</b> dan <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Sore &amp; Jam 3).';
-    note.classList.remove('hidden');
-  } else if (isPutri) {
-    badge.innerText = 'Santri Putri (Laju)';
-    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
-    note.innerHTML = 'ℹ️ Surat izin santri <b>Putri (Laju)</b> otomatis hanya diterapkan pada <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Asrama, Sore, &amp; Jam 3).';
-    note.classList.remove('hidden');
-  } else if (isExempt) {
-    badge.innerText = 'Santri Laju / Kantin';
-    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
-    note.innerHTML = 'ℹ️ Santri <b>Laju / Kantin</b> otomatis dibebaskan dari sesi Asrama (Subuh &amp; Malam). Izin hanya diterapkan pada sesi MDNU.';
-    note.classList.remove('hidden');
-  } else {
-    badge.innerText = 'Santri Mukim';
-    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200';
-    note.classList.add('hidden');
+  if (route) {
+    badge.innerText = route.statusBadgeText;
+    badge.className = route.statusBadgeCls;
+    if (route.hintHtml) {
+      note.innerHTML = route.hintHtml;
+      note.classList.remove('hidden');
+    } else {
+      note.classList.add('hidden');
+    }
   }
   updateIzinDatePreview();
 }
@@ -448,13 +446,17 @@ function updateIzinDatePreview() {
     multiNote.classList.toggle('hidden', !(mode === 'custom' && days > 1));
   }
   const selectedPin = String(document.getElementById('izinSantriPin')?.value || '').toUpperCase().trim();
+  const selectedRoute = (selectedPin && typeof resolveSantriIzinRoute === 'function')
+    ? resolveSantriIzinRoute({ pin: selectedPin })
+    : null;
   if (typeof updateIzinApprovalTierHint === 'function') {
     updateIzinApprovalTierHint(days, selectedPin);
   }
   const editIdVal = String(document.getElementById('izinEditId')?.value || '').trim();
   const submitBtn = document.getElementById('btnSimpanIzin');
   if (submitBtn && !editIdVal) {
-    submitBtn.innerText = days >= 2 ? 'Simpan (Ajukan ACC Pimpinan)' : 'Simpan (Menunggu Bayar)';
+    const needsPimpinan = days >= 2 && !(selectedRoute && selectedRoute.izinScope === 'mdnu');
+    submitBtn.innerText = needsPimpinan ? 'Simpan (Ajukan ACC Pimpinan)' : 'Simpan (Menunggu Bayar)';
   }
   updateIzinSubmitState();
 }
@@ -525,6 +527,7 @@ function openModalIzin(editId = null, prefillPin = null) {
     badge.innerText = 'SURAT IZIN BARU';
     title.innerText = 'Input Surat Izin Santri';
     btnSubmit.innerText = 'Simpan (Menunggu Bayar)';
+    document.getElementById('izinPemberi').value = 'Pos Keamanan Pondok';
     if (prefillPin) {
       selectIzinSantri(prefillPin);
     } else {
@@ -543,7 +546,6 @@ function openModalIzin(editId = null, prefillPin = null) {
     if (radioAll) radioAll.checked = true;
     document.querySelectorAll('input[name="izinSessCheck"]').forEach(cb => { cb.checked = false; });
     document.getElementById('izinNoSurat').value = getNextSuggestedNoIzin();
-    document.getElementById('izinPemberi').value = 'Pos Keamanan Pondok';
     document.getElementById('izinAlasan').value = '';
     const nomInput = document.getElementById('izinNominalTagihan');
     if (nomInput) {
@@ -673,8 +675,10 @@ function handleSimpanSuratIzin(e) {
     ? (typeof getEffectiveIzinPaymentStatus === 'function' ? getEffectiveIzinPaymentStatus(existing) : 'paid_valid')
     : 'pending_payment';
   const isValidRecord = existingStatus === 'paid_valid';
+  const route = typeof resolveSantriIzinRoute === 'function' ? resolveSantriIzinRoute({ pin, santriObj }) : { izinScope: 'asrama' };
+  const effectiveIzinScope = (isValidRecord && existing && existing.izinScope) ? existing.izinScope : route.izinScope;
   const approvalMeta = typeof buildInitialIzinApprovalMeta === 'function'
-    ? buildInitialIzinApprovalMeta({ totalDays: effectiveTotalDays, pin, existing, isValidRecord })
+    ? buildInitialIzinApprovalMeta({ totalDays: effectiveTotalDays, pin, izinScope: effectiveIzinScope, existing, isValidRecord })
     : { paymentStatus: existingStatus };
 
   const record = {
@@ -684,6 +688,7 @@ function handleSimpanSuratIzin(e) {
     nama: santriObj.nama || (existing && existing.nama) || pin,
     kelas: santriObj.kelas || (existing && existing.kelas) || '-',
     kamar: santriObj.kamar || (existing && existing.kamar) || '-',
+    izinScope: effectiveIzinScope,
     kategori,
     tglMulai: effectiveTglMulai,
     tglSelesai,
@@ -753,6 +758,8 @@ function handleSimpanSuratIzin(e) {
       const skipInfo = built.skippedFrozenDates.length > 0 ? ` (${built.skippedFrozenDates.length} tgl freeze dilewati)` : '';
       if (!existing && record.paymentStatus === 'awaiting_approval') {
         showToast(`Izin ${record.nama} (${record.totalDays} hr) tercatat — Menunggu ACC Lurah${skipInfo}`, '🏛️');
+      } else if (!existing && record.izinScope === 'mdnu') {
+        showToast(`Izin MDNU ${record.nama} tercatat (Menunggu Pembayaran)${skipInfo}`, '⏳');
       } else if (!existing) {
         showToast(`Izin ${record.nama} tercatat (Menunggu Pembayaran)${skipInfo}`, '⏳');
       } else {

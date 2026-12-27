@@ -8,24 +8,33 @@ const SANTRI_QRIS_DEFAULT_CONFIG = {
   tarifKeterangan: 'Rp 1.000 per surat izin (sesuai ketentuan Pos Keamanan)',
   instruksiBayar: 'Scan QRIS, lalu kirim foto bukti transfer ke Bot WA PPNU dengan keterangan nomor surat izin.',
   waBotDisplay: '',
+  waBotMdnuDisplay: '',
 };
 
 let santriIzinPaymentConfig = { ...SANTRI_QRIS_DEFAULT_CONFIG };
 let santriQrisToastTimer = null;
 
-function getNormalizedSantriQrisConfig() {
-  const src = (santriIzinPaymentConfig && typeof santriIzinPaymentConfig === 'object')
-    ? santriIzinPaymentConfig
-    : {};
+function normalizeSantriWaFallback(raw) {
+  if (typeof normalizeWaNumber === 'function') return normalizeWaNumber(raw);
+  const digits = String(raw || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  const norm = digits.startsWith('0') ? '62' + digits.slice(1) : (digits.startsWith('8') ? '62' + digits : digits);
+  return (norm.startsWith('62') && norm.length >= 10 && norm.length <= 15) ? norm : '';
+}
+
+function getNormalizedSantriQrisConfig(overrideSrc) {
+  const src = (overrideSrc && typeof overrideSrc === 'object')
+    ? overrideSrc
+    : ((santriIzinPaymentConfig && typeof santriIzinPaymentConfig === 'object') ? santriIzinPaymentConfig : {});
   const rawNom = Number(src.nominalDefault);
-  const waClean = typeof normalizeWaNumber === 'function' ? normalizeWaNumber(src.waBotDisplay || '') : '';
   return {
     enabled: src.enabled === true,
     qrisImagePath: String(src.qrisImagePath || SANTRI_QRIS_DEFAULT_CONFIG.qrisImagePath).trim() || SANTRI_QRIS_DEFAULT_CONFIG.qrisImagePath,
     nominalDefault: Number.isFinite(rawNom) && rawNom >= 0 ? Math.round(rawNom) : SANTRI_QRIS_DEFAULT_CONFIG.nominalDefault,
     tarifKeterangan: String(src.tarifKeterangan || SANTRI_QRIS_DEFAULT_CONFIG.tarifKeterangan).trim(),
     instruksiBayar: String(src.instruksiBayar || SANTRI_QRIS_DEFAULT_CONFIG.instruksiBayar).trim(),
-    waBotDisplay: waClean,
+    waBotDisplay: normalizeSantriWaFallback(src.waBotDisplay || ''),
+    waBotMdnuDisplay: normalizeSantriWaFallback(src.waBotMdnuDisplay || ''),
   };
 }
 
@@ -74,8 +83,15 @@ function renderSantriQrisModalContent() {
   const insEl = document.getElementById('qrisModalInstruksi');
   const waBox = document.getElementById('qrisModalWaActionBox');
   const waEmpty = document.getElementById('qrisModalWaEmptyNote');
+  const waDualHeading = document.getElementById('qrisModalWaDualHeading');
+  const waAsramaCard = document.getElementById('qrisModalWaAsramaCard');
+  const waAsramaTitle = document.getElementById('qrisModalWaAsramaTitle');
   const waNumEl = document.getElementById('qrisModalWaNumber');
   const waLink = document.getElementById('qrisModalWaLink');
+  const waLinkText = document.getElementById('qrisModalWaLinkText');
+  const waMdnuCard = document.getElementById('qrisModalWaMdnuCard');
+  const waMdnuNumEl = document.getElementById('qrisModalWaMdnuNumber');
+  const waMdnuLink = document.getElementById('qrisModalWaMdnuLink');
 
   if (tarifEl) {
     tarifEl.textContent = cfg.nominalDefault > 0
@@ -118,13 +134,37 @@ function renderSantriQrisModalContent() {
     }
   }
 
-  if (cfg.waBotDisplay) {
+  const hasAsrama = Boolean(cfg.waBotDisplay);
+  const hasMdnu = Boolean(cfg.waBotMdnuDisplay);
+  const isDualBot = hasAsrama && hasMdnu;
+
+  if (hasAsrama || hasMdnu) {
     if (waBox) waBox.classList.remove('hidden');
     if (waEmpty) waEmpty.classList.add('hidden');
-    if (waNumEl) waNumEl.textContent = formatWaReadable(cfg.waBotDisplay);
-    if (waLink) {
-      const prefill = encodeURIComponent('Assalamu\'alaikum, ini bukti pembayaran surat izin saya.');
-      waLink.href = `https://wa.me/${cfg.waBotDisplay}?text=${prefill}`;
+    if (waDualHeading) waDualHeading.classList.toggle('hidden', !isDualBot);
+
+    if (waAsramaCard) waAsramaCard.classList.toggle('hidden', !hasAsrama);
+    if (hasAsrama) {
+      if (waAsramaTitle) {
+        waAsramaTitle.textContent = isDualBot ? 'Bot WA Asrama • Mukim & Kantin' : 'Nomor Bot WA PPNU';
+      }
+      if (waNumEl) waNumEl.textContent = formatWaReadable(cfg.waBotDisplay);
+      if (waLink) {
+        const prefill = encodeURIComponent('Assalamu\'alaikum, ini bukti pembayaran surat izin saya.');
+        waLink.href = `https://wa.me/${cfg.waBotDisplay}?text=${prefill}`;
+      }
+      if (waLinkText) {
+        waLinkText.textContent = isDualBot ? 'Kirim Bukti ke Bot Asrama (Mukim/Kantin)' : 'Kirim Bukti Bayar via WhatsApp';
+      }
+    }
+
+    if (waMdnuCard) waMdnuCard.classList.toggle('hidden', !hasMdnu);
+    if (hasMdnu) {
+      if (waMdnuNumEl) waMdnuNumEl.textContent = formatWaReadable(cfg.waBotMdnuDisplay);
+      if (waMdnuLink) {
+        const prefillMdnu = encodeURIComponent('Assalamu\'alaikum, ini bukti pembayaran surat izin santri Laju (MDNU) saya.');
+        waMdnuLink.href = `https://wa.me/${cfg.waBotMdnuDisplay}?text=${prefillMdnu}`;
+      }
     }
   } else {
     if (waBox) waBox.classList.add('hidden');
@@ -148,13 +188,18 @@ function closeModalQrisSantri(ev) {
   if (modal) modal.classList.add('hidden');
 }
 
-function copyQrisWaBotNumber() {
+function copyQrisWaBotNumber(target = 'asrama') {
   const cfg = getNormalizedSantriQrisConfig();
-  if (!cfg.waBotDisplay) return;
+  const isMdnu = target === 'mdnu';
+  const numberToCopy = isMdnu ? cfg.waBotMdnuDisplay : cfg.waBotDisplay;
+  if (!numberToCopy) return;
   const feedback = document.getElementById('qrisCopyFeedback');
+  const label = (cfg.waBotDisplay && cfg.waBotMdnuDisplay)
+    ? (isMdnu ? 'Nomor Bot WA MDNU (Laju) disalin!' : 'Nomor Bot WA Asrama disalin!')
+    : 'Nomor Bot WA disalin!';
   const showCopied = () => {
     if (!feedback) return;
-    feedback.textContent = 'Nomor Bot WA disalin!';
+    feedback.textContent = label;
     feedback.classList.remove('hidden');
     if (santriQrisToastTimer) clearTimeout(santriQrisToastTimer);
     santriQrisToastTimer = setTimeout(() => {
@@ -164,10 +209,10 @@ function copyQrisWaBotNumber() {
   };
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(cfg.waBotDisplay).then(showCopied).catch(() => {});
+    navigator.clipboard.writeText(numberToCopy).then(showCopied).catch(() => {});
   } else {
     const ta = document.createElement('textarea');
-    ta.value = cfg.waBotDisplay;
+    ta.value = numberToCopy;
     ta.style.position = 'fixed';
     ta.style.left = '-9999px';
     document.body.appendChild(ta);
@@ -200,10 +245,21 @@ function initSantriQrisModule() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  initSantriQrisModule();
-});
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initSantriQrisModule();
+  });
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeModalQrisSantri();
-});
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModalQrisSantri();
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    SANTRI_QRIS_DEFAULT_CONFIG,
+    getNormalizedSantriQrisConfig,
+    formatRupiahSantriQris,
+    formatWaReadable,
+  };
+}

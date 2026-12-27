@@ -42,7 +42,14 @@ const GENERIC_OFFICIAL_LABELS = new Set([
   'kepesantrenan',
   'keamanan',
   'pos keamanan',
+  'kesiswaan mdnu',
+  'kesiswaan',
 ]);
+
+function isMdnuPrintScope(item) {
+  if (typeof getEffectiveIzinScope === 'function') return getEffectiveIzinScope(item) === 'mdnu';
+  return Boolean(item && String(item.izinScope || '').toLowerCase().trim() === 'mdnu');
+}
 
 function resolveOfficialNameForPrint(roleKey, officialNames) {
   const src = (officialNames && typeof officialNames === 'object') ? officialNames : {};
@@ -50,6 +57,7 @@ function resolveOfficialNameForPrint(roleKey, officialNames) {
     lurah: 'lurahNama',
     kepesantrenan: 'kepesantrenanNama',
     keamanan: 'keamananNama',
+    kesiswaan_mdnu: 'kesiswaanMdnuNama',
   };
   const field = fieldMap[roleKey];
   if (!field) return '';
@@ -217,6 +225,7 @@ function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko, blockOpts 
 
 function buildSingleSuratHtml(item, opts = {}) {
   const forceBlanko = Boolean(opts.forceBlanko);
+  const isMdnu = isMdnuPrintScope(item);
   const tpl = resolvePrintTemplateType(item);
   const days = Math.max(1, Number(item && item.totalDays) || 1);
   const refDate = (item && /^\d{4}-\d{2}-\d{2}$/.test(String(item.tglMulai || '')))
@@ -238,10 +247,33 @@ function buildSingleSuratHtml(item, opts = {}) {
   const tujuanLine2 = tpl === 'C'
     ? 'Bapak Kepala MDNU dan Pengelola AMT'
     : 'Bapak Kepala MDNU';
+  const recipientHtml = isMdnu
+    ? `
+        <div class="izin-recipient">
+          <div>Kepada Yth.</div>
+          <div>Bapak Kepala MDNU</div>
+          <div>c.q Bapak Ustadz ____________________</div>
+          <div>Di &ndash;</div>
+          <div class="izin-tempat">Tempat</div>
+        </div>
+      `
+    : `
+        <div class="izin-recipient">
+          <div>Kepada Yth.</div>
+          <div>Bapak Ketua Pondok</div>
+          <div>${escapePrintHtml(tujuanLine2)}</div>
+          <div>c.q Bapak Ustadz ____________________</div>
+          <div>Di &ndash;</div>
+          <div class="izin-tempat">Tempat</div>
+        </div>
+      `;
 
   let durasiPhrase = '1 (Satu) Hari';
   if (tpl === 'B') durasiPhrase = '2 (Dua) Hari';
   else if (tpl === 'C') durasiPhrase = days > 3 ? `3 (tiga) Hari atau lebih (${days} Hari)` : '3 (tiga) Hari atau lebih';
+  const kegiatanScopePhrase = isMdnu
+    ? 'kegiatan belajar mengajar di Madrasah Diniyah Nurul Ummah (MDNU) Pondok Pesantren Nurul Ummah'
+    : 'kegiatan Pondok Pesantren dan atau kegiatan belajar mengajar di Pondok Pesantren Nurul Ummah';
 
   let detailTableHtml = '';
   if (tpl === 'A') {
@@ -267,12 +299,18 @@ function buildSingleSuratHtml(item, opts = {}) {
   let activitiesHtml = '';
   if (tpl === 'A') {
     const cov = getTemplateACoveredActivities(item);
-    const items = [
-      { key: 'jam1', text: 'a. JAM I MDNU' },
-      { key: 'jam2', text: 'b. JAM II MDNU' },
-      { key: 'jam3', text: 'c. JAM III MDNU' },
-      { key: 'subuh', text: 'd. Ngaji Asrama Ba\u2019da Subuh' },
-    ];
+    const items = isMdnu
+      ? [
+          { key: 'jam1', text: 'a. JAM I MDNU' },
+          { key: 'jam2', text: 'b. JAM II MDNU' },
+          { key: 'jam3', text: 'c. JAM III MDNU' },
+        ]
+      : [
+          { key: 'jam1', text: 'a. JAM I MDNU' },
+          { key: 'jam2', text: 'b. JAM II MDNU' },
+          { key: 'jam3', text: 'c. JAM III MDNU' },
+          { key: 'subuh', text: 'd. Ngaji Asrama Ba\u2019da Subuh' },
+        ];
     activitiesHtml = `
       <div class="izin-activities">
         <div>Meninggalkan Kegiatan (lingkari sesuai kebutuhan) :</div>
@@ -299,7 +337,14 @@ function buildSingleSuratHtml(item, opts = {}) {
   );
 
   let signaturesHtml = '';
-  if (tpl === 'A') {
+  if (isMdnu) {
+    signaturesHtml = `
+      <div class="izin-sig-grid izin-sig-single">
+        <div></div>
+        ${makeSig('Kesiswaan MDNU', keamananRec, 'kesiswaan_mdnu')}
+      </div>
+    `;
+  } else if (tpl === 'A') {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-single">
         <div></div>
@@ -323,7 +368,7 @@ function buildSingleSuratHtml(item, opts = {}) {
   }
 
   return `
-    <article class="izin-surat-card" data-template="${tpl}">
+    <article class="izin-surat-card" data-template="${tpl}" data-scope="${isMdnu ? 'mdnu' : 'asrama'}">
       <div class="izin-surat-inner">
         <div class="izin-header-meta">
           <table class="izin-hdr-table">
@@ -332,14 +377,7 @@ function buildSingleSuratHtml(item, opts = {}) {
           </table>
         </div>
 
-        <div class="izin-recipient">
-          <div>Kepada Yth.</div>
-          <div>Bapak Ketua Pondok</div>
-          <div>${escapePrintHtml(tujuanLine2)}</div>
-          <div>c.q Bapak Ustadz ____________________</div>
-          <div>Di &ndash;</div>
-          <div class="izin-tempat">Tempat</div>
-        </div>
+        ${recipientHtml}
 
         <div class="izin-salam"><em>Assalamu\u2019alaikum Wr. Wb.</em></div>
 
@@ -350,7 +388,7 @@ function buildSingleSuratHtml(item, opts = {}) {
         </table>
 
         <p class="izin-paragraph">
-          Mohon izin tidak dapat mengikuti kegiatan Pondok Pesantren dan atau kegiatan belajar mengajar di Pondok Pesantren Nurul Ummah selama <strong>${escapePrintHtml(durasiPhrase)}</strong> yaitu pada:
+          Mohon izin tidak dapat mengikuti ${kegiatanScopePhrase} selama <strong>${escapePrintHtml(durasiPhrase)}</strong> yaitu pada:
         </p>
 
         ${detailTableHtml}
@@ -382,6 +420,10 @@ function buildA4TwoUpPrintHtml(item, opts = {}) {
 }
 
 function getPrintTemplateLabel(item) {
+  if (isMdnuPrintScope(item)) {
+    const days = Math.max(1, Number(item && item.totalDays) || 1);
+    return `Jalur MDNU (Laju) \u2022 ${days} Hari (TTD Kesiswaan MDNU)`;
+  }
   const tpl = resolvePrintTemplateType(item);
   if (tpl === 'A') return 'Template A \u2022 1 Hari (TTD Keamanan)';
   if (tpl === 'B') return 'Template B \u2022 2 Hari (TTD Ketua Pondok & Keamanan)';
@@ -444,12 +486,14 @@ function triggerPrintSuratIzin() {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PRINT_STAMP_ASSETS,
+    isMdnuPrintScope,
     resolveOfficialNameForPrint,
     toRomanMonth,
     formatKelasTingkatSurat,
     formatHariTanggalIndo,
     formatTanggalIndo,
     resolvePrintTemplateType,
+    getPrintTemplateLabel,
     getTemplateACoveredActivities,
     buildSingleSuratHtml,
     buildA4TwoUpPrintHtml,

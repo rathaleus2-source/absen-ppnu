@@ -8,6 +8,7 @@ const DEFAULT_IZIN_PAYMENT_CONFIG = {
   tarifKeterangan: 'Rp 1.000 per surat izin (fleksibel sesuai ketentuan Pos Keamanan)',
   instruksiBayar: 'Scan QRIS di atas, lalu kirim foto bukti transfer ke Bot WA PPNU dengan keterangan nomor surat izin.',
   waBotDisplay: '',
+  waBotMdnuDisplay: '',
 };
 
 const IZIN_PAYMENT_STATUS_META = {
@@ -86,6 +87,7 @@ function getNormalizedIzinPaymentConfig() {
     tarifKeterangan: String(src.tarifKeterangan || DEFAULT_IZIN_PAYMENT_CONFIG.tarifKeterangan).trim(),
     instruksiBayar: String(src.instruksiBayar || DEFAULT_IZIN_PAYMENT_CONFIG.instruksiBayar).trim(),
     waBotDisplay: normalizeWaNumber(src.waBotDisplay || ''),
+    waBotMdnuDisplay: normalizeWaNumber(src.waBotMdnuDisplay || ''),
   };
 }
 
@@ -682,12 +684,14 @@ function openModalIzinPaymentConfig() {
   const elPath = document.getElementById('cfgIzinQrisPath');
   const elKet = document.getElementById('cfgIzinTarifKet');
   const elBot = document.getElementById('cfgIzinWaBot');
+  const elBotMdnu = document.getElementById('cfgIzinWaBotMdnu');
   const elIns = document.getElementById('cfgIzinInstruksi');
   if (elEn) elEn.checked = cfg.enabled;
   if (elNom) elNom.value = String(cfg.nominalDefault);
   if (elPath) elPath.value = cfg.qrisImagePath;
   if (elKet) elKet.value = cfg.tarifKeterangan;
   if (elBot) elBot.value = cfg.waBotDisplay;
+  if (elBotMdnu) elBotMdnu.value = cfg.waBotMdnuDisplay;
   if (elIns) elIns.value = cfg.instruksiBayar;
   updateCfgQrisPreview();
   modal.classList.remove('hidden');
@@ -733,10 +737,16 @@ async function handleSaveIzinPaymentConfig(e) {
   const tarifKeterangan = String(document.getElementById('cfgIzinTarifKet')?.value || '').trim();
   const rawWaBot = String(document.getElementById('cfgIzinWaBot')?.value || '').trim();
   const waBotDisplay = rawWaBot ? normalizeWaNumber(rawWaBot) : '';
+  const rawWaBotMdnu = String(document.getElementById('cfgIzinWaBotMdnu')?.value || '').trim();
+  const waBotMdnuDisplay = rawWaBotMdnu ? normalizeWaNumber(rawWaBotMdnu) : '';
   const instruksiBayar = String(document.getElementById('cfgIzinInstruksi')?.value || '').trim();
 
   if (rawWaBot && !waBotDisplay) {
-    showToast('Nomor WA Bot tidak valid. Gunakan awalan 08xx atau 628xx.', '⚠️');
+    showToast('Nomor WA Bot Asrama tidak valid. Gunakan awalan 08xx atau 628xx.', '⚠️');
+    return;
+  }
+  if (rawWaBotMdnu && !waBotMdnuDisplay) {
+    showToast('Nomor WA Bot MDNU tidak valid. Gunakan awalan 08xx atau 628xx.', '⚠️');
     return;
   }
 
@@ -747,6 +757,7 @@ async function handleSaveIzinPaymentConfig(e) {
     tarifKeterangan: tarifKeterangan || `${formatRupiahIzin(nominalDefault)} per izin`,
     instruksiBayar: instruksiBayar || DEFAULT_IZIN_PAYMENT_CONFIG.instruksiBayar,
     waBotDisplay,
+    waBotMdnuDisplay,
     updatedAt: new Date().toISOString(),
   };
 

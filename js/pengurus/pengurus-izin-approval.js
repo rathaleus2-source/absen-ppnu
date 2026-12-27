@@ -8,6 +8,7 @@ const DEFAULT_IZIN_APPROVAL_CONFIG = {
   kepesantrenanNama: 'Bidang Kepesantrenan',
   kepesantrenanWa: '',
   keamananNama: '',
+  kesiswaanMdnuNama: '',
   autoNotifyWa: true,
 };
 
@@ -70,6 +71,7 @@ function getNormalizedIzinApprovalConfig(overrideSrc) {
     kepesantrenanNama: String(src.kepesantrenanNama || DEFAULT_IZIN_APPROVAL_CONFIG.kepesantrenanNama).trim() || DEFAULT_IZIN_APPROVAL_CONFIG.kepesantrenanNama,
     kepesantrenanWa: normalizeWaFallback(src.kepesantrenanWa || ''),
     keamananNama: String(src.keamananNama || '').trim(),
+    kesiswaanMdnuNama: String(src.kesiswaanMdnuNama || '').trim(),
     autoNotifyWa: src.autoNotifyWa !== false,
   };
 }
@@ -169,9 +171,9 @@ function computeSantriAlphaSnapshot(pin) {
   }
 }
 
-function buildInitialIzinApprovalMeta({ totalDays, pin, existing = null, isValidRecord = false, alphaSnapshotOverride = undefined }) {
+function buildInitialIzinApprovalMeta({ totalDays, pin, izinScope, existing = null, isValidRecord = false, alphaSnapshotOverride = undefined }) {
+  const effectiveScope = String(izinScope || (existing && existing.izinScope) || 'asrama').toLowerCase().trim() === 'mdnu' ? 'mdnu' : 'asrama';
   const newTier = computeIzinApprovalTier(totalDays);
-  const snap = alphaSnapshotOverride !== undefined ? alphaSnapshotOverride : (newTier >= 2 ? computeSantriAlphaSnapshot(pin) : null);
   const pack = (approvalTier, approvalStatus, paymentStatus, alphaSnapshot) => ({ approvalTier, approvalStatus, paymentStatus, alphaSnapshot });
 
   if (isValidRecord && existing) {
@@ -181,6 +183,18 @@ function buildInitialIzinApprovalMeta({ totalDays, pin, existing = null, isValid
     if (existing.alphaSnapshot !== undefined) out.alphaSnapshot = existing.alphaSnapshot;
     return out;
   }
+
+  // Opsi A Santri Laju (Jalur MDNU): 1, 2, maupun >= 3 hari skip Lurah & Kepesantrenan, langsung 1 gerbang MDNU.
+  if (effectiveScope === 'mdnu') {
+    if (!existing) return pack(1, 'not_required', 'pending_payment', null);
+    const existingPay = (typeof getEffectiveIzinPaymentStatus === 'function')
+      ? getEffectiveIzinPaymentStatus(existing)
+      : (existing.paymentStatus || 'pending_payment');
+    const unlockedPay = (existingPay === 'awaiting_approval' || existingPay === 'approval_rejected') ? 'pending_payment' : existingPay;
+    return pack(1, 'not_required', unlockedPay, null);
+  }
+
+  const snap = alphaSnapshotOverride !== undefined ? alphaSnapshotOverride : (newTier >= 2 ? computeSantriAlphaSnapshot(pin) : null);
   if (!existing) {
     return newTier === 1
       ? pack(1, 'not_required', 'pending_payment', null)
@@ -227,6 +241,14 @@ function updateIzinApprovalTierHint(days, pin) {
   if (!box) return;
   const d = Number(days) || 0;
   if (d < 1) { box.classList.add('hidden'); return; }
+
+  const route = (pin && typeof resolveSantriIzinRoute === 'function') ? resolveSantriIzinRoute({ pin }) : null;
+  if (route && route.izinScope === 'mdnu') {
+    box.classList.remove('hidden');
+    box.className = 'text-[11px] px-2.5 py-2 rounded-xl bg-teal-50 border border-teal-300 text-teal-950 leading-relaxed';
+    box.innerHTML = `<b>Alur Jalur MDNU (Santri Laju &bull; ${d} Hari):</b> Langsung masuk <b>Menunggu Pembayaran QRIS</b> &amp; verifikasi 1 gerbang <b>Grup Pengurus MDNU</b> (tanpa ACC Lurah/Kepesantrenan).`;
+    return;
+  }
 
   const tier = computeIzinApprovalTier(d);
   const cfg = getNormalizedIzinApprovalConfig();
@@ -467,6 +489,7 @@ function openModalIzinApprovalConfig() {
   setVal('cfgAppKepNama', cfg.kepesantrenanNama);
   setVal('cfgAppKepWa', cfg.kepesantrenanWa);
   setVal('cfgAppKeamananNama', cfg.keamananNama);
+  setVal('cfgAppKesiswaanMdnuNama', cfg.kesiswaanMdnuNama);
   const elAuto = document.getElementById('cfgAppAutoNotifyWa');
   if (elAuto) elAuto.checked = cfg.autoNotifyWa;
   modal.classList.remove('hidden');
@@ -494,6 +517,7 @@ async function handleSaveIzinApprovalConfig(e) {
     kepesantrenanNama: String(document.getElementById('cfgAppKepNama')?.value || '').trim() || DEFAULT_IZIN_APPROVAL_CONFIG.kepesantrenanNama,
     kepesantrenanWa,
     keamananNama: String(document.getElementById('cfgAppKeamananNama')?.value || '').trim(),
+    kesiswaanMdnuNama: String(document.getElementById('cfgAppKesiswaanMdnuNama')?.value || '').trim(),
     autoNotifyWa: Boolean(document.getElementById('cfgAppAutoNotifyWa')?.checked),
     updatedAt: new Date().toISOString(),
   };

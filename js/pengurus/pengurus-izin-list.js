@@ -353,6 +353,7 @@ function renderIzinList() {
     }
 
     const appBadgeHtml = typeof renderIzinApprovalBadge === 'function' ? renderIzinApprovalBadge(item) : '';
+    const scopeBadgeHtml = typeof renderIzinScopeBadge === 'function' ? renderIzinScopeBadge(item) : '';
     const appDetailsHtml = typeof renderIzinApprovalDetailsBlock === 'function' ? renderIzinApprovalDetailsBlock(item) : '';
     const appActionsHtml = typeof renderIzinApprovalActionButtons === 'function' ? renderIzinApprovalActionButtons(item, sId) : '';
     const payBadgeHtml = typeof renderIzinPaymentBadge === 'function' ? renderIzinPaymentBadge(item) : '';
@@ -379,6 +380,7 @@ function renderIzinList() {
             <div class="flex items-center gap-1.5 flex-wrap">
               ${noSuratHtml}
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">${escapeHtml(item.kategori || 'Izin')}</span>
+              ${scopeBadgeHtml}
             </div>
             <div class="flex items-center gap-1 flex-wrap justify-end">
               ${appBadgeHtml}
@@ -451,9 +453,11 @@ function copySingleIzinWa(izinId) {
   const nomLine = item.nominalTagihan !== undefined && item.nominalTagihan !== null && typeof formatRupiahIzin === 'function'
     ? `Biaya Izin: ${formatRupiahIzin(item.nominalTagihan)}`
     : null;
+  const isMdnu = typeof isMdnuIzinRecord === 'function' && isMdnuIzinRecord(item);
   const lines = [
     `*SURAT IZIN SANTRI PPNU*`,
     item.noIzin ? `No. Surat: ${item.noIzin}` : null,
+    isMdnu ? `Jalur: MDNU (Santri Laju)` : null,
     `Nama: *${item.nama || item.pin}* (${item.pin})`,
     `Kelas / Kamar: ${item.kelas || '-'} / ${item.kamar || '-'}`,
     `Kategori: ${item.kategori || '-'}`,
