@@ -49,9 +49,15 @@ const PPNUAsramaPutriRules = {
   },
 
   MDNU_FRIDAY_KAJIAN_WINDOW: {
-    start: '19:35',
+    start: '18:30',
     end: '22:00',
-    label: '19:35 - 22:00 WIB',
+    label: '18:30 - 22:00 WIB',
+  },
+
+  MDNU_FRIDAY_PEL1_WINDOW: {
+    start: '18:30',
+    end: '22:00',
+    label: '18:30 - 22:00 WIB',
   },
 
   isPutri(pinOrClass) {
@@ -168,6 +174,9 @@ const PPNUAsramaPutriRules = {
     const meta = this.SCHEDULE[s];
     if (meta) {
       return { start: meta.inputStart, end: meta.inputEnd, label: meta.inputLabel };
+    }
+    if ((s === 'pel1' || s === 'jam1') && dayIndex === 5) {
+      return { ...this.MDNU_FRIDAY_PEL1_WINDOW };
     }
     if ((s === 'pel2' || s === 'jam2') && dayIndex === 5) {
       return { ...this.MDNU_FRIDAY_KAJIAN_WINDOW };
@@ -303,10 +312,17 @@ const PPNUAsramaPutriRules = {
         category: 'asrama',
       };
     }
+    if ((s === 'pel1' || s === 'jam1') && dayIndex === 5) {
+      return {
+        short: 'Jam 1',
+        label: `MDNU Jam 1 Jumat (Fleksibel • Input ${this.MDNU_FRIDAY_PEL1_WINDOW.label})`,
+        category: 'mdnu',
+      };
+    }
     if ((s === 'pel2' || s === 'jam2') && dayIndex === 5) {
       return {
         short: 'Ngaji Yai',
-        label: `Ngaji Mbah Yai • MDNU Jam 2 (19:40 - 21:00 WIB • Input ${this.MDNU_FRIDAY_KAJIAN_WINDOW.label})`,
+        label: `Ngaji Mbah Yai / Pengganti • MDNU Jam 2 (Input ${this.MDNU_FRIDAY_KAJIAN_WINDOW.label})`,
         category: 'mdnu',
       };
     }
@@ -325,7 +341,7 @@ const PPNUAsramaPutriRules = {
       const m = this.SCHEDULE[s];
       const mapelLabel = m
         ? `${m.name} (${m.startTime} - ${m.cutoffTime} WIB)`
-        : 'Ngaji Mbah Yai — MDNU Jam 2 (19:40 - 21:00 WIB)';
+        : 'Ngaji Mbah Yai / Pengganti — MDNU Jam 2 (18:30 - 22:00 WIB)';
       this.PUTRI_CLASSES.forEach(c => {
         slotMetaByKey[`${s}__${c}`] = { mapel: mapelLabel, kelasLabel: `Kelas ${c}`, isBadal: false, badalFor: '' };
       });
