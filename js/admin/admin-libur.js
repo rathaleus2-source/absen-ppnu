@@ -283,23 +283,50 @@ async function ubahSettingMalamSabtuTanggal(dateISO, sesi) {
   }
 }
 
+function toggleLiburTarget(target) {
+  const t = (target === 'putra' || target === 'putri') ? target : 'all';
+  const scopeAllLabel = document.getElementById('labelLiburScopeAll');
+  const headAsr = document.getElementById('headingLiburAsrama');
+  const headMdn = document.getElementById('headingLiburMDNU');
+  const subuhLabel = document.getElementById('labelLiburAsramaSubuh');
+  if (scopeAllLabel) {
+    scopeAllLabel.textContent = t === 'putra' ? 'Seharian (Putra)' : (t === 'putri' ? 'Seharian (Putri)' : 'Seharian (Semua Sesi)');
+  }
+  if (headAsr) {
+    headAsr.innerHTML = t === 'putra' ? '<span>🕌</span> Asrama Putra' : (t === 'putri' ? '<span>🕌</span> Asrama Putri' : '<span>🕌</span> Asrama (Putra &amp; Putri)');
+  }
+  if (headMdn) {
+    headMdn.innerHTML = t === 'putra' ? '<span>📖</span> MDNU Putra' : (t === 'putri' ? '<span>📖</span> MDNU Putri' : '<span>📖</span> MDNU (Putra &amp; Putri)');
+  }
+  if (subuhLabel) {
+    subuhLabel.textContent = t === 'putra' ? 'Subuh Putra (05:00 - 06:30)' : (t === 'putri' ? 'Subuh Putri (04:30 - 05:30)' : 'Subuh (Putra 05:00 / Putri 04:30)');
+  }
+  document.querySelectorAll('#containerCustomLiburSessions label[data-libur-target]').forEach(lbl => {
+    const dt = lbl.getAttribute('data-libur-target') || 'both';
+    const visible = (t === 'all') || (dt === 'both') || (dt === t);
+    lbl.classList.toggle('hidden', !visible);
+    const cb = lbl.querySelector('input[name="liburSess"]');
+    if (cb && !visible) cb.checked = false;
+  });
+}
+
 function toggleLiburScope(scope) {
   const container = document.getElementById('containerCustomLiburSessions');
   if (!container) return;
-  if (scope === 'custom') {
-    container.classList.remove('hidden');
-  } else {
-    container.classList.add('hidden');
-  }
+  container.classList.toggle('hidden', scope !== 'custom');
 }
 
 function selectAllLiburSess(category) {
+  const isVisible = (el) => {
+    const lbl = el.closest('label[data-libur-target]');
+    return !lbl || !lbl.classList.contains('hidden');
+  };
   if (category === 'asrama') {
-    document.querySelectorAll('input[name="liburSess"][value^="asrama_"]').forEach(el => el.checked = true);
+    document.querySelectorAll('input[name="liburSess"][value^="asrama_"]').forEach(el => { if (isVisible(el)) el.checked = true; });
   } else if (category === 'mdnu') {
-    document.querySelectorAll('input[name="liburSess"][value^="mdnu_"]').forEach(el => el.checked = true);
+    document.querySelectorAll('input[name="liburSess"][value^="mdnu_"]').forEach(el => { if (isVisible(el)) el.checked = true; });
   } else if (category === 'all') {
-    document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = true);
+    document.querySelectorAll('input[name="liburSess"]').forEach(el => { if (isVisible(el)) el.checked = true; });
   } else if (category === 'none') {
     document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = false);
   }
@@ -310,70 +337,84 @@ function renderLiburTable() {
   const countEl = document.getElementById('countLiburLabel');
   if (!tbody) return;
 
+  const holHelper = window.PPNUHolidayHelper;
   const keys = Object.keys(holidaysData).sort();
-  if (countEl) countEl.textContent = `${keys.length} Hari Terjadwal`;
+  const labelMap = {
+    asrama_subuh: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Subuh</span>',
+    asrama_tahfidz: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Tahfidz</span>',
+    asrama_maghrib: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Maghrib</span>',
+    asrama_malam: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Malam</span>',
+    mdnu_sore: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Sore</span>',
+    mdnu_pel1: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 1</span>',
+    mdnu_pel2: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 2</span>',
+    mdnu_pel3: '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 3</span>',
+  };
+  const targetBadge = (t) => {
+    if (t === 'putra') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-900 border border-teal-300 whitespace-nowrap">Putra</span>';
+    if (t === 'putri') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-900 border border-rose-300 whitespace-nowrap">Putri</span>';
+    return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap">Semua</span>';
+  };
 
   let html = '';
   let cardsHtml = '';
-  keys.forEach((dateISO, idx) => {
-    const item = holidaysData[dateISO];
-    let desc = '';
-    let badgeHtml = '';
+  let rowNo = 0;
 
-    if (typeof item === 'string') {
-      desc = item;
-      badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Seharian (Semua Sesi)</span>';
-    } else if (item && typeof item === 'object') {
-      desc = item.desc || '-';
-      if (item.scope === 'all' || !item.sessions || item.sessions.includes('all')) {
-        badgeHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Seharian (Semua Sesi)</span>';
+  keys.forEach((dateISO) => {
+    const entries = holHelper ? holHelper.normalizeHolidayEntries(holidaysData[dateISO]) : [];
+    entries.forEach((entry, entryIdx) => {
+      rowNo++;
+      const desc = entry.desc || '-';
+      const tgtHtml = targetBadge(entry.target);
+      let badgeHtml = '';
+      if (entry.scope === 'all' || !entry.sessions || entry.sessions.includes('all')) {
+        const scopeText = entry.target === 'putra' ? 'Seharian (Putra)' : (entry.target === 'putri' ? 'Seharian (Putri)' : 'Seharian (Semua Sesi)');
+        badgeHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">${scopeText}</span>`;
       } else {
-        const labelMap = {
-          'asrama_subuh': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Subuh</span>',
-          'asrama_tahfidz': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Tahfidz</span>',
-          'asrama_maghrib': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Maghrib</span>',
-          'asrama_malam': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Malam</span>',
-          'mdnu_sore': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Sore</span>',
-          'mdnu_pel1': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 1</span>',
-          'mdnu_pel2': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 2</span>',
-          'mdnu_pel3': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 3</span>',
-        };
-        const sessList = Array.isArray(item.sessions) ? item.sessions : [];
-        const tags = sessList.map(s => labelMap[s] || `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-700">${escapeHtml(s)}</span>`);
+        const tags = entry.sessions.map(s => labelMap[s] || `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-700">${escapeHtml(s)}</span>`);
         badgeHtml = `<div class="flex flex-wrap gap-1">${tags.join('')}</div>`;
       }
-    }
 
-    html += `<tr class="hover:bg-slate-50 transition">
-      <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${idx + 1}</td>
-      <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(dateISO)}</td>
-      <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(desc)}</td>
-      <td class="py-2.5 px-3">${badgeHtml}</td>
-      <td class="py-2.5 px-3 text-center">
-        <button type="button" onclick="handleHapusLibur('${escapeJs(dateISO)}')" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
-          Hapus
-        </button>
-      </td>
-    </tr>`;
+      html += `<tr class="hover:bg-slate-50 transition">
+        <td class="py-2.5 px-3 font-mono text-slate-500 text-center">${rowNo}</td>
+        <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(dateISO)}</td>
+        <td class="py-2.5 px-3">${tgtHtml}</td>
+        <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(desc)}</td>
+        <td class="py-2.5 px-3">${badgeHtml}</td>
+        <td class="py-2.5 px-3 text-center">
+          <button type="button" onclick="handleHapusLibur('${escapeJs(dateISO)}', ${entryIdx})" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition">
+            Hapus
+          </button>
+        </td>
+      </tr>`;
 
-    cardsHtml += `<div class="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(dateISO)}</span>
-          <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(desc)}</div>
+      cardsHtml += `<div class="p-3 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(dateISO)}</span>
+              ${tgtHtml}
+            </div>
+            <div class="text-sm font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(desc)}</div>
+          </div>
+          <button type="button" onclick="handleHapusLibur('${escapeJs(dateISO)}', ${entryIdx})" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
+            Hapus
+          </button>
         </div>
-        <button type="button" onclick="handleHapusLibur('${escapeJs(dateISO)}')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0 active:scale-95 transition">
-          Hapus
-        </button>
-      </div>
-      <div class="pt-1 border-t border-slate-100">
-        ${badgeHtml}
-      </div>
-    </div>`;
+        <div class="pt-1 border-t border-slate-100">
+          ${badgeHtml}
+        </div>
+      </div>`;
+    });
   });
 
-  if (keys.length === 0) {
-    html = `<tr><td colspan="5" class="p-6 text-center text-slate-400 text-xs">Belum ada hari libur khusus yang didaftarkan.</td></tr>`;
+  if (countEl) {
+    countEl.textContent = rowNo > keys.length
+      ? `${keys.length} Tanggal (${rowNo} Aturan)`
+      : `${keys.length} Hari Terjadwal`;
+  }
+
+  if (rowNo === 0) {
+    html = `<tr><td colspan="6" class="p-6 text-center text-slate-400 text-xs">Belum ada hari libur khusus yang didaftarkan.</td></tr>`;
     cardsHtml = `<div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">Belum ada hari libur khusus yang didaftarkan.</div>`;
   }
 
@@ -408,6 +449,8 @@ async function handleTambahLibur(e) {
   const tglMulai = document.getElementById('inputTglLibur').value;
   const tglAkhir = document.getElementById('inputTglLiburAkhir').value || tglMulai;
   const ket = document.getElementById('inputKetLibur').value.trim();
+  const targetRadio = document.querySelector('input[name="liburTarget"]:checked');
+  const target = targetRadio ? targetRadio.value : 'all';
   const scopeRadio = document.querySelector('input[name="liburScope"]:checked');
   const scope = scopeRadio ? scopeRadio.value : 'all';
 
@@ -427,34 +470,32 @@ async function handleTambahLibur(e) {
     return;
   }
 
-  let basePayload = null;
+  let newEntry = null;
   if (scope === 'all') {
-    basePayload = {
-      desc: ket,
-      scope: 'all',
-      sessions: ['all'],
-      updatedAt: Date.now()
-    };
+    newEntry = { target, desc: ket, scope: 'all', sessions: ['all'], updatedAt: Date.now() };
   } else {
-    const checkedBoxes = Array.from(document.querySelectorAll('input[name="liburSess"]:checked')).map(el => el.value);
+    const checkedBoxes = Array.from(document.querySelectorAll('input[name="liburSess"]:checked'))
+      .filter(el => {
+        const lbl = el.closest('label[data-libur-target]');
+        return !lbl || !lbl.classList.contains('hidden');
+      })
+      .map(el => el.value);
     if (checkedBoxes.length === 0) {
       alert('⚠️ Silakan pilih minimal 1 sesi/jam yang akan diliburkan!');
       return;
     }
-    basePayload = {
-      desc: ket,
-      scope: 'custom',
-      sessions: checkedBoxes,
-      updatedAt: Date.now()
-    };
+    newEntry = { target, desc: ket, scope: 'custom', sessions: checkedBoxes, updatedAt: Date.now() };
   }
 
   const root = getDbRoot();
+  const holHelper = window.PPNUHolidayHelper;
   const updates = {};
   dateList.forEach(dISO => {
-    const copy = { ...basePayload, sessions: [...basePayload.sessions] };
-    holidaysData[dISO] = copy;
-    updates[`${root}/holidays/${dISO}`] = copy;
+    const merged = holHelper
+      ? holHelper.appendHolidayEntry(holidaysData[dISO], { ...newEntry, sessions: [...newEntry.sessions] })
+      : { ...newEntry, sessions: [...newEntry.sessions] };
+    holidaysData[dISO] = merged;
+    updates[`${root}/holidays/${dISO}`] = merged;
   });
 
   try {
@@ -466,10 +507,14 @@ async function handleTambahLibur(e) {
     const infoRentang = dateList.length > 1
       ? `${tglMulai} s.d ${tglAkhir} (${dateList.length} hari)`
       : tglMulai;
-    alert(`Hari libur ${infoRentang} (${ket}) berhasil disimpan!`);
+    const tgtTxt = target === 'putra' ? ' [Khusus Putra]' : (target === 'putri' ? ' [Khusus Putri]' : '');
+    alert(`Hari libur ${infoRentang}${tgtTxt} (${ket}) berhasil disimpan!`);
     document.getElementById('inputTglLiburAkhir').value = '';
     document.getElementById('inputKetLibur').value = '';
     document.querySelectorAll('input[name="liburSess"]').forEach(el => el.checked = false);
+    const allTargetRadio = document.querySelector('input[name="liburTarget"][value="all"]');
+    if (allTargetRadio) allTargetRadio.checked = true;
+    toggleLiburTarget('all');
     const allRadio = document.querySelector('input[name="liburScope"][value="all"]');
     if (allRadio) allRadio.checked = true;
     toggleLiburScope('all');
@@ -482,21 +527,32 @@ async function handleTambahLibur(e) {
   }
 }
 
-async function handleHapusLibur(dateISO) {
+async function handleHapusLibur(dateISO, entryIdx = null) {
   if (dateISO <= getFrozenDate()) {
     alert(`🔒 Jadwal libur historis s.d ${getFrozenDate()} terkunci.`);
     return;
   }
-  if (!confirm(`Hapus jadwal libur pada tanggal ${dateISO}?`)) return;
+  const holHelper = window.PPNUHolidayHelper;
+  const entries = holHelper ? holHelper.normalizeHolidayEntries(holidaysData[dateISO]) : [];
+  const hasIdx = (typeof entryIdx === 'number' && entryIdx >= 0 && entryIdx < entries.length);
+  const labelConfirm = hasIdx
+    ? `Hapus jadwal libur "${entries[entryIdx].desc || '-'}" pada tanggal ${dateISO}?`
+    : `Hapus seluruh jadwal libur pada tanggal ${dateISO}?`;
+  if (!confirm(labelConfirm)) return;
 
-  delete holidaysData[dateISO];
+  const nextVal = (hasIdx && holHelper) ? holHelper.removeHolidayEntry(holidaysData[dateISO], entryIdx) : null;
+  if (nextVal) {
+    holidaysData[dateISO] = nextVal;
+  } else {
+    delete holidaysData[dateISO];
+  }
 
   try {
     const root = getDbRoot();
-    if (db) {
-      await db.ref(`${root}/holidays/${dateISO}`).remove();
-    } else if (adminFirebaseApp) {
-      await adminFirebaseApp.database().ref(`${root}/holidays/${dateISO}`).remove();
+    const targetRef = db ? db.ref(`${root}/holidays/${dateISO}`) : (adminFirebaseApp ? adminFirebaseApp.database().ref(`${root}/holidays/${dateISO}`) : null);
+    if (targetRef) {
+      if (nextVal) await targetRef.set(nextVal);
+      else await targetRef.remove();
     }
     alert(`Hari libur ${dateISO} berhasil dihapus.`);
     renderLiburTable();

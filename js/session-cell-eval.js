@@ -45,6 +45,12 @@ const PPNURulesCellEval = {
    * @param {string} sessionKey
    * @returns {boolean}
    */
+  isRealSessionPresence(val, timeVal) {
+    if (timeVal) return true;
+    const v = String(val || '').toUpperCase().trim();
+    return v === 'H' || v === 'A' || v === 'T';
+  },
+
   hasSessionDataOnDate(matrix, manualCellOverrides, dateISO, category, sessionKey, opts = {}) {
     const excludePutri = Boolean(opts && opts.excludePutri);
     const onlyPutri = Boolean(opts && opts.onlyPutri);
@@ -57,7 +63,7 @@ const PPNURulesCellEval = {
         if (!day) continue;
         const val = day[sessionKey];
         const tVal = day[`${sessionKey}_time`];
-        if ((val && val !== '-' && val !== '') || tVal) {
+        if (this.isRealSessionPresence(val, tVal)) {
           return true;
         }
       }
@@ -68,7 +74,7 @@ const PPNURulesCellEval = {
         const kPin = String(k).split('__')[0];
         if (excludePutri && isPutriPin(kPin)) continue;
         if (onlyPutri && !isPutriPin(kPin)) continue;
-        if (k.endsWith(needle)) return true;
+        if (k.endsWith(needle) && this.isRealSessionPresence(manualCellOverrides[k], '')) return true;
       }
     }
     return false;
@@ -84,7 +90,7 @@ const PPNURulesCellEval = {
         if (!day) continue;
         const val = day[sessionKey];
         const tVal = day[`${sessionKey}_time`];
-        if ((val && val !== '-' && val !== '') || tVal) {
+        if (this.isRealSessionPresence(val, tVal)) {
           return true;
         }
       }
@@ -92,7 +98,7 @@ const PPNURulesCellEval = {
     if (manualCellOverrides) {
       const needle = `__${dateISO}__${sessionKey}__${category}`;
       for (const k in manualCellOverrides) {
-        if (k.startsWith(prefix) && k.endsWith(needle)) return true;
+        if (k.startsWith(prefix) && k.endsWith(needle) && this.isRealSessionPresence(manualCellOverrides[k], '')) return true;
       }
     }
     return false;
@@ -315,7 +321,7 @@ const PPNURulesCellEval = {
       const evalPutriSess = (sessKey) => {
         const ovr = manualCellOverrides[`${cleanPin}__${dateISO}__${sessKey}__asrama`];
         const hasIzin = permissionDetailsMap[`${cleanPin}__${dateISO}__${sessKey}__asrama`];
-        const isSpecLibur = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', sessKey);
+        const isSpecLibur = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', sessKey, { isPutri: true });
         const timeVal = raw[`${sessKey}_time`] || '';
         const isSched = putriRules ? putriRules.isSessionScheduled(sessKey, dayOfWeek) : (sessKey === 'tahfidz' ? (dayOfWeek !== 0 && dayOfWeek !== 5) : true);
         let st = '-';
@@ -362,8 +368,8 @@ const PPNURulesCellEval = {
     const ovrMalam = manualCellOverrides[`${cleanPin}__${dateISO}__malam__asrama`];
     const hasIzinSubuh = permissionDetailsMap[`${cleanPin}__${dateISO}__subuh__asrama`];
     const hasIzinMalam = permissionDetailsMap[`${cleanPin}__${dateISO}__malam__asrama`];
-    const isSpecialLiburSubuh = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', 'subuh');
-    const isSpecialLiburMalam = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', 'malam');
+    const isSpecialLiburSubuh = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', 'subuh', { isPutri });
+    const isSpecialLiburMalam = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', 'malam', { isPutri });
 
     // 1. Evaluasi Subuh
     let subuh = '-';
@@ -544,7 +550,7 @@ const PPNURulesCellEval = {
         else if (sess === 'pel3') scanTime = resolvedMdn.j3 || scanTime;
       }
 
-      const isSpecialLibur = this.isSessionHoliday(holidaysData, dateISO, 'mdnu', sess);
+      const isSpecialLibur = this.isSessionHoliday(holidaysData, dateISO, 'mdnu', sess, { isPutri });
 
       let isScheduled = false;
       if (isPutri) {

@@ -333,8 +333,12 @@ async function executeAiActionProposal(msgIdx) {
       if (dates.length > 90) throw new Error('Maksimal 90 hari dalam 1 kali simpan libur.');
       const sessions = p.scope === 'custom' && Array.isArray(p.sessions) && p.sessions.length ? p.sessions : ['all'];
       const scope = p.scope === 'custom' ? 'custom' : 'all';
+      const target = (p.target === 'putra' || p.target === 'putri') ? p.target : 'all';
+      const holHelper = typeof window !== 'undefined' ? window.PPNUHolidayHelper : null;
       dates.forEach((dISO) => {
-        const payload = { desc: p.desc, scope, sessions: [...sessions], updatedAt: Date.now() };
+        const entry = { target, desc: p.desc, scope, sessions: [...sessions], updatedAt: Date.now() };
+        const existing = typeof holidaysData !== 'undefined' ? holidaysData[dISO] : null;
+        const payload = holHelper ? holHelper.appendHolidayEntry(existing, entry) : entry;
         if (typeof holidaysData !== 'undefined') holidaysData[dISO] = payload;
         updates[`${root}/holidays/${dISO}`] = payload;
       });

@@ -258,8 +258,8 @@
 
     const r = getRules(rules);
     const hMap = holidaysMap || state.holidaysMap || {};
-    if (r && typeof r.isSessionHoliday === 'function' && r.isSessionHoliday(hMap, dateISO, cat, sess)) {
-      const desc = typeof r.getHolidayDescription === 'function' ? r.getHolidayDescription(hMap, dateISO) : '';
+    if (r && typeof r.isSessionHoliday === 'function' && r.isSessionHoliday(hMap, dateISO, cat, sess, { isPutri })) {
+      const desc = typeof r.getHolidayDescription === 'function' ? r.getHolidayDescription(hMap, dateISO, { isPutri }) : '';
       return {
         isOff: true,
         reason: 'admin_holiday',

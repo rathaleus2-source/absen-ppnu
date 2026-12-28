@@ -856,10 +856,29 @@
                 <input type="date" id="inputTglLiburAkhir" title="Pilih Tanggal Selesai Libur (Opsional)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
               </div>
             </div>
-            <p class="text-[10px] text-slate-400 -mt-1">Kosongkan "Sampai" jika libur hanya 1 hari. Isi jika ingin meliburkan rentang beberapa hari sekaligus.</p>
+            <p class="text-[10px] text-slate-500 -mt-1">Kosongkan "Sampai" jika hanya 1 hari. Menambah libur di tanggal yang sama tidak menimpa jadwal lama.</p>
             <div>
               <label for="inputKetLibur" class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan / Alasan Libur</label>
-              <input type="text" id="inputKetLibur" title="Keterangan Hari Libur" aria-label="Keterangan Hari Libur" placeholder="Contoh: Maulid Nabi / Haul Masyayikh" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500" required>
+              <input type="text" id="inputKetLibur" title="Keterangan Hari Libur" aria-label="Keterangan Hari Libur" placeholder="Contoh: Pengampu Berhalangan / Haul Masyayikh" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500" required>
+            </div>
+
+            <!-- SASARAN LIBUR (SEMUA / PUTRA / PUTRI) -->
+            <div class="pt-0.5">
+              <span class="block text-[11px] font-bold text-slate-700 mb-1.5">Berlaku Untuk:</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <label class="flex items-center justify-center gap-1.5 min-h-[40px] px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-[11px] font-bold text-slate-800 transition has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-900">
+                  <input type="radio" name="liburTarget" value="all" checked onchange="toggleLiburTarget(this.value)" class="text-emerald-600 focus:ring-emerald-500">
+                  <span>Semua</span>
+                </label>
+                <label class="flex items-center justify-center gap-1.5 min-h-[40px] px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-[11px] font-bold text-slate-800 transition has-[:checked]:bg-teal-50 has-[:checked]:border-teal-500 has-[:checked]:text-teal-900">
+                  <input type="radio" name="liburTarget" value="putra" onchange="toggleLiburTarget(this.value)" class="text-teal-600 focus:ring-teal-500">
+                  <span>Khusus Putra</span>
+                </label>
+                <label class="flex items-center justify-center gap-1.5 min-h-[40px] px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-[11px] font-bold text-slate-800 transition has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500 has-[:checked]:text-rose-900">
+                  <input type="radio" name="liburTarget" value="putri" onchange="toggleLiburTarget(this.value)" class="text-rose-600 focus:ring-rose-500">
+                  <span>Khusus Putri</span>
+                </label>
+              </div>
             </div>
 
             <!-- PILIHAN JAM / SESI LIBUR -->
@@ -868,11 +887,11 @@
                 <span>⏰</span> Pilih Jam / Sesi yang Diliburkan:
               </label>
               <div class="grid grid-cols-2 gap-2 mb-2">
-                <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-800 transition">
+                <label class="flex items-center gap-2 min-h-[40px] p-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-800 transition">
                   <input type="radio" name="liburScope" value="all" checked onchange="toggleLiburScope(this.value)" class="text-emerald-600 focus:ring-emerald-500">
-                  <span>Seharian (Semua Sesi)</span>
+                  <span id="labelLiburScopeAll">Seharian (Semua Sesi)</span>
                 </label>
-                <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-800 transition">
+                <label class="flex items-center gap-2 min-h-[40px] p-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-800 transition">
                   <input type="radio" name="liburScope" value="custom" onchange="toggleLiburScope(this.value)" class="text-emerald-600 focus:ring-emerald-500">
                   <span>Pilih Sesi Tertentu</span>
                 </label>
@@ -883,25 +902,25 @@
                 <!-- Sesi Asrama -->
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-extrabold text-emerald-900 uppercase tracking-wide flex items-center gap-1">
+                    <span id="headingLiburAsrama" class="text-[11px] font-extrabold text-emerald-900 uppercase tracking-wide flex items-center gap-1">
                       <span>🕌</span> Asrama (Putra &amp; Putri)
                     </span>
                     <button type="button" onclick="selectAllLiburSess('asrama')" class="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 underline">Pilih Asrama</button>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
+                    <label data-libur-target="both" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
                       <input type="checkbox" name="liburSess" value="asrama_subuh" class="rounded text-emerald-600 focus:ring-emerald-500">
-                      <span>Subuh (Putra 05:00 / Putri 04:30)</span>
+                      <span id="labelLiburAsramaSubuh">Subuh (Putra 05:00 / Putri 04:30)</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
+                    <label data-libur-target="putri" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
                       <input type="checkbox" name="liburSess" value="asrama_tahfidz" class="rounded text-emerald-600 focus:ring-emerald-500">
                       <span>Tahfidz Putri (07:00 - 08:00)</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
+                    <label data-libur-target="putri" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
                       <input type="checkbox" name="liburSess" value="asrama_maghrib" class="rounded text-emerald-600 focus:ring-emerald-500">
                       <span>Maghrib Putri (17:30 - 18:30)</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
+                    <label data-libur-target="putra" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
                       <input type="checkbox" name="liburSess" value="asrama_malam" class="rounded text-emerald-600 focus:ring-emerald-500">
                       <span>Malam Putra (18:30 - 23:00)</span>
                     </label>
@@ -911,27 +930,27 @@
                 <!-- Sesi MDNU -->
                 <div class="border-t border-slate-200 pt-2.5">
                   <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-extrabold text-teal-900 uppercase tracking-wide flex items-center gap-1">
-                      <span>📖</span> MDNU Putra
+                    <span id="headingLiburMDNU" class="text-[11px] font-extrabold text-teal-900 uppercase tracking-wide flex items-center gap-1">
+                      <span>📖</span> MDNU (Putra &amp; Putri)
                     </span>
                     <button type="button" onclick="selectAllLiburSess('mdnu')" class="text-[10px] font-bold text-teal-700 hover:text-teal-900 underline">Pilih MDNU</button>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
+                    <label data-libur-target="putra" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
                       <input type="checkbox" name="liburSess" value="mdnu_sore" class="rounded text-teal-600 focus:ring-teal-500">
-                      <span>Sore (15:00 - 18:00)</span>
+                      <span>Sore Putra (15:00 - 18:00)</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
+                    <label data-libur-target="both" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
                       <input type="checkbox" name="liburSess" value="mdnu_pel1" class="rounded text-teal-600 focus:ring-teal-500">
                       <span>Pel 1 (18:30 - 19:40)</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
+                    <label data-libur-target="both" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
                       <input type="checkbox" name="liburSess" value="mdnu_pel2" class="rounded text-teal-600 focus:ring-teal-500">
                       <span>Pel 2 (19:40 - 21:00)</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
+                    <label data-libur-target="putra" class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-teal-50/50">
                       <input type="checkbox" name="liburSess" value="mdnu_pel3" class="rounded text-teal-600 focus:ring-teal-500">
-                      <span>Pel 3 (21:00 - 22:30)</span>
+                      <span>Pel 3 Putra (21:00 - 22:30)</span>
                     </label>
                   </div>
                 </div>
@@ -995,6 +1014,7 @@
                 <tr>
                   <th class="py-2 px-3 w-10">No</th>
                   <th class="py-2 px-3 w-28">Tanggal</th>
+                  <th class="py-2 px-3 w-20">Sasaran</th>
                   <th class="py-2 px-3">Keterangan</th>
                   <th class="py-2 px-3 w-48">Jam / Sesi Libur</th>
                   <th class="py-2 px-3 w-16 text-center">Aksi</th>
@@ -1816,10 +1836,10 @@
 
   <script src="js/config.js?v=2.6.6"></script>
   <script src="js/asrama-putri-rules.js?v=2.8.7"></script>
-  <script src="js/shared-utils.js?v=2.8.1"></script>
+  <script src="js/shared-utils.js?v=2.9.1"></script>
   <script src="js/asatidz-schedule.js?v=2.7.1"></script>
-  <script src="js/session-rules.js?v=2.8.7"></script>
-  <script src="js/session-cell-eval.js?v=2.8.7"></script>
+  <script src="js/session-rules.js?v=2.9.1"></script>
+  <script src="js/session-cell-eval.js?v=2.9.1"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.8.5"></script>
   <script src="js/storage-adapter.js?v=2.8.7"></script>
@@ -1832,10 +1852,10 @@
   <script src="js/admin/admin-spreadsheet.js?v=2.8.7"></script>
   <script src="js/admin/admin-cell-editor.js?v=2.8.7"></script>
   <script src="js/admin/admin-santri.js?v=2.8.7"></script>
-  <script src="js/admin/admin-libur.js?v=2.8.7"></script>
+  <script src="js/admin/admin-libur.js?v=2.9.1"></script>
   <script src="js/admin/admin-security.js?v=2.8.1"></script>
   <script src="js/admin/admin-wa-contacts.js?v=2.7.1"></script>
-  <script src="js/admin/admin-ai-actions.js?v=2.8.7"></script>
+  <script src="js/admin/admin-ai-actions.js?v=2.9.1"></script>
   <script src="js/admin/admin-ai.js?v=2.7.3"></script>
 </body>
 </html>

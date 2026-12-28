@@ -223,50 +223,46 @@ const PPNURules = {
     return false;
   },
 
-  /**
-   * Cek apakah suatu sesi berstatus LIBUR khusus berdasarkan konfigurasi Superadmin
-   * Kompatibel dengan:
-   * 1. Format legacy: string 'Keterangan Libur' -> Seharian penuh (semua sesi)
-   * 2. Format baru: objek { desc, scope: 'all'|'custom', sessions: ['asrama_subuh', 'mdnu_pel1', ...] }
-   * @param {Object} holidaysData
-   * @param {string} dateISO - 'YYYY-MM-DD'
-   * @param {'asrama'|'mdnu'} category
-   * @param {string} sessionKey - 'subuh'|'malam'|'sore'|'pel1'|'pel2'|'pel3'
-   * @returns {boolean}
-   */
-  isSessionHoliday(holidaysData, dateISO, category, sessionKey) {
+  _getHolidayHelper() {
+    if (typeof window !== 'undefined' && window.PPNUHolidayHelper) return window.PPNUHolidayHelper;
+    if (this._holidayHelper) return this._holidayHelper;
+    return null;
+  },
+
+  normalizeHolidayEntries(holidaysData, dateISO) {
+    if (!holidaysData || !dateISO) return [];
+    const h = this._getHolidayHelper();
+    if (h && typeof h.normalizeHolidayEntries === 'function') {
+      return h.normalizeHolidayEntries(holidaysData[dateISO]);
+    }
+    return holidaysData[dateISO] ? [holidaysData[dateISO]] : [];
+  },
+
+  isSessionHoliday(holidaysData, dateISO, category, sessionKey, opts) {
     if (!holidaysData || !dateISO) return false;
+    const h = this._getHolidayHelper();
+    if (h && typeof h.isSessionHoliday === 'function') {
+      return h.isSessionHoliday(holidaysData, dateISO, category, sessionKey, opts);
+    }
     const holiday = holidaysData[dateISO];
     if (!holiday) return false;
-
-    // 1. Format legacy string: Seharian penuh (semua sesi)
     if (typeof holiday === 'string') return true;
-
-    // 2. Format objek
     if (typeof holiday === 'object') {
       if (holiday.scope === 'all') return true;
       const sessList = Array.isArray(holiday.sessions) ? holiday.sessions : [];
       if (sessList.includes('all')) return true;
-
-      // Cek format prefix spesifik: 'asrama_subuh', 'mdnu_pel1'
-      const prefixed = category + '_' + sessionKey;
-      if (sessList.includes(prefixed)) return true;
-
-      // Fallback tanpa prefix
+      if (sessList.includes(category + '_' + sessionKey)) return true;
       if (sessList.includes(sessionKey)) return true;
     }
-
     return false;
   },
 
-  /**
-   * Mengambil teks keterangan hari libur
-   * @param {Object} holidaysData
-   * @param {string} dateISO
-   * @returns {string}
-   */
-  getHolidayDescription(holidaysData, dateISO) {
+  getHolidayDescription(holidaysData, dateISO, opts) {
     if (!holidaysData || !dateISO) return '';
+    const h = this._getHolidayHelper();
+    if (h && typeof h.getHolidayDescription === 'function') {
+      return h.getHolidayDescription(holidaysData, dateISO, opts);
+    }
     const holiday = holidaysData[dateISO];
     if (!holiday) return '';
     if (typeof holiday === 'string') return holiday;
@@ -274,32 +270,18 @@ const PPNURules = {
     return '';
   },
 
-  /**
-   * Mengambil label ringkas sesi apa saja yang diliburkan
-   * @param {Object} holidaysData
-   * @param {string} dateISO
-   * @returns {string}
-   */
-  getHolidaySessionLabels(holidaysData, dateISO) {
+  getHolidaySessionLabels(holidaysData, dateISO, opts) {
     if (!holidaysData || !dateISO) return '';
+    const h = this._getHolidayHelper();
+    if (h && typeof h.getHolidaySessionLabels === 'function') {
+      return h.getHolidaySessionLabels(holidaysData, dateISO, opts);
+    }
     const holiday = holidaysData[dateISO];
     if (!holiday) return '';
     if (typeof holiday === 'string' || holiday.scope === 'all') return 'Seharian Penuh';
     const sessList = Array.isArray(holiday.sessions) ? holiday.sessions : [];
     if (sessList.includes('all')) return 'Seharian Penuh';
-
-    const labelMap = {
-      'asrama_subuh': 'Asr Subuh',
-      'asrama_tahfidz': 'Asr Tahfidz',
-      'asrama_maghrib': 'Asr Maghrib',
-      'asrama_malam': 'Asr Malam',
-      'mdnu_sore': 'MDNU Sore',
-      'mdnu_pel1': 'MDNU Pel 1',
-      'mdnu_pel2': 'MDNU Pel 2',
-      'mdnu_pel3': 'MDNU Pel 3',
-    };
-    const labels = sessList.map(s => labelMap[s] || s);
-    return labels.length > 0 ? labels.join(', ') : 'Seharian Penuh';
+    return sessList.join(', ') || 'Seharian Penuh';
   },
 
   /**
@@ -612,6 +594,12 @@ const PPNURules = {
 
 // Dukung ekspor ES module maupun browser window global
 if (typeof module !== 'undefined' && module.exports) {
+  try {
+    const sharedMod = require('./shared-utils.js');
+    if (sharedMod && sharedMod.PPNUHolidayHelper) {
+      PPNURules._holidayHelper = sharedMod.PPNUHolidayHelper;
+    }
+  } catch (e) {}
   try {
     Object.assign(PPNURules, require('./session-cell-eval.js'));
   } catch (e) {}
