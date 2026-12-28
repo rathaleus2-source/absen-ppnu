@@ -213,9 +213,11 @@ function selectIzinSantri(pin, fallbackItem = null) {
   const editIdVal = String(document.getElementById('izinEditId')?.value || '').trim();
   const pemberiInput = document.getElementById('izinPemberi');
   if (!editIdVal && pemberiInput && typeof resolveSantriIzinRoute === 'function') {
-    const curVal = String(pemberiInput.value || '').trim();
-    if (!curVal || curVal === 'Pos Keamanan Pondok' || curVal === 'Kesiswaan MDNU') {
-      pemberiInput.value = resolveSantriIzinRoute({ pin: cleanPin, santriObj: displayObj }).defaultPemberiIzin;
+    const canAutoSwitch = typeof isAutoSwitchPemberiIzin === 'function'
+      ? isAutoSwitchPemberiIzin(pemberiInput.value)
+      : (!String(pemberiInput.value || '').trim() || pemberiInput.value === 'Pos Keamanan Pondok' || pemberiInput.value === 'Kesiswaan MDNU' || pemberiInput.value === 'Pengurus Putri');
+    if (canAutoSwitch) {
+      populatePemberiIzinDatalist(resolveSantriIzinRoute({ pin: cleanPin, santriObj: displayObj }).defaultPemberiIzin);
     }
   }
   updateIzinSantriStatusHint();
@@ -339,15 +341,11 @@ function getNextSuggestedNoIzin() {
   return String(maxNo + 1);
 }
 
-function populatePemberiIzinDatalist() {
-  const dl = document.getElementById('datalistPemberiIzin');
-  if (!dl) return;
-  const defaults = ['Pos Keamanan Pondok', 'Pengurus Keamanan', 'Kesiswaan MDNU', 'Pengasuh Pondok'];
-  const names = new Set(defaults);
-  Object.values(suratIzinMap || {}).forEach(item => {
-    if (item && item.pemberiIzin) names.add(String(item.pemberiIzin).trim());
-  });
-  dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}">`).join('');
+function populatePemberiIzinDatalist(preferredValue = '') {
+  const el = document.getElementById('izinPemberi');
+  if (el && typeof populatePemberiIzinSelectOptions === 'function') {
+    populatePemberiIzinSelectOptions(el, preferredValue);
+  }
 }
 
 function isIzinFormValid() {
@@ -459,7 +457,8 @@ function updateIzinDatePreview() {
   const editIdVal = String(document.getElementById('izinEditId')?.value || '').trim();
   const submitBtn = document.getElementById('btnSimpanIzin');
   if (submitBtn && !editIdVal) {
-    const needsPimpinan = days >= 2 && !(selectedRoute && selectedRoute.izinScope === 'mdnu');
+    const isSingleGate = Boolean(selectedRoute && (selectedRoute.izinScope === 'mdnu' || selectedRoute.izinScope === 'putri'));
+    const needsPimpinan = days >= 2 && !isSingleGate;
     submitBtn.innerText = needsPimpinan ? 'Simpan (Ajukan ACC Pimpinan)' : 'Simpan (Menunggu Bayar)';
   }
   updateIzinSubmitState();
@@ -520,7 +519,7 @@ function openModalIzin(editId = null, prefillPin = null) {
       cb.checked = sessSet.has(cb.value);
     });
     document.getElementById('izinNoSurat').value = existing.noIzin || '';
-    document.getElementById('izinPemberi').value = existing.pemberiIzin || 'Pos Keamanan Pondok';
+    populatePemberiIzinDatalist(existing.pemberiIzin || 'Pos Keamanan Pondok');
     document.getElementById('izinAlasan').value = existing.alasan || '';
     const nomInput = document.getElementById('izinNominalTagihan');
     if (nomInput) {
@@ -531,7 +530,7 @@ function openModalIzin(editId = null, prefillPin = null) {
     badge.innerText = 'SURAT IZIN BARU';
     title.innerText = 'Input Surat Izin Santri';
     btnSubmit.innerText = 'Simpan (Menunggu Bayar)';
-    document.getElementById('izinPemberi').value = 'Pos Keamanan Pondok';
+    populatePemberiIzinDatalist('Pos Keamanan Pondok');
     if (prefillPin) {
       selectIzinSantri(prefillPin);
     } else {
@@ -762,6 +761,8 @@ function handleSimpanSuratIzin(e) {
       const skipInfo = built.skippedFrozenDates.length > 0 ? ` (${built.skippedFrozenDates.length} tgl freeze dilewati)` : '';
       if (!existing && record.paymentStatus === 'awaiting_approval') {
         showToast(`Izin ${record.nama} (${record.totalDays} hr) tercatat — Menunggu ACC Lurah${skipInfo}`, '🏛️');
+      } else if (!existing && record.izinScope === 'putri') {
+        showToast(`Izin Putri ${record.nama} tercatat (Menunggu ACC di Portal, tanpa Bot WA)${skipInfo}`, '⏳');
       } else if (!existing && record.izinScope === 'mdnu') {
         showToast(`Izin MDNU ${record.nama} tercatat (Menunggu Pembayaran)${skipInfo}`, '⏳');
       } else if (!existing) {

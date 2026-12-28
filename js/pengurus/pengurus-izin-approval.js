@@ -175,7 +175,8 @@ function computeSantriAlphaSnapshot(pin) {
 }
 
 function buildInitialIzinApprovalMeta({ totalDays, pin, izinScope, existing = null, isValidRecord = false, alphaSnapshotOverride = undefined }) {
-  const effectiveScope = String(izinScope || (existing && existing.izinScope) || 'asrama').toLowerCase().trim() === 'mdnu' ? 'mdnu' : 'asrama';
+  const rawScope = String(izinScope || (existing && existing.izinScope) || 'asrama').toLowerCase().trim();
+  const effectiveScope = (rawScope === 'mdnu' || rawScope === 'putri') ? rawScope : 'asrama';
   const newTier = computeIzinApprovalTier(totalDays);
   const pack = (approvalTier, approvalStatus, paymentStatus, alphaSnapshot) => ({ approvalTier, approvalStatus, paymentStatus, alphaSnapshot });
 
@@ -187,8 +188,8 @@ function buildInitialIzinApprovalMeta({ totalDays, pin, izinScope, existing = nu
     return out;
   }
 
-  // Opsi A Santri Laju (Jalur MDNU): 1, 2, maupun >= 3 hari skip Lurah & Kepesantrenan, langsung 1 gerbang MDNU.
-  if (effectiveScope === 'mdnu') {
+  // Jalur MDNU (Laju Putra) & Jalur Putri (Tanpa Bot): 1, 2, maupun >= 3 hari skip Lurah & Kepesantrenan.
+  if (effectiveScope === 'mdnu' || effectiveScope === 'putri') {
     if (!existing) return pack(1, 'not_required', 'pending_payment', null);
     const existingPay = (typeof getEffectiveIzinPaymentStatus === 'function')
       ? getEffectiveIzinPaymentStatus(existing)
@@ -250,6 +251,12 @@ function updateIzinApprovalTierHint(days, pin) {
     box.classList.remove('hidden');
     box.className = 'text-[11px] px-2.5 py-2 rounded-xl bg-teal-50 border border-teal-300 text-teal-950 leading-relaxed';
     box.innerHTML = `<b>Alur Jalur MDNU (Santri Laju &bull; ${d} Hari):</b> Langsung masuk <b>Menunggu Pembayaran QRIS</b> &amp; verifikasi 1 gerbang <b>Grup Pengurus MDNU</b> (tanpa ACC Lurah/Kepesantrenan).`;
+    return;
+  }
+  if (route && route.izinScope === 'putri') {
+    box.classList.remove('hidden');
+    box.className = 'text-[11px] px-2.5 py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-900 leading-relaxed';
+    box.innerHTML = `<b>Alur Jalur Putri (Tanpa Bot &bull; ${d} Hari):</b> Langsung masuk <b>Menunggu Bayar</b> di Portal (tanpa ACC Lurah/Kepesantrenan &amp; tanpa Bot WA). Klik <b>ACC Lunas</b> di Portal untuk mengesahkan.`;
     return;
   }
 

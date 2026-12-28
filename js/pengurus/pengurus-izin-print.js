@@ -46,11 +46,28 @@ const GENERIC_OFFICIAL_LABELS = new Set([
   'pos keamanan',
   'kesiswaan mdnu',
   'kesiswaan',
+  'pengurus putri',
 ]);
 
 function isMdnuPrintScope(item) {
   if (typeof getEffectiveIzinScope === 'function') return getEffectiveIzinScope(item) === 'mdnu';
   return Boolean(item && String(item.izinScope || '').toLowerCase().trim() === 'mdnu');
+}
+
+function isPutriPrintScope(item) {
+  if (typeof getEffectiveIzinScope === 'function') return getEffectiveIzinScope(item) === 'putri';
+  return Boolean(item && String(item.izinScope || '').toLowerCase().trim() === 'putri');
+}
+
+function isPutriLajuPrint(item) {
+  if (!item) return false;
+  if (typeof resolveSantriIzinRoute === 'function' && item.pin && typeof statusAsramaMap !== 'undefined') {
+    return Boolean(resolveSantriIzinRoute({ pin: item.pin }).isExemptAsrama);
+  }
+  if (Array.isArray(item.keys) && item.keys.length > 0) {
+    return !item.keys.some(k => String(k || '').endsWith('__asrama'));
+  }
+  return false;
 }
 
 function resolveOfficialNameForPrint(roleKey, officialNames) {
@@ -234,6 +251,8 @@ function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko, blockOpts 
 function buildSingleSuratHtml(item, opts = {}) {
   const forceBlanko = Boolean(opts.forceBlanko);
   const isMdnu = isMdnuPrintScope(item);
+  const isPutriScope = isPutriPrintScope(item);
+  const isPutriLaju = isPutriScope && isPutriLajuPrint(item);
   const tpl = resolvePrintTemplateType(item);
   const days = Math.max(1, Number(item && item.totalDays) || 1);
   const refDate = (item && /^\d{4}-\d{2}-\d{2}$/.test(String(item.tglMulai || '')))
@@ -265,21 +284,32 @@ function buildSingleSuratHtml(item, opts = {}) {
           <div class="izin-tempat">Tempat</div>
         </div>
       `
-    : `
-        <div class="izin-recipient">
-          <div>Kepada Yth.</div>
-          <div>Bapak Ketua Pondok</div>
-          <div>${escapePrintHtml(tujuanLine2)}</div>
-          <div>c.q Bapak Ustadz ____________________</div>
-          <div>Di &ndash;</div>
-          <div class="izin-tempat">Tempat</div>
-        </div>
-      `;
+    : (isPutriScope
+        ? `
+            <div class="izin-recipient">
+              <div>Kepada Yth.</div>
+              ${isPutriLaju ? '' : '<div>Pengurus Pondok Putri</div>'}
+              <div>Bapak Kepala MDNU</div>
+              <div>c.q Bapak Ustadz/Ustadzah ____________________</div>
+              <div>Di &ndash;</div>
+              <div class="izin-tempat">Tempat</div>
+            </div>
+          `
+        : `
+            <div class="izin-recipient">
+              <div>Kepada Yth.</div>
+              <div>Bapak Ketua Pondok</div>
+              <div>${escapePrintHtml(tujuanLine2)}</div>
+              <div>c.q Bapak Ustadz ____________________</div>
+              <div>Di &ndash;</div>
+              <div class="izin-tempat">Tempat</div>
+            </div>
+          `);
 
   let durasiPhrase = '1 (Satu) Hari';
   if (tpl === 'B') durasiPhrase = '2 (Dua) Hari';
   else if (tpl === 'C') durasiPhrase = days > 3 ? `3 (tiga) Hari atau lebih (${days} Hari)` : '3 (tiga) Hari atau lebih';
-  const kegiatanScopePhrase = isMdnu
+  const kegiatanScopePhrase = (isMdnu || isPutriLaju)
     ? 'kegiatan belajar mengajar di Madrasah Diniyah Nurul Ummah (MDNU) Pondok Pesantren Nurul Ummah'
     : 'kegiatan Pondok Pesantren dan atau kegiatan belajar mengajar di Pondok Pesantren Nurul Ummah';
 
@@ -315,20 +345,25 @@ function buildSingleSuratHtml(item, opts = {}) {
           { key: 'jam2', text: 'b. JAM II MDNU' },
           { key: 'jam3', text: 'c. JAM III MDNU' },
         ]
-      : (isPutriPrint
+      : (isPutriLaju
           ? [
               { key: 'jam1', text: 'a. JAM I MDNU' },
               { key: 'jam2', text: 'b. JAM II MDNU' },
-              { key: 'subuh', text: 'c. Jamaah Subuh Asrama' },
-              { key: 'tahfidz', text: 'd. Tahfidz / Ngaji Pagi' },
-              { key: 'maghrib', text: 'e. Jamaah Maghrib Asrama' },
             ]
-          : [
-              { key: 'jam1', text: 'a. JAM I MDNU' },
-              { key: 'jam2', text: 'b. JAM II MDNU' },
-              { key: 'jam3', text: 'c. JAM III MDNU' },
-              { key: 'subuh', text: 'd. Ngaji Asrama Ba\u2019da Subuh' },
-            ]);
+          : (isPutriPrint
+              ? [
+                  { key: 'jam1', text: 'a. JAM I MDNU' },
+                  { key: 'jam2', text: 'b. JAM II MDNU' },
+                  { key: 'subuh', text: 'c. Jamaah Subuh Asrama' },
+                  { key: 'tahfidz', text: 'd. Tahfidz / Ngaji Pagi' },
+                  { key: 'maghrib', text: 'e. Jamaah Maghrib Asrama' },
+                ]
+              : [
+                  { key: 'jam1', text: 'a. JAM I MDNU' },
+                  { key: 'jam2', text: 'b. JAM II MDNU' },
+                  { key: 'jam3', text: 'c. JAM III MDNU' },
+                  { key: 'subuh', text: 'd. Ngaji Asrama Ba\u2019da Subuh' },
+                ]));
     activitiesHtml = `
       <div class="izin-activities">
         <div>Meninggalkan Kegiatan (lingkari sesuai kebutuhan) :</div>
@@ -362,6 +397,13 @@ function buildSingleSuratHtml(item, opts = {}) {
         ${makeSig('Kesiswaan MDNU', keamananRec, 'kesiswaan_mdnu')}
       </div>
     `;
+  } else if (isPutriScope) {
+    signaturesHtml = `
+      <div class="izin-sig-grid izin-sig-single">
+        <div></div>
+        ${makeSig('Pengurus Putri', keamananRec, 'pengurus_putri')}
+      </div>
+    `;
   } else if (tpl === 'A') {
     signaturesHtml = `
       <div class="izin-sig-grid izin-sig-single">
@@ -386,7 +428,7 @@ function buildSingleSuratHtml(item, opts = {}) {
   }
 
   return `
-    <article class="izin-surat-card" data-template="${tpl}" data-scope="${isMdnu ? 'mdnu' : 'asrama'}">
+    <article class="izin-surat-card" data-template="${tpl}" data-scope="${isMdnu ? 'mdnu' : (isPutriScope ? 'putri' : 'asrama')}">
       <div class="izin-surat-inner">
         <div class="izin-header-meta">
           <table class="izin-hdr-table">
@@ -441,6 +483,10 @@ function getPrintTemplateLabel(item) {
   if (isMdnuPrintScope(item)) {
     const days = Math.max(1, Number(item && item.totalDays) || 1);
     return `Jalur MDNU (Laju) \u2022 ${days} Hari (TTD Kesiswaan MDNU)`;
+  }
+  if (isPutriPrintScope(item)) {
+    const days = Math.max(1, Number(item && item.totalDays) || 1);
+    return `Jalur Putri (Tanpa Bot) \u2022 ${days} Hari (TTD Pengurus Putri)`;
   }
   const tpl = resolvePrintTemplateType(item);
   if (tpl === 'A') return 'Template A \u2022 1 Hari (TTD Keamanan)';
@@ -505,6 +551,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PRINT_STAMP_ASSETS,
     isMdnuPrintScope,
+    isPutriPrintScope,
     resolveOfficialNameForPrint,
     toRomanMonth,
     formatKelasTingkatSurat,

@@ -297,12 +297,14 @@ function accPembayaranIzin(izinId) {
 
   const nomText = formatRupiahIzin(item.nominalTagihan ?? getDefaultIzinNominal());
   const noTxt = item.noIzin ? `No. ${item.noIzin}` : izinId;
+  const isPutriScope = typeof isPutriIzinRecord === 'function' ? isPutriIzinRecord(item) : String(item.izinScope || '').toLowerCase().trim() === 'putri';
+  const waConfirmNote = isPutriScope ? ' (jalur Putri — tanpa notifikasi Bot WA).' : ' dan Bot WA akan mengirim konfirmasi sah ke santri.';
   const ok = confirm(
     `ACC Lunas & Sahkan Surat Izin ${noTxt}?\n\n`
     + `Santri: ${item.nama || item.pin} (${item.pin})\n`
     + `Tagihan: ${nomText}\n`
     + `Tanggal: ${item.tglMulai}${item.tglSelesai && item.tglSelesai !== item.tglMulai ? ` s.d. ${item.tglSelesai}` : ''}\n\n`
-    + `Status absen (${activeKeys.length} sesi) akan otomatis berubah menjadi I (Izin) dan Bot WA akan mengirim konfirmasi sah ke santri.`
+    + `Status absen (${activeKeys.length} sesi) akan otomatis berubah menjadi I (Izin)${waConfirmNote}`
   );
   if (!ok) return;
 
@@ -444,7 +446,8 @@ function renderIzinPaymentDetailsBlock(item) {
   if (st === 'awaiting_approval') {
     lines.push(`<div class="text-[10.5px] text-amber-800 font-semibold pt-0.5">Belum masuk absensi — menunggu ACC pimpinan sebelum bayar QRIS.</div>`);
   } else if (st === 'pending_payment' || st === 'proof_received') {
-    lines.push(`<div class="text-[10.5px] text-amber-800 font-semibold pt-0.5">Belum masuk ke absensi (menunggu ACC Lunas).</div>`);
+    const isPutriNote = typeof isPutriIzinRecord === 'function' ? isPutriIzinRecord(item) : String((item && item.izinScope) || '').toLowerCase().trim() === 'putri';
+    lines.push(`<div class="text-[10.5px] text-amber-800 font-semibold pt-0.5">${isPutriNote ? 'Belum masuk absensi — klik ACC Lunas di Portal (tanpa Bot WA).' : 'Belum masuk ke absensi (menunggu ACC Lunas).'}</div>`);
   }
 
   return lines.join('');

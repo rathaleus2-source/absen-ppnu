@@ -454,10 +454,11 @@ function copySingleIzinWa(izinId) {
     ? `Biaya Izin: ${formatRupiahIzin(item.nominalTagihan)}`
     : null;
   const isMdnu = typeof isMdnuIzinRecord === 'function' && isMdnuIzinRecord(item);
+  const isPutriScope = typeof isPutriIzinRecord === 'function' && isPutriIzinRecord(item);
   const lines = [
     `*SURAT IZIN SANTRI PPNU*`,
     item.noIzin ? `No. Surat: ${item.noIzin}` : null,
-    isMdnu ? `Jalur: MDNU (Santri Laju)` : null,
+    isMdnu ? `Jalur: MDNU (Santri Laju)` : (isPutriScope ? `Jalur: Putri (Tanpa Bot WA)` : null),
     `Nama: *${item.nama || item.pin}* (${item.pin})`,
     `Kelas / Kamar: ${item.kelas || '-'} / ${item.kamar || '-'}`,
     `Kategori: ${item.kategori || '-'}`,
