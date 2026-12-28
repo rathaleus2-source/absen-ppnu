@@ -165,20 +165,23 @@ const PPNURules = {
     return clean.startsWith('2UB') || clean.startsWith('2WB') || clean.startsWith('1WB');
   },
 
-  isSessionScheduled(category, sessionKey, dayIndex, classId = '', settingMalamSabtu = 'pel1') {
+  isSessionScheduled(category, sessionKey, dayIndex, classId = '', settingMalamSabtu = 'pel1', dateISO = '') {
     const cleanClass = String(classId || '').toUpperCase().trim();
     if (this.isPutriClass(cleanClass)) {
+      const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
       if (category === 'asrama') {
-        const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
         if (pr && typeof pr.isSessionScheduled === 'function') return pr.isSessionScheduled(sessionKey, dayIndex);
-        if (sessionKey === 'subuh') return dayIndex !== 0 && dayIndex !== 5;
-        if (sessionKey === 'malam') return dayIndex === 4 || dayIndex === 5;
+        if (sessionKey === 'subuh' || sessionKey === 'maghrib') return true;
+        if (sessionKey === 'tahfidz') return dayIndex !== 0 && dayIndex !== 5;
         return false;
       }
       if (category === 'mdnu') {
         if (sessionKey === 'sore' || sessionKey === 'pel3') return false;
         if (dayIndex === 4) return false;
-        if (dayIndex === 5) return sessionKey === 'pel1'; // Jumat Putri: Jam 1 wajib absen, Jam 2 Kajian Romo Yai tanpa absen
+        if (dayIndex === 5) {
+          const fridayPel2Active = pr ? pr.isMdnuFridayKajianActive(dateISO) : (!dateISO || dateISO >= '2026-12-01');
+          return sessionKey === 'pel1' || (sessionKey === 'pel2' && fridayPel2Active);
+        }
         return true;
       }
       return false;
@@ -287,6 +290,8 @@ const PPNURules = {
 
     const labelMap = {
       'asrama_subuh': 'Asr Subuh',
+      'asrama_tahfidz': 'Asr Tahfidz',
+      'asrama_maghrib': 'Asr Maghrib',
       'asrama_malam': 'Asr Malam',
       'mdnu_sore': 'MDNU Sore',
       'mdnu_pel1': 'MDNU Pel 1',
@@ -538,7 +543,7 @@ const PPNURules = {
    * @param {'asrama'|'mdnu'} category
    * @returns {boolean} True jika sesi belum lewat cutoff (netral)
    */
-  isSesiBelumLewatBatas(dateISO, sessionKey, category = 'asrama') {
+  isSesiBelumLewatBatas(dateISO, sessionKey, category = 'asrama', opts = null) {
     const wib = this.getWIBTime();
     const todayISO = wib.dateISO;
 
@@ -547,8 +552,17 @@ const PPNURules = {
 
     // Tanggal HARI INI: cek jam sekarang terhadap BATAS AKHIR (CUTOFF) jam absen
     const curMinutes = wib.totalMinutes;
+    const isPutri = Boolean(opts && (opts === true || opts.isPutri));
 
     if (category === 'asrama') {
+      if (isPutri || sessionKey === 'tahfidz' || sessionKey === 'maghrib') {
+        const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
+        const cutoffMins = pr && typeof pr.getCutoffMinutes === 'function' ? pr.getCutoffMinutes(sessionKey) : null;
+        if (cutoffMins !== null) return curMinutes <= cutoffMins;
+        if (sessionKey === 'subuh') return curMinutes <= (5 * 60 + 30);
+        if (sessionKey === 'tahfidz') return curMinutes <= (8 * 60);
+        if (sessionKey === 'maghrib') return curMinutes <= (18 * 60 + 30);
+      }
       if (sessionKey === 'subuh') return curMinutes <= (6 * 60 + 30); // 06:30 WIB
       if (sessionKey === 'malam') return curMinutes <= (23 * 60);      // 23:00 WIB
     }

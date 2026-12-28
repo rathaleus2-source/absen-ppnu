@@ -4,7 +4,7 @@
 const ALL_PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
 const ALL_PUTRI_CLASSES = ['2UB', '2WB', '1WB'];
 const ALL_MDNU_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA', '2UB', '2WB', '1WB'];
-const ALL_SANTRI_SESSIONS = ['subuh', 'sore', 'pel1', 'pel2', 'pel3', 'malam'];
+const ALL_SANTRI_SESSIONS = ['subuh', 'tahfidz', 'sore', 'maghrib', 'pel1', 'pel2', 'pel3', 'malam'];
 const ASATIDZ_TO_SANTRI_SESSION = {
   pagi: 'subuh',
   sore: 'sore',
@@ -25,12 +25,14 @@ function getUstadzAllowedSantriAccess(dateISO) {
     const classesBySession = {};
     ALL_SANTRI_SESSIONS.forEach(s => {
       if (s === 'pel1' || s === 'pel2') classesBySession[s] = ALL_MDNU_CLASSES.slice();
-      else if (s === 'subuh' || s === 'malam') classesBySession[s] = putriAsrActive ? ALL_MDNU_CLASSES.slice() : ALL_PUTRA_CLASSES.slice();
+      else if (s === 'tahfidz' || s === 'maghrib') classesBySession[s] = putriAsrActive ? ALL_PUTRI_CLASSES.slice() : [];
+      else if (s === 'subuh') classesBySession[s] = putriAsrActive ? ALL_MDNU_CLASSES.slice() : ALL_PUTRA_CLASSES.slice();
       else classesBySession[s] = ALL_PUTRA_CLASSES.slice();
     });
+    const allowedSessions = ALL_SANTRI_SESSIONS.filter(s => (classesBySession[s] || []).length > 0);
     return {
       restricted: false,
-      allowedSessions: ALL_SANTRI_SESSIONS.slice(),
+      allowedSessions,
       classesBySession,
       slotMetaByKey: {},
       totalSlots: Object.values(classesBySession).reduce((acc, arr) => acc + arr.length, 0),
@@ -38,20 +40,7 @@ function getUstadzAllowedSantriAccess(dateISO) {
   }
 
   if (pr && pr.isAsramaPutriAccount(typeof currentUstadzProfile !== 'undefined' ? currentUstadzProfile : null)) {
-    const slotMetaByKey = {};
-    ['subuh', 'malam'].forEach(s => {
-      ALL_PUTRI_CLASSES.forEach(c => {
-        slotMetaByKey[`${s}__${c}`] = { mapel: 'Asrama Putri', kelasLabel: `Kelas ${c}`, isBadal: false, badalFor: '' };
-      });
-    });
-    return {
-      restricted: true,
-      isAsramaPutriScope: true,
-      allowedSessions: ['subuh', 'malam'],
-      classesBySession: { subuh: ALL_PUTRI_CLASSES.slice(), malam: ALL_PUTRI_CLASSES.slice() },
-      slotMetaByKey,
-      totalSlots: ALL_PUTRI_CLASSES.length * 2,
-    };
+    return pr.getPengurusAccess(targetDate);
   }
 
   const myKey = normalizeTeacherKey(typeof currentUstadzProfile !== 'undefined' && currentUstadzProfile && currentUstadzProfile.nama);
@@ -154,7 +143,17 @@ function isCurrentSelectionAllowed(access) {
 function syncUstadzScheduleSelection({ forceAuto = false } = {}) {
   const access = getUstadzAllowedSantriAccess(currentDateISO);
   if (!access.restricted) {
-    if (!currentClass) currentClass = '1UA';
+    if (access.allowedSessions.length > 0 && !access.allowedSessions.includes(currentSessionKey)) {
+      currentSessionKey = access.allowedSessions[0];
+    }
+    const allowedCls = (access.classesBySession && access.classesBySession[currentSessionKey]) || [];
+    if (allowedCls.length > 0 && !allowedCls.includes(currentClass)) {
+      currentClass = allowedCls[0];
+      localAttendanceState = {};
+      hasUnsavedChanges = false;
+    } else if (!currentClass) {
+      currentClass = '1UA';
+    }
     return access;
   }
 
@@ -200,7 +199,7 @@ function renderUstadzScheduleBanner(access) {
   const meta = acc.slotMetaByKey[`${currentSessionKey}__${currentClass}`];
   const dayKey = window.PPNUAsatidzSchedule ? PPNUAsatidzSchedule.getDayKeyFromISO(currentDateISO) : '';
   const dayLbl = (window.PPNUAsatidzSchedule && PPNUAsatidzSchedule.DAY_LABELS[dayKey]) || dayKey;
-  const sessLbl = (SESSION_META[currentSessionKey] && SESSION_META[currentSessionKey].short) || currentSessionKey;
+  const sessLbl = (typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(currentSessionKey, currentDateISO).short : ((SESSION_META[currentSessionKey] && SESSION_META[currentSessionKey].short) || currentSessionKey));
 
   if (meta && meta.isBadal) {
     banner.className = 'bg-amber-50 border border-amber-200 text-amber-950 rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed';
@@ -223,8 +222,8 @@ function renderSessionPills(force = false) {
   const container = document.getElementById('sessionSelector');
   if (!container) return;
   const access = getUstadzAllowedSantriAccess(currentDateISO);
-  const keys = access.restricted ? access.allowedSessions : ALL_SANTRI_SESSIONS;
-  const sig = `${access.restricted}|${keys.join(',')}|${currentSessionKey}|${liveDetectedSessionKey}`;
+  const keys = access.allowedSessions || ALL_SANTRI_SESSIONS;
+  const sig = `${access.restricted}|${Boolean(access.isAsramaPutriScope)}|${currentDateISO}|${keys.join(',')}|${currentSessionKey}|${liveDetectedSessionKey}`;
   if (!force && sig === _lastSessionPillsSig && container.childElementCount > 0) {
     return;
   }
@@ -237,7 +236,7 @@ function renderSessionPills(force = false) {
       return;
     }
   } else {
-    container.className = 'grid grid-cols-3 sm:grid-cols-6 gap-1 md:w-[500px]';
+    container.className = 'grid grid-cols-4 sm:grid-cols-8 gap-1 md:w-[580px]';
   }
 
   container.innerHTML = keys.map(k => {
@@ -250,10 +249,11 @@ function renderSessionPills(force = false) {
       ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-200' : 'bg-emerald-500'} animate-pulse shrink-0"></span>`
       : '';
     const sizeCls = access.restricted ? 'px-3.5' : 'px-1';
+    const shortLbl = (typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(k, currentDateISO).short : SESSION_META[k].short);
     return `
       <button type="button" onclick="pilihSesiManual('${k}')" class="touch-target py-2 ${sizeCls} rounded-xl text-[11px] sm:text-xs transition active:scale-95 flex items-center justify-center gap-1 ${activeCls}">
         ${liveDot}
-        <span>${SESSION_META[k].short}</span>
+        <span>${shortLbl}</span>
       </button>
     `;
   }).join('');
@@ -279,7 +279,7 @@ function pilihSesiManual(sessKey) {
   evaluateActiveSession(PPNURules.getWIBTime());
   renderClassPills();
   renderClassStudents();
-  tampilkanToast(`Pindah ke sesi ${SESSION_META[sessKey].short}`);
+  tampilkanToast(`Pindah ke sesi ${(typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(sessKey, currentDateISO).short : SESSION_META[sessKey].short)}`);
 }
 
 function isClassSubmittedForSession(cls) {
@@ -692,8 +692,9 @@ async function simpanPresensiKelas() {
     payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/classSubmissions/${subKey}`] = subVal;
 
     if (currentUstadzProfile && currentUstadzProfile.nama) {
+      const sessShort = (typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(currentSessionKey, currentDateISO).short : SESSION_META[currentSessionKey].short);
       payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/updatedBy`] =
-        `Portal Ustadz: ${currentUstadzProfile.nama} (${currentUstadzProfile.username || 'ustadz'}) | ${currentClass} ${SESSION_META[currentSessionKey].short}`;
+        `Portal Ustadz: ${currentUstadzProfile.nama} (${currentUstadzProfile.username || 'ustadz'}) | ${currentClass} ${sessShort}`;
     }
     await db.ref().update(payload.updates);
     if (window.PPNUUstadzGuards) PPNUUstadzGuards.recordLocalClassSubmission(subKey, subVal);
@@ -743,10 +744,11 @@ async function simpanPresensiKelas() {
 
     if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
     const autoNote = autoMarkedCount > 0 ? ' + Hadir Asatidz otomatis' : '';
+    const savedShort = (typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(currentSessionKey, currentDateISO).short : SESSION_META[currentSessionKey].short);
     if (payload.santriNakal && payload.santriNakal.length > 0) {
-      tampilkanToast(`✅ Tersimpan (${SESSION_META[currentSessionKey].short})${autoNote}! ${payload.santriNakal.length} santri diteruskan ke Pengurus.`);
+      tampilkanToast(`✅ Tersimpan (${savedShort})${autoNote}! ${payload.santriNakal.length} santri diteruskan ke Pengurus.`);
     } else {
-      tampilkanToast(`🎉 Presensi ${currentClass} (${SESSION_META[currentSessionKey].short}) tersimpan${autoNote}.`);
+      tampilkanToast(`🎉 Presensi ${currentClass} (${savedShort}) tersimpan${autoNote}.`);
     }
   } catch (err) {
     console.error('Gagal simpan presensi:', err);

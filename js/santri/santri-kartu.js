@@ -240,7 +240,10 @@ function evalLiveCounts(cleanPin, mdnuDates, asramaDates, skipAsrama) {
             dispensasiSantri,
           })
         : { subuh: '-', malam: '-' };
-      ['subuh', 'malam'].forEach(sesi => {
+      const asrSessList = (window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.getSessionKeysForPin)
+        ? PPNUAsramaPutriRules.getSessionKeysForPin(cleanPin)
+        : ['subuh', 'malam'];
+      asrSessList.forEach(sesi => {
         const v = cell[sesi];
         if (v === 'H') asramaH++;
         else if (v === 'I') asramaI++;
@@ -415,7 +418,7 @@ function renderKartuSantri() {
     // Cek tap hari ini
     const mToday = (mdnuMatrixData[pin] && mdnuMatrixData[pin][currentDateISO]) || {};
     const aToday = (asramaMatrixData[pin] && asramaMatrixData[pin][currentDateISO]) || {};
-    const fpTime = mToday.sore_time || mToday.pel1_time || mToday.pel2_time || mToday.pel3_time || aToday.subuh_time || aToday.malam_time || '';
+    const fpTime = mToday.sore_time || mToday.pel1_time || mToday.pel2_time || mToday.pel3_time || aToday.subuh_time || aToday.tahfidz_time || aToday.maghrib_time || aToday.malam_time || '';
 
     return {
       santri: s,

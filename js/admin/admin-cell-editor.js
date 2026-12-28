@@ -486,11 +486,17 @@ function exportToExcel(category) {
   }
   santriList.sort(compareSantri);
 
+  const exportFilterKelasAsr = (category === 'asrama') ? (document.getElementById('selectKelasAsrama')?.value || 'all') : 'all';
+  const asrExportKeys = (category === 'asrama' && window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.getSessionKeysForFilter)
+    ? PPNUAsramaPutriRules.getSessionKeysForFilter(exportFilterKelasAsr, isPutriAsrActive)
+    : ['subuh', 'malam'];
+  const asrShortColMap = { subuh: 'Sb', tahfidz: 'Th', maghrib: 'Mg', malam: 'Ml' };
+
   // Bangun Matrix Data Excel
   const headers = ['No', 'PIN', 'Nama Santri', 'Kelas'];
   exportDates.forEach(ed => {
     if (category === 'asrama') {
-      headers.push(`${ed.label}/Sb`, `${ed.label}/Ml`);
+      asrExportKeys.forEach(k => headers.push(`${ed.label}/${asrShortColMap[k] || k}`));
     } else {
       headers.push(`${ed.label}/Sr`, `${ed.label}/P1`, `${ed.label}/P2`, `${ed.label}/P3`);
     }
@@ -526,12 +532,12 @@ function exportToExcel(category) {
               cutiSantri,
               dispensasiSantri,
             })
-          : { subuh: '-', malam: '-' };
-        const sb = cell.subuh || '-';
-        const ml = cell.malam || '-';
-        if (sb === 'H') countH++; else if (sb === 'I') countI++; else if (sb === 'A') countA++; else if (sb === 'T') countT++;
-        if (ml === 'H') countH++; else if (ml === 'I') countI++; else if (ml === 'A') countA++; else if (ml === 'T') countT++;
-        row.push(sb, ml);
+          : { subuh: '-', tahfidz: '-', maghrib: '-', malam: '-' };
+        asrExportKeys.forEach(k => {
+          const v = cell[k] || '-';
+          if (v === 'H') countH++; else if (v === 'I') countI++; else if (v === 'A') countA++; else if (v === 'T') countT++;
+          row.push(v);
+        });
       } else {
         const cell = (window.PPNURules && window.PPNURules.getMDNUCell)
           ? window.PPNURules.getMDNUCell({

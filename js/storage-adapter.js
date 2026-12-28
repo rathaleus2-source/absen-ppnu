@@ -340,20 +340,24 @@ const PPNUStorageAdapter = {
       if (exemptAsr && s.cat === 'asrama') return false;
       if (putriFlag) {
         if (s.cat === 'asrama') {
+          if (s.sess === 'malam') return false;
           return curDateISO ? (putriRules ? putriRules.isActiveOnDate(curDateISO) : curDateISO >= '2026-12-01') : true;
         }
         return (s.id === 'mdnu_pel1' || s.id === 'mdnu_pel2');
       }
+      if (s.sess === 'tahfidz' || s.sess === 'maghrib') return false;
       return true;
     };
 
     const ORDERED_SESSIONS = [
-      { id: 'asrama_subuh', cat: 'asrama', sess: 'subuh', order: 0 },
-      { id: 'mdnu_sore',    cat: 'mdnu',   sess: 'sore',  order: 1 },
-      { id: 'mdnu_pel1',    cat: 'mdnu',   sess: 'pel1',  order: 2 },
-      { id: 'mdnu_pel2',    cat: 'mdnu',   sess: 'pel2',  order: 3 },
-      { id: 'mdnu_pel3',    cat: 'mdnu',   sess: 'pel3',  order: 4 },
-      { id: 'asrama_malam', cat: 'asrama', sess: 'malam', order: 5 },
+      { id: 'asrama_subuh',   cat: 'asrama', sess: 'subuh',   order: 0 },
+      { id: 'asrama_tahfidz', cat: 'asrama', sess: 'tahfidz', order: 1 },
+      { id: 'mdnu_sore',      cat: 'mdnu',   sess: 'sore',    order: 2 },
+      { id: 'asrama_maghrib', cat: 'asrama', sess: 'maghrib', order: 3 },
+      { id: 'mdnu_pel1',      cat: 'mdnu',   sess: 'pel1',    order: 4 },
+      { id: 'mdnu_pel2',      cat: 'mdnu',   sess: 'pel2',    order: 5 },
+      { id: 'mdnu_pel3',      cat: 'mdnu',   sess: 'pel3',    order: 6 },
+      { id: 'asrama_malam',   cat: 'asrama', sess: 'malam',   order: 7 },
     ];
     const orderById = {};
     const byId = {};
@@ -365,7 +369,7 @@ const PPNUStorageAdapter = {
     const isCustom = (modeSesi === 'custom');
     const customPairs = [];
     let startOrder = 0;
-    let endOrder = 5;
+    let endOrder = 7;
 
     if (isCustom) {
       (Array.isArray(sessions) ? sessions : []).forEach(s => {
@@ -376,7 +380,7 @@ const PPNUStorageAdapter = {
       });
     } else {
       startOrder = (orderById[startSesi] !== undefined) ? orderById[startSesi] : 0;
-      endOrder = (orderById[endSesi] !== undefined) ? orderById[endSesi] : 5;
+      endOrder = (orderById[endSesi] !== undefined) ? orderById[endSesi] : 7;
       if (startDateISO === endISO && startOrder > endOrder) {
         return { keys: [], totalDays: 0, activeDays: 0, skippedFrozenDates: [] };
       }
@@ -408,7 +412,7 @@ const PPNUStorageAdapter = {
           });
         } else {
           const dayMin = (dateISO === startDateISO) ? startOrder : 0;
-          const dayMax = (dateISO === endISO) ? endOrder : 5;
+          const dayMax = (dateISO === endISO) ? endOrder : 7;
           ORDERED_SESSIONS.forEach(s => {
             if (s.order >= dayMin && s.order <= dayMax && isAllowedForStudent(s, dateISO)) {
               keys.push(`${cleanPin}__${dateISO}__${s.sess}__${s.cat}`);
@@ -442,16 +446,18 @@ const PPNUStorageAdapter = {
     const startDate = izin.tglMulai || endDate;
     const orderByStartId = {
       asrama_subuh: 0,
-      mdnu_sore: 1,
-      mdnu_pel1: 2,
-      mdnu_pel2: 3,
-      mdnu_pel3: 4,
-      asrama_malam: 5,
+      asrama_tahfidz: 1,
+      mdnu_sore: 2,
+      asrama_maghrib: 3,
+      mdnu_pel1: 4,
+      mdnu_pel2: 5,
+      mdnu_pel3: 6,
+      asrama_malam: 7,
     };
     const startOrder = (izin.modeSesi !== 'custom' && izin.startSesi && orderByStartId[izin.startSesi] !== undefined)
       ? orderByStartId[izin.startSesi]
       : 0;
-    const sessOrderMap = { subuh: 0, sore: 1, pel1: 2, pel2: 3, pel3: 4, malam: 5 };
+    const sessOrderMap = { subuh: 0, tahfidz: 1, sore: 2, maghrib: 3, pel1: 4, pel2: 5, pel3: 6, malam: 7 };
 
     if (izin.manualReturnedAt) {
       const retDate = String(izin.manualReturnedAt).slice(0, 10);
@@ -473,6 +479,8 @@ const PPNUStorageAdapter = {
 
     const sessLabelMap = {
       subuh: 'Hadir Subuh',
+      tahfidz: 'Hadir Tahfidz',
+      maghrib: 'Hadir Maghrib',
       malam: 'Hadir Malam',
       sore: 'Hadir Sore',
       pel1: 'Hadir Pel 1',
@@ -489,7 +497,7 @@ const PPNUStorageAdapter = {
       const minSessOrder = (dISO === startDate && startOrder > 0) ? startOrder : 0;
       const dayHits = [];
       const aRec = asrDates[dISO] || {};
-      ['subuh', 'malam'].forEach(sess => {
+      ['subuh', 'tahfidz', 'maghrib', 'malam'].forEach(sess => {
         if ((sessOrderMap[sess] || 0) < minSessOrder) return;
         const t = String(aRec[`${sess}_time`] || '').trim();
         if (t || aRec[sess] === 'H') {

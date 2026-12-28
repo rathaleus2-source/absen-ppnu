@@ -252,10 +252,16 @@ const PPNURulesCellEval = {
     if (isPutri && dateISO && !(putriRules ? putriRules.isActiveOnDate(dateISO) : dateISO >= '2026-12-01')) {
       return {
         subuh: 'LAJU',
+        tahfidz: 'LAJU',
+        maghrib: 'LAJU',
         malam: 'LAJU',
         subuh_time: '',
+        tahfidz_time: '',
+        maghrib_time: '',
         malam_time: '',
         subuh_manual: false,
+        tahfidz_manual: false,
+        maghrib_manual: false,
         malam_manual: false,
         isLaju: true,
         isPutri: true,
@@ -276,8 +282,12 @@ const PPNURulesCellEval = {
     if (dateISO && dateISO < '2026-07-14') {
       return {
         subuh: 'LIBUR',
+        tahfidz: 'LIBUR',
+        maghrib: 'LIBUR',
         malam: 'LIBUR',
         subuh_time: '',
+        tahfidz_time: '',
+        maghrib_time: '',
         malam_time: '',
         isLibur: true
       };
@@ -286,13 +296,65 @@ const PPNURulesCellEval = {
     // Evaluasi Santri Baru Mulai Mondok di Tengah Periode:
     // Tanggal sebelum tanggal mulai mondok -> status BELUM (tanda '-') kecuali jika ada rekaman scan fisik
     const tglMulaiAsr = (tanggalMulaiSantri && tanggalMulaiSantri[cleanPin]);
-    if (tglMulaiAsr && dateISO < tglMulaiAsr && !raw.subuh_time && !raw.malam_time) {
+    if (tglMulaiAsr && dateISO < tglMulaiAsr && !raw.subuh_time && !raw.tahfidz_time && !raw.maghrib_time && !raw.malam_time) {
       return {
         subuh: 'BELUM',
+        tahfidz: 'BELUM',
+        maghrib: 'BELUM',
         malam: 'BELUM',
         subuh_time: '',
+        tahfidz_time: '',
+        maghrib_time: '',
         malam_time: '',
         isBelum: true
+      };
+    }
+
+    // Evaluasi khusus Asrama Putri (3 sesi: subuh, tahfidz, maghrib; tanpa asrama malam)
+    if (isPutri) {
+      const evalPutriSess = (sessKey) => {
+        const ovr = manualCellOverrides[`${cleanPin}__${dateISO}__${sessKey}__asrama`];
+        const hasIzin = permissionDetailsMap[`${cleanPin}__${dateISO}__${sessKey}__asrama`];
+        const isSpecLibur = (specialLiburAsrama && specialLiburAsrama[dateISO]) || this.isSessionHoliday(holidaysData, dateISO, 'asrama', sessKey);
+        const timeVal = raw[`${sessKey}_time`] || '';
+        const isSched = putriRules ? putriRules.isSessionScheduled(sessKey, dayOfWeek) : (sessKey === 'tahfidz' ? (dayOfWeek !== 0 && dayOfWeek !== 5) : true);
+        let st = '-';
+        if (isSpecLibur) st = 'LIBUR';
+        else if (isLajuOnDate) st = 'LAJU';
+        else if (ovr !== undefined) st = ovr;
+        else if (timeVal) st = 'H';
+        else if (isCutiAsrama) st = 'LIBUR';
+        else if (raw[sessKey] === 'H' || raw[sessKey] === 'T' || (raw[sessKey] === 'LIBUR' && this.respectsStoredLibur(dateISO))) st = raw[sessKey];
+        else if (hasIzin) st = 'I';
+        else if (this.respectsStoredLibur(dateISO) && raw[sessKey] && raw[sessKey] !== '-') st = raw[sessKey];
+        else if (!isSched) st = 'LIBUR';
+        else if (dispObj && !this.respectsStoredLibur(dateISO)) st = 'K';
+        else if (raw[sessKey] && raw[sessKey] !== '-' && raw[sessKey] !== '' && raw[sessKey] !== 'LIBUR') st = raw[sessKey];
+        else if (this.isSesiBelumLewatBatas(dateISO, sessKey, 'asrama', { isPutri: true })) st = '-';
+        else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', sessKey, { onlyPutri: true })) st = '-';
+        else st = 'A';
+        return { val: st, time: timeVal, manual: this.isManualCell(ovr, dateISO, raw[sessKey], timeVal) };
+      };
+      const sSub = evalPutriSess('subuh');
+      const sTah = evalPutriSess('tahfidz');
+      const sMag = evalPutriSess('maghrib');
+      return {
+        subuh: sSub.val,
+        tahfidz: sTah.val,
+        maghrib: sMag.val,
+        malam: 'LIBUR',
+        subuh_time: sSub.time,
+        tahfidz_time: sTah.time,
+        maghrib_time: sMag.time,
+        malam_time: '',
+        subuh_manual: sSub.manual,
+        tahfidz_manual: sTah.manual,
+        maghrib_manual: sMag.manual,
+        malam_manual: false,
+        isLaju: isLajuOnDate,
+        isPutri: true,
+        isCuti: isCutiAsrama,
+        dispensasi: dispObj
       };
     }
 
@@ -389,10 +451,16 @@ const PPNURulesCellEval = {
 
     return {
       subuh,
+      tahfidz: 'LIBUR',
+      maghrib: 'LIBUR',
       malam,
       subuh_time: subuhTime,
+      tahfidz_time: '',
+      maghrib_time: '',
       malam_time: malamTime,
       subuh_manual: this.isManualCell(ovrSubuh, dateISO, raw.subuh, subuhTime),
+      tahfidz_manual: false,
+      maghrib_manual: false,
       malam_manual: this.isManualCell(ovrMalam, dateISO, raw.malam, malamTime),
       isLaju: isLajuOnDate,
       isPutri,
@@ -480,10 +548,13 @@ const PPNURulesCellEval = {
 
       let isScheduled = false;
       if (isPutri) {
+        const putriRulesMdn = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
         if (sess === 'sore' || sess === 'pel3') isScheduled = false;
         else if (dayOfWeek === 4) isScheduled = false;
-        else if (dayOfWeek === 5) isScheduled = (sess === 'pel1'); // Jumat Putri: Jam 1 wajib absen, Jam 2 Kajian Romo Yai tanpa absen
-        else isScheduled = true;
+        else if (dayOfWeek === 5) {
+          const fridayPel2Active = putriRulesMdn ? putriRulesMdn.isMdnuFridayKajianActive(dateISO) : (dateISO >= '2026-12-01');
+          isScheduled = (sess === 'pel1') || (sess === 'pel2' && fridayPel2Active);
+        } else isScheduled = true;
       } else if (sess === 'sore') {
         if ((dayOfWeek === 6 || dayOfWeek === 0) && is1UA) isScheduled = true;
         else if (dayOfWeek === 4 && is2WA) isScheduled = true;

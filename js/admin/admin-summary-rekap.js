@@ -133,10 +133,12 @@ function renderAdminSummaryTable(category, table, list, periodVal, namaBulanLabe
   const isAsr = (category === 'asrama');
   const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
   const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
-  const labelKelas = (filterKelas && filterKelas !== 'all') ? (isAsr ? ` [KELAS ${filterKelas}]` : `KELAS ${filterKelas}`) : (isAsr ? '' : 'SEMUA KELAS');
+  const isFilterPutriSum = filterKelas === 'putri' || Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(filterKelas));
+  const asrSumGroup = isFilterPutriSum ? 'ASRAMA PUTRI' : (filterKelas === 'all' ? 'ASRAMA (PUTRA & PUTRI)' : 'ASRAMA PUTRA');
+  const labelKelas = (filterKelas && !['all', 'putra', 'putri'].includes(filterKelas)) ? (isAsr ? ` [KELAS ${filterKelas}]` : `KELAS ${filterKelas}`) : (isAsr ? '' : 'SEMUA KELAS');
   if (bTitle) {
     bTitle.textContent = isAsr
-      ? `REKAPITULASI ASRAMA PUTRA${labelKelas} - ${namaBulanLabel.toUpperCase()}`
+      ? `REKAPITULASI ${asrSumGroup}${labelKelas} - ${namaBulanLabel.toUpperCase()}`
       : `TABEL REKAPITULASI MDNU - ${labelKelas} (${namaBulanLabel.toUpperCase()})`;
   }
   if (bSub) {

@@ -1,10 +1,14 @@
 /**
  * santri-spreadsheet.js - Renderer Spreadsheet Asrama & MDNU Mading Santri
  */
-function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibur = true, statusOverrides = null) {
+function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibur = true, statusOverrides = null, filterKelas = 'all') {
   const effAsr = (statusOverrides && statusOverrides.statusAsrama) || statusSantriAsrama;
   const effMdn = (statusOverrides && statusOverrides.statusMDNU) || statusSantriMDNU;
   const cfg = getNormalizedSemesterConfig();
+  const isPutriAsrActive = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveForPeriod(periodVal, cfg) : false;
+  const asrBaseSessions = (window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.getSessionKeysForFilter)
+    ? PPNUAsramaPutriRules.getSessionKeysForFilter(filterKelas, isPutriAsrActive)
+    : ['subuh', 'malam'];
   const todayISO = getSantriTodayISO();
   const isSingleMonth = /^\d{4}-\d{2}$/.test(String(periodVal || ''));
   const resolved = (window.PPNUStorageAdapter && window.PPNUStorageAdapter.resolvePeriodDateRange)
@@ -18,7 +22,7 @@ function buildSpreadsheetDateList(periodVal, category, activePins, hideEmptyLibu
   const dayNames = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
   rawDates.forEach(d => {
     const isHoliday = holidaysData && holidaysData[d.dateISO];
-    let sessions = (category === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+    let sessions = (category === 'asrama') ? asrBaseSessions.slice() : ['sore', 'pel1', 'pel2', 'pel3'];
     if (hideEmptyLibur) {
       sessions = sessions.filter(sessKey => {
         return activePins.some(pin => {
@@ -109,8 +113,10 @@ function renderSantriSummaryTable(category, table, list, periodVal, namaBulanLab
   const bTitle = document.getElementById(isAsr ? 'bannerAsramaTitle' : 'bannerMDNUTitle');
   const bSub = document.getElementById(isAsr ? 'bannerAsramaSub' : 'bannerMDNUSub');
   if (isAsr) {
-    const labelKelasAsr = (filterKelas && filterKelas !== 'all') ? ` (${filterKelas})` : '';
-    if (bTitle) bTitle.textContent = `REKAPITULASI ASRAMA PUTRA${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
+    const isFilterPutriSum = filterKelas === 'putri' || Boolean(window.PPNUSantriStore && window.PPNUSantriStore.isPutriClass && window.PPNUSantriStore.isPutriClass(filterKelas));
+    const sumGrp = isFilterPutriSum ? 'ASRAMA PUTRI' : (filterKelas === 'all' ? 'ASRAMA (PUTRA & PUTRI)' : 'ASRAMA PUTRA');
+    const labelKelasAsr = (filterKelas && !['all', 'putra', 'putri'].includes(filterKelas)) ? ` (${filterKelas})` : '';
+    if (bTitle) bTitle.textContent = `REKAPITULASI ${sumGrp}${labelKelasAsr} - ${namaBulanLabel.toUpperCase()}`;
   } else {
     const kelasLabel = (filterKelas === 'all') ? 'SEMUA KELAS' : `KELAS ${filterKelas}`;
     if (bTitle) bTitle.textContent = `TABEL REKAPITULASI MDNU - ${kelasLabel} (${namaBulanLabel.toUpperCase()})`;
@@ -246,7 +252,7 @@ function renderAsramaSpreadsheet() {
 
   const isArchiveAsr = (builtAsr.mode === 'single_archive' || builtAsr.mode === 'month_in_archive');
   const statusOverridesAsr = { statusAsrama: effAsr, statusMDNU: effMdn, isArchive: isArchiveAsr };
-  const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur, statusOverridesAsr);
+  const { label: namaBulanLabel, dateList } = buildSpreadsheetDateList(monthVal, 'asrama', activePinsAsr, hideEmptyLibur, statusOverridesAsr, filterKelas);
   const cutiRefDateAsr = (() => { const t = getSantriTodayISO(); const last = dateList.length ? dateList[dateList.length - 1].dateISO : t; return (last && last < t) ? last : t; })();
   const summaryAsr = isSantriSummaryPeriod(monthVal);
   const navAsr = document.getElementById('scrollNavAsrama');
@@ -285,7 +291,7 @@ function renderAsramaSpreadsheet() {
     const bgHead = d.isHoliday ? 'bg-amber-200 text-amber-950' : (d.isJumat ? 'bg-amber-100 text-amber-950' : 'bg-emerald-100 text-emerald-950');
     const displayLabel = d.displayLabel || d.day;
     let malamSabtuBadge = '';
-    if (d.isJumat) {
+    if (d.isJumat && !isFilterPutri) {
       const curVal = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[d.dateISO]) || 'pel1';
       const slotName = curVal === 'pel1' ? 'Jam 1' : (curVal === 'pel2' ? 'Jam 2' : 'Jam 3');
       malamSabtuBadge = `<div class="mt-0.5"><span class="text-[9px] font-bold text-amber-900 bg-amber-200/90 px-1 py-0.5 rounded-md leading-tight">Mlm Sabtu: ${slotName}</span></div>`;
@@ -309,7 +315,9 @@ function renderAsramaSpreadsheet() {
     d.sessions.forEach((sess, sIdx) => {
       const isLast = (sIdx === d.sessions.length - 1);
       const borderThick = isLast ? 'border-r-thick' : '';
-      let label = (sess === 'subuh') ? 'Subuh' : 'Malam';
+      let label = (window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.getSessionLabel)
+        ? PPNUAsramaPutriRules.getSessionLabel(sess, true)
+        : ((sess === 'subuh') ? 'Subuh' : 'Malam');
       if (sess === 'malam' && d.isJumat) {
         const curVal = (settingMalamSabtuPerTanggal && settingMalamSabtuPerTanggal[d.dateISO]) || 'pel1';
         const slotName = curVal === 'pel1' ? 'J1' : (curVal === 'pel2' ? 'J2' : 'J3');

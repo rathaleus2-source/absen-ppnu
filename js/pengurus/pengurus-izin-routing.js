@@ -62,7 +62,7 @@ function resolveSantriIzinRoute(params = {}) {
       metaLabel: 'Putri (Mukim)',
       statusBadgeText: 'Santri Putri (Mukim)',
       statusBadgeCls: 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200',
-      hintHtml: 'ℹ️ Surat izin santri <b>Putri (Mukim)</b> berlaku untuk <b>Asrama (Subuh &amp; Malam)</b> dan <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Sore &amp; Jam 3).',
+      hintHtml: 'ℹ️ Surat izin santri <b>Putri (Mukim)</b> berlaku untuk <b>Asrama (Subuh, Tahfidz, Maghrib)</b> dan <b>MDNU Jam 1 &amp; Jam 2</b> (tanpa Sore &amp; Jam 3).',
     };
   }
 

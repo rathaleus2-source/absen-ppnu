@@ -13,6 +13,8 @@ const AI_ACTION_LABELS = {
 
 const AI_BULK_SESSION_MAP = {
   asrama_subuh: { category: 'asrama', sessionKey: 'subuh', label: 'Asrama Subuh' },
+  asrama_tahfidz: { category: 'asrama', sessionKey: 'tahfidz', label: 'Asrama Tahfidz Putri' },
+  asrama_maghrib: { category: 'asrama', sessionKey: 'maghrib', label: 'Asrama Maghrib Putri' },
   asrama_malam: { category: 'asrama', sessionKey: 'malam', label: 'Asrama Malam' },
   mdnu_sore: { category: 'mdnu', sessionKey: 'sore', label: 'MDNU Sore' },
   mdnu_pel1: { category: 'mdnu', sessionKey: 'pel1', label: 'MDNU Pel 1' },
@@ -426,7 +428,7 @@ async function executeAiActionProposal(msgIdx) {
       const dateISO = String(p.dateISO || '').trim();
       const sessionKey = String(p.sessionKey || '').trim().toLowerCase();
       const newStatus = String(p.status || '').toUpperCase().trim();
-      const validSessions = category === 'asrama' ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+      const validSessions = category === 'asrama' ? ['subuh', 'tahfidz', 'maghrib', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
       const validStatuses = ['H', 'I', 'A', 'T', 'K', '-'];
       if (!validSessions.includes(sessionKey)) {
         throw new Error(`Sesi "${sessionKey}" tidak valid untuk ${category.toUpperCase()}.`);

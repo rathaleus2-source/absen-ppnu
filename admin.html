@@ -495,7 +495,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
-            <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Rekap Asrama Putra (Subuh &amp; Malam)</h2>
+            <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Rekap Asrama (Putra &amp; Putri)</h2>
           </div>
 
           <div class="flex items-center gap-1.5">
@@ -884,18 +884,26 @@
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <span class="text-[11px] font-extrabold text-emerald-900 uppercase tracking-wide flex items-center gap-1">
-                      <span>🕌</span> Asrama Putra
+                      <span>🕌</span> Asrama (Putra &amp; Putri)
                     </span>
                     <button type="button" onclick="selectAllLiburSess('asrama')" class="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 underline">Pilih Asrama</button>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
                       <input type="checkbox" name="liburSess" value="asrama_subuh" class="rounded text-emerald-600 focus:ring-emerald-500">
-                      <span>Subuh (05:00 - 06:30)</span>
+                      <span>Subuh (Putra 05:00 / Putri 04:30)</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
+                      <input type="checkbox" name="liburSess" value="asrama_tahfidz" class="rounded text-emerald-600 focus:ring-emerald-500">
+                      <span>Tahfidz Putri (07:00 - 08:00)</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
+                      <input type="checkbox" name="liburSess" value="asrama_maghrib" class="rounded text-emerald-600 focus:ring-emerald-500">
+                      <span>Maghrib Putri (17:30 - 18:30)</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-700 font-medium p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
                       <input type="checkbox" name="liburSess" value="asrama_malam" class="rounded text-emerald-600 focus:ring-emerald-500">
-                      <span>Malam (18:30 - 23:00)</span>
+                      <span>Malam Putra (18:30 - 23:00)</span>
                     </label>
                   </div>
                 </div>
@@ -1807,27 +1815,27 @@
   </aside>
 
   <script src="js/config.js?v=2.6.6"></script>
-  <script src="js/asrama-putri-rules.js?v=2.7.0"></script>
+  <script src="js/asrama-putri-rules.js?v=2.8.7"></script>
   <script src="js/shared-utils.js?v=2.8.1"></script>
   <script src="js/asatidz-schedule.js?v=2.7.1"></script>
-  <script src="js/session-rules.js?v=2.6.6"></script>
-  <script src="js/session-cell-eval.js?v=2.8.6"></script>
+  <script src="js/session-rules.js?v=2.8.7"></script>
+  <script src="js/session-cell-eval.js?v=2.8.7"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/santri-store.js?v=2.8.5"></script>
-  <script src="js/storage-adapter.js?v=2.8.1"></script>
-  <script src="js/semester-period.js?v=2.6.6"></script>
+  <script src="js/storage-adapter.js?v=2.8.7"></script>
+  <script src="js/semester-period.js?v=2.8.7"></script>
   <script src="js/semester-archive-helper.js?v=2.8.2"></script>
   <script src="js/period-picker.js?v=2.7.3"></script>
   <script src="js/admin/admin-core.js?v=2.7.3"></script>
   <script src="js/admin/admin-auth-sync.js?v=2.6.7"></script>
-  <script src="js/admin/admin-summary-rekap.js?v=2.8.6"></script>
-  <script src="js/admin/admin-spreadsheet.js?v=2.8.6"></script>
-  <script src="js/admin/admin-cell-editor.js?v=2.8.2"></script>
-  <script src="js/admin/admin-santri.js?v=2.8.6"></script>
-  <script src="js/admin/admin-libur.js?v=2.8.1"></script>
+  <script src="js/admin/admin-summary-rekap.js?v=2.8.7"></script>
+  <script src="js/admin/admin-spreadsheet.js?v=2.8.7"></script>
+  <script src="js/admin/admin-cell-editor.js?v=2.8.7"></script>
+  <script src="js/admin/admin-santri.js?v=2.8.7"></script>
+  <script src="js/admin/admin-libur.js?v=2.8.7"></script>
   <script src="js/admin/admin-security.js?v=2.8.1"></script>
   <script src="js/admin/admin-wa-contacts.js?v=2.7.1"></script>
-  <script src="js/admin/admin-ai-actions.js?v=2.8.5"></script>
+  <script src="js/admin/admin-ai-actions.js?v=2.8.7"></script>
   <script src="js/admin/admin-ai.js?v=2.7.3"></script>
 </body>
 </html>

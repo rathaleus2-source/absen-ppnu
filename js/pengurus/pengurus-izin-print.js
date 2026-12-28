@@ -15,11 +15,13 @@ const PRINT_HARI_INDO = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\u2019a
 
 const PRINT_SESSION_ORDER = {
   asrama_subuh: 0,
-  mdnu_sore: 1,
-  mdnu_pel1: 2,
-  mdnu_pel2: 3,
-  mdnu_pel3: 4,
-  asrama_malam: 5,
+  asrama_tahfidz: 1,
+  mdnu_sore: 2,
+  asrama_maghrib: 3,
+  mdnu_pel1: 4,
+  mdnu_pel2: 5,
+  mdnu_pel3: 6,
+  asrama_malam: 7,
 };
 
 const PRINT_STAMP_ASSETS = {
@@ -150,7 +152,7 @@ function resolvePrintTemplateType(item) {
 }
 
 function getTemplateACoveredActivities(item) {
-  const covered = { jam1: false, jam2: false, jam3: false, subuh: false };
+  const covered = { jam1: false, jam2: false, jam3: false, subuh: false, tahfidz: false, maghrib: false };
   if (!item) return covered;
 
   if (Array.isArray(item.keys) && item.keys.length > 0) {
@@ -160,6 +162,8 @@ function getTemplateACoveredActivities(item) {
       else if (s.endsWith('__pel2__mdnu')) covered.jam2 = true;
       else if (s.endsWith('__pel3__mdnu')) covered.jam3 = true;
       else if (s.endsWith('__subuh__asrama')) covered.subuh = true;
+      else if (s.endsWith('__tahfidz__asrama')) covered.tahfidz = true;
+      else if (s.endsWith('__maghrib__asrama')) covered.maghrib = true;
     });
     return covered;
   }
@@ -170,12 +174,16 @@ function getTemplateACoveredActivities(item) {
     covered.jam2 = set.has('mdnu_pel2');
     covered.jam3 = set.has('mdnu_pel3');
     covered.subuh = set.has('asrama_subuh');
+    covered.tahfidz = set.has('asrama_tahfidz');
+    covered.maghrib = set.has('asrama_maghrib');
     return covered;
   }
 
   const startOrd = PRINT_SESSION_ORDER[item.startSesi || 'asrama_subuh'] ?? 0;
-  const endOrd = PRINT_SESSION_ORDER[item.endSesi || 'asrama_malam'] ?? 5;
+  const endOrd = PRINT_SESSION_ORDER[item.endSesi || 'asrama_malam'] ?? 7;
   covered.subuh = startOrd <= PRINT_SESSION_ORDER.asrama_subuh && PRINT_SESSION_ORDER.asrama_subuh <= endOrd;
+  covered.tahfidz = startOrd <= PRINT_SESSION_ORDER.asrama_tahfidz && PRINT_SESSION_ORDER.asrama_tahfidz <= endOrd;
+  covered.maghrib = startOrd <= PRINT_SESSION_ORDER.asrama_maghrib && PRINT_SESSION_ORDER.asrama_maghrib <= endOrd;
   covered.jam1 = startOrd <= PRINT_SESSION_ORDER.mdnu_pel1 && PRINT_SESSION_ORDER.mdnu_pel1 <= endOrd;
   covered.jam2 = startOrd <= PRINT_SESSION_ORDER.mdnu_pel2 && PRINT_SESSION_ORDER.mdnu_pel2 <= endOrd;
   covered.jam3 = startOrd <= PRINT_SESSION_ORDER.mdnu_pel3 && PRINT_SESSION_ORDER.mdnu_pel3 <= endOrd;
@@ -299,18 +307,28 @@ function buildSingleSuratHtml(item, opts = {}) {
   let activitiesHtml = '';
   if (tpl === 'A') {
     const cov = getTemplateACoveredActivities(item);
+    const prPrint = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) ? window.PPNUAsramaPutriRules : null;
+    const isPutriPrint = Boolean(prPrint ? prPrint.isPutri(item && item.pin) : /^(2UB|2WB|1WB)/i.test(String((item && item.pin) || '').trim()));
     const items = isMdnu
       ? [
           { key: 'jam1', text: 'a. JAM I MDNU' },
           { key: 'jam2', text: 'b. JAM II MDNU' },
           { key: 'jam3', text: 'c. JAM III MDNU' },
         ]
-      : [
-          { key: 'jam1', text: 'a. JAM I MDNU' },
-          { key: 'jam2', text: 'b. JAM II MDNU' },
-          { key: 'jam3', text: 'c. JAM III MDNU' },
-          { key: 'subuh', text: 'd. Ngaji Asrama Ba\u2019da Subuh' },
-        ];
+      : (isPutriPrint
+          ? [
+              { key: 'jam1', text: 'a. JAM I MDNU' },
+              { key: 'jam2', text: 'b. JAM II MDNU' },
+              { key: 'subuh', text: 'c. Jamaah Subuh Asrama' },
+              { key: 'tahfidz', text: 'd. Tahfidz / Ngaji Pagi' },
+              { key: 'maghrib', text: 'e. Jamaah Maghrib Asrama' },
+            ]
+          : [
+              { key: 'jam1', text: 'a. JAM I MDNU' },
+              { key: 'jam2', text: 'b. JAM II MDNU' },
+              { key: 'jam3', text: 'c. JAM III MDNU' },
+              { key: 'subuh', text: 'd. Ngaji Asrama Ba\u2019da Subuh' },
+            ]);
     activitiesHtml = `
       <div class="izin-activities">
         <div>Meninggalkan Kegiatan (lingkari sesuai kebutuhan) :</div>

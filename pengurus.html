@@ -866,7 +866,9 @@
               <label for="izinSesiMulai" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Mulai Sesi</label>
               <select id="izinSesiMulai" onchange="updateIzinDatePreview()" title="Sesi Mulai Izin" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
                 <option value="asrama_subuh" selected>Asr Subuh (Awal)</option>
+                <option value="asrama_tahfidz">Asr Tahfidz (Putri)</option>
                 <option value="mdnu_sore">MDNU Sore</option>
+                <option value="asrama_maghrib">Asr Maghrib (Putri)</option>
                 <option value="mdnu_pel1">MDNU Pel 1</option>
                 <option value="mdnu_pel2">MDNU Pel 2</option>
                 <option value="mdnu_pel3">MDNU Pel 3</option>
@@ -877,7 +879,9 @@
               <label for="izinSesiSampai" class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Sampai Sesi</label>
               <select id="izinSesiSampai" onchange="updateIzinDatePreview()" title="Sesi Sampai Izin" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
                 <option value="asrama_subuh">Asr Subuh</option>
+                <option value="asrama_tahfidz">Asr Tahfidz (Putri)</option>
                 <option value="mdnu_sore">MDNU Sore</option>
+                <option value="asrama_maghrib">Asr Maghrib (Putri)</option>
                 <option value="mdnu_pel1">MDNU Pel 1</option>
                 <option value="mdnu_pel2">MDNU Pel 2</option>
                 <option value="mdnu_pel3">MDNU Pel 3</option>
@@ -908,6 +912,14 @@
             <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
               <input type="checkbox" name="izinSessCheck" value="asrama_subuh" onchange="updateIzinSubmitState()" class="rounded text-emerald-700">
               <span class="font-semibold text-slate-700">Asr Subuh</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="asrama_tahfidz" onchange="updateIzinSubmitState()" class="rounded text-emerald-700">
+              <span class="font-semibold text-slate-700">Asr Tahfidz</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="izinSessCheck" value="asrama_maghrib" onchange="updateIzinSubmitState()" class="rounded text-emerald-700">
+              <span class="font-semibold text-slate-700">Asr Maghrib</span>
             </label>
             <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer">
               <input type="checkbox" name="izinSessCheck" value="asrama_malam" onchange="updateIzinSubmitState()" class="rounded text-emerald-700">
@@ -1435,26 +1447,26 @@
 
   <!-- ================= MODUL BISNIS ================= -->
   <script src="js/config.js?v=2.6.6"></script>
-  <script src="js/asrama-putri-rules.js?v=2.7.0"></script>
+  <script src="js/asrama-putri-rules.js?v=2.8.7"></script>
   <script src="js/shared-utils.js?v=2.8.1"></script>
-  <script src="js/session-rules.js?v=2.6.6"></script>
-  <script src="js/session-cell-eval.js?v=2.8.6"></script>
-  <script src="js/storage-adapter.js?v=2.8.1"></script>
-  <script src="js/semester-period.js?v=2.6.6"></script>
+  <script src="js/session-rules.js?v=2.8.7"></script>
+  <script src="js/session-cell-eval.js?v=2.8.7"></script>
+  <script src="js/storage-adapter.js?v=2.8.7"></script>
+  <script src="js/semester-period.js?v=2.8.7"></script>
   <script src="js/semester-archive-helper.js?v=2.8.2"></script>
   <script src="js/santri-store.js?v=2.8.5"></script>
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/pengurus/pengurus-core.js?v=2.8.8"></script>
   <script src="js/pengurus/pengurus-cuti.js?v=2.8.5"></script>
-  <script src="js/pengurus/pengurus-izin-routing.js?v=2.8.7"></script>
-  <script src="js/pengurus/pengurus-izin-approval.js?v=2.8.7"></script>
-  <script src="js/pengurus/pengurus-izin-print.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-routing.js?v=2.8.9"></script>
+  <script src="js/pengurus/pengurus-izin-approval.js?v=2.8.9"></script>
+  <script src="js/pengurus/pengurus-izin-print.js?v=2.8.9"></script>
   <script src="js/pengurus/pengurus-izin-payment.js?v=2.8.8"></script>
-  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.7"></script>
+  <script src="js/pengurus/pengurus-izin-form.js?v=2.8.9"></script>
   <script src="js/pengurus/pengurus-contact-vcf.js?v=2.8.8"></script>
   <script src="js/pengurus/pengurus-contact-inbox.js?v=2.8.8"></script>
   <script src="js/pengurus/pengurus-izin-list.js?v=2.8.7"></script>
-  <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.8.2"></script>
-  <script src="js/pengurus/pengurus-kontrol.js?v=2.6.8"></script>
+  <script src="js/pengurus/pengurus-nakal-takzir.js?v=2.8.9"></script>
+  <script src="js/pengurus/pengurus-kontrol.js?v=2.8.9"></script>
 </body>
 </html>

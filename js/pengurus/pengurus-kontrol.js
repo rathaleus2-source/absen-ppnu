@@ -377,7 +377,10 @@ function computeKontrolDataset(periode, jalur) {
           cutiSantri: cutiSantriMap,
           dispensasiSantri: dispensasiSantriMap,
         });
-        ['subuh', 'malam'].forEach(sesi => {
+        const asrSessList = (window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.getSessionKeysForPin)
+          ? PPNUAsramaPutriRules.getSessionKeysForPin(pin)
+          : ['subuh', 'malam'];
+        asrSessList.forEach(sesi => {
           const v = cell[sesi];
           if (v === 'H') asrH++;
           else if (v === 'I') asrI++;

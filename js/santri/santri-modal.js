@@ -148,6 +148,12 @@ function bukaModalDetail(pin, periodOverride = null) {
   // 3. Data Rapor Asrama
   const asramaCard = document.getElementById('modalAsramaCard');
   if (asramaCard) asramaCard.classList.toggle('hidden', isPutriExemptAsrama);
+  const asramaTitleEl = document.getElementById('modalAsramaTitle');
+  if (asramaTitleEl) {
+    asramaTitleEl.innerHTML = isPutri
+      ? '<span>🕌</span> Rapor Asrama Putri (Subuh, Tahfidz, Maghrib)'
+      : '<span>🕌</span> Rapor Asrama Putra (Subuh &amp; Malam)';
+  }
   const fpLogBox = document.getElementById('modalFpLogBox');
   if (fpLogBox) fpLogBox.classList.toggle('hidden', isPutri);
   const asramaBadge = document.getElementById('modalAsramaBadge');
@@ -167,7 +173,7 @@ function bukaModalDetail(pin, periodOverride = null) {
       ? 'Arsip final Asrama berstatus aman (< 15% alpa).'
       : `Arsip final Asrama mencapai ${rekap.asrama.alphaPercent}% alpa (batas aman < 15%).`;
   } else {
-    asramaMsg = (rekap.asrama.message || 'Kehadiran Asrama Putra (Subuh & Malam).')
+    asramaMsg = (rekap.asrama.message || (isPutri ? 'Kehadiran Asrama Putri (Subuh, Tahfidz, Maghrib).' : 'Kehadiran Asrama Putra (Subuh & Malam).'))
       .replace(/jam pelajaran/gi, 'sesi asrama');
   }
   document.getElementById('modalAsramaCalcMsg').innerText = asramaMsg;
@@ -459,10 +465,18 @@ function renderModalTimeline() {
 
     const isPutriAsrActiveT = window.PPNUAsramaPutriRules ? PPNUAsramaPutriRules.isActiveOnDate(d) : (d >= '2026-12-01');
     const showAsramaT = !isPutri || isPutriAsrActiveT;
-    const asramaList = showAsramaT ? [
-      { key: 'subuh', label: 'Subuh', val: asrCell.subuh, time: asrCell.subuh_time, manual: Boolean(asrCell.subuh_manual) },
-      { key: 'malam', label: 'Malam', val: asrCell.malam, time: asrCell.malam_time, manual: Boolean(asrCell.malam_manual) }
-    ] : [];
+    const asramaList = showAsramaT
+      ? (isPutri
+          ? [
+              { key: 'subuh', label: 'Subuh', val: asrCell.subuh, time: asrCell.subuh_time, manual: Boolean(asrCell.subuh_manual) },
+              { key: 'tahfidz', label: 'Tahfidz', val: asrCell.tahfidz, time: asrCell.tahfidz_time, manual: Boolean(asrCell.tahfidz_manual) },
+              { key: 'maghrib', label: 'Maghrib', val: asrCell.maghrib, time: asrCell.maghrib_time, manual: Boolean(asrCell.maghrib_manual) }
+            ]
+          : [
+              { key: 'subuh', label: 'Subuh', val: asrCell.subuh, time: asrCell.subuh_time, manual: Boolean(asrCell.subuh_manual) },
+              { key: 'malam', label: 'Malam', val: asrCell.malam, time: asrCell.malam_time, manual: Boolean(asrCell.malam_manual) }
+            ])
+      : [];
 
     const allSessions = [...mdnuList, ...asramaList];
     const hasAnySession = allSessions.some(s => s.val && s.val !== '-' && s.val !== 'LIBUR' && s.val !== 'LAJU' && s.val !== 'BELUM' && s.val !== 'BELUM_MULAI');
@@ -602,9 +616,9 @@ function renderModalTimeline() {
         <div class="bg-white/90 p-2 rounded-xl border border-slate-200 space-y-1">
           <div class="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span class="flex items-center gap-1">🕌 <span>Asrama Pondok</span></span>
-            <span class="text-[9px] font-mono text-slate-400 font-normal">Subuh &amp; Malam</span>
+            <span class="text-[9px] font-mono text-slate-400 font-normal">${isPutri ? 'Subuh, Tahfidz &amp; Maghrib' : 'Subuh &amp; Malam'}</span>
           </div>
-          <div class="grid grid-cols-2 gap-1">
+          <div class="grid ${isPutri ? 'grid-cols-3' : 'grid-cols-2'} gap-1">
             ${r.asramaList.map(s => renderSessionBadge(s.label, s.val, s.time, s.manual)).join('')}
           </div>
         </div>` : ''}

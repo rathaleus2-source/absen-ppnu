@@ -140,9 +140,23 @@
     return 'pel1';
   }
 
+  function getPutriRules() {
+    const ref = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules)
+      || (typeof PPNUAsramaPutriRules !== 'undefined' && PPNUAsramaPutriRules)
+      || (globalObj && globalObj.PPNUAsramaPutriRules)
+      || null;
+    if (ref) return ref;
+    if (typeof require === 'function') {
+      try { return require('../asrama-putri-rules.js'); } catch (e) {}
+    }
+    return null;
+  }
+
   function mapAsatidzSesiToCategorySession(sesi) {
     const s = String(sesi || '').toLowerCase().trim();
     if (s === 'pagi' || s === 'subuh') return { cat: 'asrama', sess: 'subuh' };
+    if (s === 'tahfidz') return { cat: 'asrama', sess: 'tahfidz' };
+    if (s === 'maghrib') return { cat: 'asrama', sess: 'maghrib' };
     if (s === 'malam') return { cat: 'asrama', sess: 'malam' };
     if (s === 'sore') return { cat: 'mdnu', sess: 'sore' };
     if (s === 'jam1' || s === 'pel1') return { cat: 'mdnu', sess: 'pel1' };
@@ -151,7 +165,7 @@
     return { cat: 'mdnu', sess: s || 'pel1' };
   }
 
-  function isSessionOffByCalendar({ sessionKey, dateISO, classId = '', holidaysMap, malamSabtuMap, rules } = {}) {
+  function isSessionOffByCalendar({ sessionKey, dateISO, classId = '', holidaysMap, malamSabtuMap, rules, semesterConfig } = {}) {
     if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) {
       return { isOff: false, reason: '', badgeText: '', message: '' };
     }
@@ -160,49 +174,21 @@
     const isPutri = isPutriCode(classId);
 
     if (isPutri) {
-      if (sess === 'subuh' || sess === 'malam') {
-        const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || (typeof PPNUAsramaPutriRules !== 'undefined' ? PPNUAsramaPutriRules : null);
-        const isActive = pr ? pr.isActiveOnDate(dateISO) : (dateISO >= '2026-12-01');
-        if (!isActive) {
-          return {
-            isOff: true,
-            reason: 'putri_asrama_not_started',
-            badgeText: '🔒 Mulai Semester 2',
-            message: 'Absen Asrama Putri aktif mulai Semester 2.',
-          };
-        }
-        const scheduled = pr ? pr.isSessionScheduled(sess, dow) : (sess === 'subuh' ? (dow !== 0 && dow !== 5) : (dow === 4 || dow === 5));
-        if (!scheduled) {
-          return {
-            isOff: true,
-            reason: 'routine_holiday',
-            badgeText: sess === 'subuh' ? '🔒 Libur Rutin Subuh' : '🔒 Tidak Ada Asrama Malam',
-            message: sess === 'subuh' ? 'Asrama Subuh Putri libur rutin Jumat & Ahad.' : 'Asrama Malam Putri dijadwalkan Kamis & Jumat malam.',
-          };
-        }
-      } else if (sess === 'sore' || sess === 'pel3') {
-        return {
-          isOff: true,
-          reason: 'putri_no_session',
-          badgeText: '🔒 Di Luar Sesi Putri',
-          message: 'Kelas Putri hanya mengikuti MDNU Jam 1 & Jam 2.',
-        };
-      } else if (dow === 4) {
-        return {
-          isOff: true,
-          reason: 'thursday_night_holiday',
-          badgeText: '🔒 Libur Kamis Malam',
-          message: 'Kamis malam (Malam Jumat) rutin libur MDNU.',
-        };
-      } else if (dow === 5 && sess === 'pel2') {
-        return {
-          isOff: true,
-          reason: 'putri_friday_kajian',
-          badgeText: '🔒 Kajian Umum (Tanpa Absen)',
-          message: 'Jumat malam Jam 2 (Kajian Romo Yai) kelas Putri ngaji tanpa absen.',
-        };
+      const pr = getPutriRules();
+      if (pr && typeof pr.evaluateSessionOff === 'function') {
+        const cfg = (semesterConfig !== undefined) ? semesterConfig : state.semesterConfig;
+        const res = pr.evaluateSessionOff(sess, dateISO, cfg);
+        if (res && res.isOff) return res;
       }
     } else {
+      if (sess === 'tahfidz' || sess === 'maghrib') {
+        return {
+          isOff: true,
+          reason: 'putra_no_session',
+          badgeText: '🔒 Khusus Asrama Putri',
+          message: 'Sesi Tahfidz & Maghrib khusus untuk Asrama Putri.',
+        };
+      }
       if (sess === 'subuh' && (dow === 0 || dow === 5)) {
         return {
           isOff: true,
@@ -291,14 +277,21 @@
     const dateISO = wibTime.dateISO;
     const dow = getDayIndexFromISO(dateISO);
 
+    const pr = getPutriRules();
+    const isPutriPengurus = Boolean(pr && Array.isArray(allowedSessions) && allowedSessions.some(s => pr.isPutriOnlySessionKey(s)) && !allowedSessions.includes('pel1'));
     const onlyAsrama = Array.isArray(allowedSessions) && allowedSessions.length > 0 && allowedSessions.every(s => s === 'subuh' || s === 'malam');
     let candidate = '';
-    if (time >= '05:00' && time < '06:30') candidate = 'subuh';
-    else if (onlyAsrama && time >= '18:30' && time <= '23:00') candidate = 'malam';
-    else if (time >= '15:00' && time < '18:00' && (dow === 0 || dow === 4 || dow === 6)) candidate = 'sore';
-    else if (time >= '18:30' && time < '19:40') candidate = 'pel1';
-    else if (time >= '19:40' && time < '21:00') candidate = 'pel2';
-    else if (time >= '21:00' && time <= '22:30') candidate = 'pel3';
+    if (isPutriPengurus) {
+      candidate = pr.detectLiveSession(time, dow);
+    } else {
+      if (time >= '05:00' && time < '06:30') candidate = 'subuh';
+      else if (onlyAsrama && time >= '18:30' && time <= '23:00') candidate = 'malam';
+      else if (time >= '15:00' && time < '18:00' && (dow === 0 || dow === 4 || dow === 6)) candidate = 'sore';
+      else if (time >= '18:30' && time < '19:40') candidate = 'pel1';
+      else if (time >= '19:40' && time < '21:00') candidate = 'pel2';
+      else if (time >= '21:00' && time <= '22:30') candidate = 'pel3';
+      if (!candidate && isPutriCode(classId) && pr) candidate = pr.detectLiveSession(time, dow);
+    }
 
     if (!candidate) return '';
     if (evaluateKbmPeriodGuard({ sessionKey: candidate, dateISO, semesterConfig }).isInactive) return '';
@@ -341,7 +334,7 @@
       };
     }
 
-    const off = isSessionOffByCalendar({ sessionKey, dateISO: targetDateISO, classId, holidaysMap, malamSabtuMap, rules });
+    const off = isSessionOffByCalendar({ sessionKey, dateISO: targetDateISO, classId, holidaysMap, malamSabtuMap, rules, semesterConfig });
     if (off.isOff) {
       return {
         allowed: false,
@@ -350,6 +343,14 @@
         message: off.message,
         windowLabel: '',
       };
+    }
+
+    const pr = getPutriRules();
+    const putriLock = (isPutriCode(classId) && pr && typeof pr.evaluateTimeLock === 'function')
+      ? pr.evaluateTimeLock({ sessionKey, targetDateISO, wibTime, isPiketMode })
+      : null;
+    if (putriLock) {
+      return { ...putriLock, holidayNotice: '' };
     }
 
     const sched = getScheduleMod(scheduleMod);

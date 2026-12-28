@@ -243,7 +243,7 @@ function getActiveTakzirList() {
 
   ['mdnu', 'asrama'].forEach(kat => {
     const sourceMatrix = (kat === 'asrama') ? asramaMatrixData : mdnuMatrixData;
-    const sessionKeys = (kat === 'asrama') ? ['subuh', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
+    const sessionKeys = (kat === 'asrama') ? ['subuh', 'tahfidz', 'maghrib', 'malam'] : ['sore', 'pel1', 'pel2', 'pel3'];
     const pins = new Set([...Object.keys(sourceMatrix || {}), ...Object.keys(ovrIndex[kat])]);
 
     pins.forEach(pin => {

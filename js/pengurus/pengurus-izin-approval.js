@@ -163,7 +163,10 @@ function computeSantriAlphaSnapshot(pin) {
       return { alpha: a + t, jp: h + i + a + t };
     };
 
-    const asrRes = isExemptAsrama ? { alpha: 0, jp: 0 } : tally(buildEvalDatesForPeriod(periode, 'asrama'), PPNURules.getAsramaCell, ['subuh', 'malam']);
+    const asrSessKeys = (window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.getSessionKeysForPin)
+      ? PPNUAsramaPutriRules.getSessionKeysForPin(cleanPin)
+      : ['subuh', 'malam'];
+    const asrRes = isExemptAsrama ? { alpha: 0, jp: 0 } : tally(buildEvalDatesForPeriod(periode, 'asrama'), PPNURules.getAsramaCell, asrSessKeys);
     const mdnRes = tally(buildEvalDatesForPeriod(periode, 'mdnu'), PPNURules.getMDNUCell, ['sore', 'pel1', 'pel2', 'pel3']);
     return buildOut(isExemptAsrama, asrRes.alpha, asrRes.jp, mdnRes.alpha, mdnRes.jp);
   } catch (_) {

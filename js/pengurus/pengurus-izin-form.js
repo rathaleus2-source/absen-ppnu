@@ -3,6 +3,8 @@
  */
 const IZIN_SESSION_LABELS = {
   asrama_subuh: 'Asr Subuh',
+  asrama_tahfidz: 'Asr Tahfidz',
+  asrama_maghrib: 'Asr Maghrib',
   asrama_malam: 'Asr Malam',
   mdnu_sore: 'MDNU Sore',
   mdnu_pel1: 'Pel 1',
@@ -12,11 +14,13 @@ const IZIN_SESSION_LABELS = {
 
 const IZIN_SESSION_ORDER = {
   asrama_subuh: 0,
-  mdnu_sore: 1,
-  mdnu_pel1: 2,
-  mdnu_pel2: 3,
-  mdnu_pel3: 4,
-  asrama_malam: 5,
+  asrama_tahfidz: 1,
+  mdnu_sore: 2,
+  asrama_maghrib: 3,
+  mdnu_pel1: 4,
+  mdnu_pel2: 5,
+  mdnu_pel3: 6,
+  asrama_malam: 7,
 };
 
 const MAX_IZIN_DAYS = 60;
@@ -252,9 +256,9 @@ function populateIzinSantriDropdown() {
 
 function getAllowedIzinSessionIds(pin) {
   const cleanPin = String(pin || '').toUpperCase().trim();
-  if (!cleanPin) return ['asrama_subuh', 'mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];
+  if (!cleanPin) return ['asrama_subuh', 'asrama_tahfidz', 'mdnu_sore', 'asrama_maghrib', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];
   if (isPutriSantriPin(cleanPin)) {
-    return isSantriExemptAsrama(cleanPin) ? ['mdnu_pel1', 'mdnu_pel2'] : ['asrama_subuh', 'mdnu_pel1', 'mdnu_pel2', 'asrama_malam'];
+    return isSantriExemptAsrama(cleanPin) ? ['mdnu_pel1', 'mdnu_pel2'] : ['asrama_subuh', 'asrama_tahfidz', 'asrama_maghrib', 'mdnu_pel1', 'mdnu_pel2'];
   }
   if (isSantriExemptAsrama(cleanPin)) return ['mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3'];
   return ['asrama_subuh', 'mdnu_sore', 'mdnu_pel1', 'mdnu_pel2', 'mdnu_pel3', 'asrama_malam'];

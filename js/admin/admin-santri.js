@@ -102,7 +102,12 @@ function renderSantriIndukList() {
     const sKamar = s.kamar || '-';
 
     let badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">Mukim</span>`;
-    if (isPutriPin && !isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[10px]">Putri (MDNU)</span>`;
+    if (isPutriPin && !isBoyong) {
+      if (stAsr === 'laju' || stAsr === 'kantin') badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[10px]">Putri (${stAsr === 'kantin' ? 'Kantin' : 'Laju'})</span>`;
+      else if (stAsr === 'cuti') badgeAsr = pillCuti;
+      else badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">Putri • Mukim</span>`;
+      if (isCutiAsr && stAsr !== 'cuti') badgeAsr = `<span class="inline-flex items-center gap-1 flex-wrap">${badgeAsr}${pillCuti}</span>`;
+    }
     else if (isBoyong) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Boyong</span>`;
     else if (stAsr === 'cuti') badgeAsr = pillCuti;
     else if (isKantin) badgeAsr = `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[10px]">Kantin</span>`;
@@ -185,7 +190,7 @@ function openModalEditSantri(pin) {
     ? window.PPNUSantriStore.extractClassFromPin(rawKelas)
     : (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : '1UA');
   const kamar = (santri && santri.kamar && santri.kamar !== '-') ? santri.kamar : (isPutriPin ? 'Putri' : '');
-  const stAsr = (statusSantriAsrama && statusSantriAsrama[pin]) || santri?.status || (isPutriPin ? 'laju' : 'mukim');
+  const stAsr = (statusSantriAsrama && statusSantriAsrama[pin]) || santri?.status || 'mukim';
   const stMdn = (statusSantriMDNU && statusSantriMDNU[pin]) || (stAsr === 'boyong' ? 'boyong' : 'aktif');
   const tglLaju = (tglMulaiLajuSantri && tglMulaiLajuSantri[pin]) || santri?.tglMulaiLaju || '';
   const tglMulai = (tanggalMulaiSantri && tanggalMulaiSantri[pin]) || '';
@@ -209,10 +214,10 @@ function openModalEditSantri(pin) {
   const elAsr = document.getElementById('editStatusAsrama');
   const elPutriNote = document.getElementById('editAsramaPutriNote');
   if (elAsr) {
-    elAsr.value = (isPutriPin && stAsr !== 'boyong') ? 'laju' : stAsr;
-    elAsr.disabled = isPutriPin && stAsr !== 'boyong' && stMdn !== 'boyong';
+    elAsr.value = stAsr;
+    elAsr.disabled = false;
   }
-  if (elPutriNote) elPutriNote.classList.toggle('hidden', !isPutriPin);
+  if (elPutriNote) elPutriNote.classList.add('hidden');
 
   document.getElementById('editStatusMDNU').value = stMdn;
   document.getElementById('editTglMulaiLaju').value = (tglLaju && tglLaju !== '-') ? tglLaju : '';

@@ -437,7 +437,10 @@ const PPNUSemesterPeriod = {
             cutiSantri,
             dispensasiSantri,
           });
-          ['subuh', 'malam'].forEach(sesi => {
+          const asrSessKeys = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules && window.PPNUAsramaPutriRules.getSessionKeysForPin)
+            ? window.PPNUAsramaPutriRules.getSessionKeysForPin(pin)
+            : (/^(2UB|2WB|1WB)/.test(pin) ? ['subuh', 'tahfidz', 'maghrib'] : ['subuh', 'malam']);
+          asrSessKeys.forEach(sesi => {
             const v = cell[sesi];
             if (v === 'H') asrH++;
             else if (v === 'I') asrI++;

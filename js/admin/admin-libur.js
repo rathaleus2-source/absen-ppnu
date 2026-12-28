@@ -330,6 +330,8 @@ function renderLiburTable() {
       } else {
         const labelMap = {
           'asrama_subuh': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Subuh</span>',
+          'asrama_tahfidz': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Tahfidz</span>',
+          'asrama_maghrib': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Maghrib</span>',
           'asrama_malam': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Asr Malam</span>',
           'mdnu_sore': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Sore</span>',
           'mdnu_pel1': '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">MDNU Pel 1</span>',

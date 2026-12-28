@@ -43,16 +43,31 @@ let cloudAsatidzSchedule = {};
 let cloudAsatidzTeachers = {};
 
 const SESSION_META = {
-  subuh: { short: 'Pagi', label: 'Asrama Subuh / Pagi (05:00 - 06:30 WIB)', category: 'asrama' },
-  sore:  { short: 'Sore', label: 'Sore (15:00 - 18:00 WIB)', category: 'mdnu' },
-  pel1:  { short: 'Pel 1', label: 'Pelajaran 1 (18:30 - 19:40 WIB)', category: 'mdnu' },
-  pel2:  { short: 'Pel 2', label: 'Pelajaran 2 (19:40 - 21:00 WIB)', category: 'mdnu' },
-  pel3:  { short: 'Pel 3', label: 'Pelajaran 3 (21:00 - 22:30 WIB)', category: 'mdnu' },
-  malam: { short: 'Malam', label: 'Asrama Malam (18:30 - 23:00 WIB)', category: 'asrama' },
+  subuh:   { short: 'Pagi', label: 'Asrama Subuh / Pagi (05:00 - 06:30 WIB)', category: 'asrama' },
+  tahfidz: { short: 'Tahfidz', label: 'Tahfidz / Ngaji Pagi Putri (07:00 - 08:00 WIB)', category: 'asrama' },
+  sore:    { short: 'Sore', label: 'Sore (15:00 - 18:00 WIB)', category: 'mdnu' },
+  maghrib: { short: 'Maghrib', label: 'Jamaah Maghrib Putri (17:30 - 18:30 WIB)', category: 'asrama' },
+  pel1:    { short: 'Pel 1', label: 'Pelajaran 1 (18:30 - 19:40 WIB)', category: 'mdnu' },
+  pel2:    { short: 'Pel 2', label: 'Pelajaran 2 (19:40 - 21:00 WIB)', category: 'mdnu' },
+  pel3:    { short: 'Pel 3', label: 'Pelajaran 3 (21:00 - 22:30 WIB)', category: 'mdnu' },
+  malam:   { short: 'Malam', label: 'Asrama Malam (18:30 - 23:00 WIB)', category: 'asrama' },
 };
 
+function getSantriSessionMeta(sessionKey = currentSessionKey, dateISO = currentDateISO) {
+  const pr = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || null;
+  if (pr) {
+    const isPutriCtx = pr.isAsramaPutriAccount(currentUstadzProfile) || pr.isPutri(currentClass) || pr.isPutriOnlySessionKey(sessionKey);
+    const dow = pr.getDayIndexFromISO(dateISO);
+    const custom = pr.getSessionDisplayMeta(sessionKey, isPutriCtx, dow);
+    if (custom) return custom;
+  }
+  return SESSION_META[sessionKey] || SESSION_META.pel1;
+}
+
 function getActiveSantriCategory() {
-  return (currentSessionKey === 'subuh' || currentSessionKey === 'malam') ? 'asrama' : 'mdnu';
+  return (currentSessionKey === 'subuh' || currentSessionKey === 'tahfidz' || currentSessionKey === 'maghrib' || currentSessionKey === 'malam')
+    ? 'asrama'
+    : 'mdnu';
 }
 
 // Inisialisasi Firebase & Data
@@ -265,7 +280,7 @@ function ubahTanggalUstadz() {
 function evaluateActiveSession(wib) {
   const schedAccess = (typeof getUstadzAllowedSantriAccess === 'function')
     ? getUstadzAllowedSantriAccess(currentDateISO)
-    : { restricted: false, allowedSessions: ['subuh', 'sore', 'pel1', 'pel2', 'pel3', 'malam'] };
+    : { restricted: false, allowedSessions: ['subuh', 'tahfidz', 'sore', 'maghrib', 'pel1', 'pel2', 'pel3', 'malam'] };
 
   let liveKey = window.PPNUUstadzGuards
     ? PPNUUstadzGuards.detectLiveSantriSession({ wibTime: wib, classId: currentClass, allowedSessions: schedAccess.allowedSessions })
@@ -297,7 +312,7 @@ function evaluateActiveSession(wib) {
     renderClassStudents();
   } else if (hasUnsavedChanges && canAutoSwitchToLive && liveKey !== currentSessionKey && lastNotifiedNewSession !== liveKey) {
     lastNotifiedNewSession = liveKey;
-    tampilkanToast(`⏰ Sesi ${SESSION_META[liveKey].short} dimulai — simpan sesi ini dulu sebelum pindah.`);
+    tampilkanToast(`⏰ Sesi ${getSantriSessionMeta(liveKey).short} dimulai — simpan sesi ini dulu sebelum pindah.`);
   }
 
   const isFrozen = PPNUStorageAdapter.isDateFrozen(currentDateISO);
@@ -325,7 +340,7 @@ function evaluateActiveSession(wib) {
   const isLiveNow = (currentDateISO === wib.dateISO && currentSessionKey === liveKey && Boolean(liveKey) && !currentClassOff);
   isSessionLocked = isFrozen || !santriLock.allowed;
 
-  const meta = SESSION_META[currentSessionKey] || SESSION_META.pel1;
+  const meta = getSantriSessionMeta(currentSessionKey, currentDateISO);
   document.getElementById('sessionBadgeTop').innerText = isLiveNow ? meta.label : `${meta.short} • ${currentDateISO}`;
   document.getElementById('sessionStatusText').innerText = isLiveNow
     ? `Sesi: ${meta.label}`
@@ -373,13 +388,15 @@ function evaluateActiveSession(wib) {
 
   const pagiBanner = document.getElementById('pagiSessionInfoBanner');
   const pagiLiburNotice = document.getElementById('pagiLiburNotice');
+  const prCtx = (typeof window !== 'undefined' && window.PPNUAsramaPutriRules) || null;
+  const isPutriCtx = Boolean(prCtx && (prCtx.isAsramaPutriAccount(currentUstadzProfile) || prCtx.isPutri(currentClass)));
   if (pagiBanner) {
-    pagiBanner.classList.toggle('hidden', currentSessionKey !== 'subuh');
+    pagiBanner.classList.toggle('hidden', currentSessionKey !== 'subuh' || isPutriCtx);
   }
   if (pagiLiburNotice && currentDateISO) {
     const [py, pm, pd] = currentDateISO.split('-').map(Number);
     const selDow = new Date(Date.UTC(py, pm - 1, pd)).getUTCDay();
-    pagiLiburNotice.classList.toggle('hidden', !(selDow === 0 || selDow === 5));
+    pagiLiburNotice.classList.toggle('hidden', isPutriCtx || !(selDow === 0 || selDow === 5));
   }
 
   renderSessionPills();
