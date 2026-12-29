@@ -44,7 +44,7 @@ let cloudAsatidzTeachers = {};
 
 const SESSION_META = {
   subuh:   { short: 'Pagi', label: 'Asrama Subuh / Pagi (05:00 - 06:30 WIB)', category: 'asrama' },
-  tahfidz: { short: 'Tahfidz', label: 'Tahfidz / Ngaji Pagi Putri (07:00 - 08:00 WIB)', category: 'asrama' },
+  tahfidz: { short: 'Tahfidz', label: 'Tahfidz / Ngaji Pagi Putri (05:30 - 08:00 WIB)', category: 'asrama' },
   sore:    { short: 'Sore', label: 'Sore (15:00 - 18:00 WIB)', category: 'mdnu' },
   maghrib: { short: 'Maghrib', label: 'Jamaah Maghrib Putri (17:30 - 18:30 WIB)', category: 'asrama' },
   pel1:    { short: 'Pel 1', label: 'Pelajaran 1 (18:30 - 19:40 WIB)', category: 'mdnu' },
@@ -270,6 +270,7 @@ function ubahTanggalUstadz() {
   currentDateISO = newDate;
   hasUnsavedChanges = false;
   localAttendanceState = {};
+  if (window.PPNUUstadzSantriProgress) PPNUUstadzSantriProgress.resetFilterMode();
   if (typeof syncUstadzScheduleSelection === 'function') syncUstadzScheduleSelection({ forceAuto: true });
   updateSaveButtonUI();
   evaluateActiveSession(PPNURules.getWIBTime());

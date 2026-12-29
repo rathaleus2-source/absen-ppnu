@@ -336,9 +336,7 @@ const PPNURulesCellEval = {
         else if (!isSched) st = 'LIBUR';
         else if (dispObj && !this.respectsStoredLibur(dateISO)) st = 'K';
         else if (raw[sessKey] && raw[sessKey] !== '-' && raw[sessKey] !== '' && raw[sessKey] !== 'LIBUR') st = raw[sessKey];
-        else if (this.isSesiBelumLewatBatas(dateISO, sessKey, 'asrama', { isPutri: true })) st = '-';
-        else if (dateISO >= '2026-12-01' && !this.hasSessionDataOnDate(asramaMatrix, manualCellOverrides, dateISO, 'asrama', sessKey, { onlyPutri: true })) st = '-';
-        else st = 'A';
+        else st = '-'; // Cara A Putri: input manual bertahap, sel kosong tetap netral hingga diisi pengurus
         return { val: st, time: timeVal, manual: this.isManualCell(ovr, dateISO, raw[sessKey], timeVal) };
       };
       const sSub = evalPutriSess('subuh');

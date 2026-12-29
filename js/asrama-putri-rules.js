@@ -27,11 +27,11 @@ const PPNUAsramaPutriRules = {
       name: 'Tahfidz (Ngaji Pagi)',
       shortName: 'Tahfidz',
       shortCol: 'T',
-      startTime: '07:00',
+      startTime: '05:30',
       cutoffTime: '08:00',
-      inputStart: '06:45',
-      inputEnd: '09:00',
-      inputLabel: '06:45 - 09:00 WIB',
+      inputStart: '05:30',
+      inputEnd: '08:00',
+      inputLabel: '05:30 - 08:00 WIB',
       offDays: [0, 5], // Libur rutin Ahad (0) & Jumat (5)
     },
     maghrib: {

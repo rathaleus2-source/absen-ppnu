@@ -274,6 +274,7 @@ function pilihSesiManual(sessKey) {
   currentSessionKey = sessKey;
   hasUnsavedChanges = false;
   localAttendanceState = {};
+  if (window.PPNUUstadzSantriProgress) PPNUUstadzSantriProgress.resetFilterMode();
   syncUstadzScheduleSelection();
   updateSaveButtonUI();
   evaluateActiveSession(PPNURules.getWIBTime());
@@ -331,12 +332,14 @@ function renderClassPills() {
   }
 
   let html = '';
+  const matrixSource = (cat === 'asrama') ? rawAsramaMatrixData : rawMatrixData;
+  const progMod = window.PPNUUstadzSantriProgress || null;
 
   classes.forEach(cls => {
     const isActive = (cls === currentClass);
     const isSubmitted = isClassSubmittedForSession(cls);
     const slotMeta = access.slotMetaByKey && access.slotMetaByKey[`${currentSessionKey}__${cls}`];
-    const count = PPNUSantriStore.filterSantriByClass(
+    const studentsInCls = PPNUSantriStore.filterSantriByClass(
       rawSantriList,
       cls,
       cat,
@@ -349,14 +352,29 @@ function renderClassPills() {
         tglMulaiLajuSantri: typeof tglMulaiLajuMap !== 'undefined' ? tglMulaiLajuMap : {},
         tanggalMulaiSantri: typeof tanggalMulaiSantriMap !== 'undefined' ? tanggalMulaiSantriMap : {},
       }
-    ).length;
+    );
+    const count = studentsInCls.length;
+    const progress = progMod
+      ? progMod.computeClassProgress({
+          students: studentsInCls,
+          dateISO: currentDateISO,
+          sessionKey: currentSessionKey,
+          cat,
+          matrixSource,
+          manualCellOverrides,
+          permissionsMap,
+          localState: null,
+        })
+      : null;
 
     const activeClass = isActive
       ? 'bg-slate-900 text-white font-extrabold shadow-sm ring-1 ring-slate-800'
       : 'bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50';
-    const submittedBadge = isSubmitted
-      ? `<span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[10px] font-black shrink-0" title="Kelas sudah disimpan pada sesi ini">✓</span>`
-      : '';
+    const submittedBadge = progMod
+      ? progMod.renderClassBadge({ cls, cat, progress, isSubmitted })
+      : (isSubmitted
+        ? `<span class="w-4 h-4 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center text-[10px] font-black shrink-0" title="Kelas sudah disimpan pada sesi ini">✓</span>`
+        : '');
     const badalTag = (slotMeta && slotMeta.isBadal)
       ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">Badal</span>`
       : '';
@@ -424,6 +442,7 @@ function gantiKelas(newClass) {
   currentClass = newClass;
   hasUnsavedChanges = false;
   localAttendanceState = {};
+  if (window.PPNUUstadzSantriProgress) PPNUUstadzSantriProgress.resetFilterMode();
   evaluateActiveSession(PPNURules.getWIBTime());
   updateSaveButtonUI();
   renderClassPills();
@@ -492,6 +511,8 @@ function renderClassStudents() {
   }
 
   let html = '';
+  let visibleCount = 0;
+  const progMod = window.PPNUUstadzSantriProgress || null;
   if (!localAttendanceState) localAttendanceState = {};
   const nextState = {};
 
@@ -529,6 +550,11 @@ function renderClassStudents() {
       time: fpTime,
       byUstadz: Boolean(existing && existing.byUstadz),
     };
+
+    if (progMod && !progMod.shouldShowStudentCard(currentStatus, Boolean(existing && existing.byUstadz))) {
+      return;
+    }
+    visibleCount++;
 
     const isH = (currentStatus === 'H');
     const isI = (currentStatus === 'I');
@@ -588,8 +614,24 @@ function renderClassStudents() {
   });
 
   localAttendanceState = nextState;
+  if (visibleCount === 0 && progMod && progMod.getFilterMode() === 'unfilled') {
+    html = `
+      <div class="col-span-full bg-emerald-50 rounded-2xl p-5 text-center text-emerald-900 border border-emerald-200 space-y-2">
+        <div class="text-xs font-extrabold">Semua santri di kelas ini sudah terisi.</div>
+        <button type="button" onclick="setSantriFilterMode('all')" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+          Tampilkan Semua Santri
+        </button>
+      </div>
+    `;
+  }
   container.innerHTML = html;
   updateStats();
+}
+
+function setSantriFilterMode(mode) {
+  if (!window.PPNUUstadzSantriProgress) return;
+  PPNUUstadzSantriProgress.setFilterMode(mode);
+  renderClassStudents();
 }
 
 function ubahStatusSantri(pin, newStatus) {
@@ -646,9 +688,20 @@ function updateStats() {
   const elH = document.getElementById('statH');
   const elI = document.getElementById('statI');
   const elA = document.getElementById('statA');
+  const elB = document.getElementById('statBelum');
+  const filterWrap = document.getElementById('santriFilterBar');
+  const progMod = window.PPNUUstadzSantriProgress || null;
   if (elH) elH.innerText = records.filter(r => r.status === 'H').length;
   if (elI) elI.innerText = records.filter(r => r.status === 'I').length;
   if (elA) elA.innerText = records.filter(r => r.status === 'A').length;
+  if (elB) {
+    elB.innerText = records.filter(r => progMod ? !progMod.isFilledStatus(r.status) : (!r.status || r.status === '-')).length;
+  }
+  if (filterWrap && progMod) {
+    const barHtml = progMod.buildFilterBarHtml(records);
+    filterWrap.innerHTML = barHtml;
+    filterWrap.classList.toggle('hidden', !barHtml);
+  }
 }
 
 async function simpanPresensiKelas() {
@@ -685,9 +738,14 @@ async function simpanPresensiKelas() {
     );
 
     const subKey = `${currentDateISO}__${currentClass}__${currentSessionKey}__${cat}`;
+    const progMod = window.PPNUUstadzSantriProgress || null;
+    const filledCount = records.filter(r => progMod ? progMod.isFilledStatus(r.status) : (r.status && r.status !== '-')).length;
     const subVal = {
       by: (currentUstadzProfile && currentUstadzProfile.nama) || (isPiketModeUnlocked ? 'Piket Pengelola' : 'Ustadz'),
       at: new Date().toISOString(),
+      filled: filledCount,
+      total: records.length,
+      complete: records.length > 0 && filledCount >= records.length,
     };
     payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/classSubmissions/${subKey}`] = subVal;
 
@@ -740,16 +798,26 @@ async function simpanPresensiKelas() {
     Object.keys(localAttendanceState).forEach(pin => {
       localAttendanceState[pin].byUstadz = false;
     });
+    if (progMod && subVal.complete) progMod.resetFilterMode();
     renderClassPills();
+    renderClassStudents();
 
     if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
     const autoNote = autoMarkedCount > 0 ? ' + Hadir Asatidz otomatis' : '';
     const savedShort = (typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(currentSessionKey, currentDateISO).short : SESSION_META[currentSessionKey].short);
-    if (payload.santriNakal && payload.santriNakal.length > 0) {
-      tampilkanToast(`✅ Tersimpan (${savedShort})${autoNote}! ${payload.santriNakal.length} santri diteruskan ke Pengurus.`);
-    } else {
-      tampilkanToast(`🎉 Presensi ${currentClass} (${savedShort}) tersimpan${autoNote}.`);
-    }
+    const toastText = progMod
+      ? progMod.buildSaveToast({
+          cls: currentClass,
+          cat,
+          sessShort: savedShort,
+          records,
+          autoNote,
+          nakalCount: (payload.santriNakal && payload.santriNakal.length) || 0,
+        })
+      : (payload.santriNakal && payload.santriNakal.length > 0
+        ? `✅ Tersimpan (${savedShort})${autoNote}! ${payload.santriNakal.length} santri diteruskan ke Pengurus.`
+        : `🎉 Presensi ${currentClass} (${savedShort}) tersimpan${autoNote}.`);
+    tampilkanToast(toastText);
   } catch (err) {
     console.error('Gagal simpan presensi:', err);
     tampilkanToast(`❌ Gagal menyimpan: ${err.message}`);
