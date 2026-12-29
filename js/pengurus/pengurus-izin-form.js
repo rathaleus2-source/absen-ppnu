@@ -745,7 +745,7 @@ function handleSimpanSuratIzin(e) {
     btn.innerText = 'Menyimpan...';
   }
 
-  db.ref().update(updates)
+  (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, updates, { actionLabel: 'menyimpan surat izin' }) : db.ref().update(updates))
     .then(() => {
       suratIzinMap[izinId] = record;
       try { sessionStorage.setItem('ppnu_cached_suratIzinList', JSON.stringify(suratIzinMap)); } catch (err) {}
@@ -773,7 +773,7 @@ function handleSimpanSuratIzin(e) {
     })
     .catch(err => {
       console.error('Gagal simpan surat izin:', err);
-      showToast('Gagal menyimpan surat izin ke Cloud', '❌');
+      showToast((err && err.message) ? err.message : 'Gagal menyimpan surat izin ke Cloud', '❌');
     })
     .finally(() => {
       if (btn) {

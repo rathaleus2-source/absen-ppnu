@@ -112,6 +112,7 @@ function initFirebaseAdmin() {
     db.ref('.info/serverTimeOffset').on('value', snap => {
       if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
     });
+    if (window.PPNUShared && window.PPNUShared.initConnectionGuard) window.PPNUShared.initConnectionGuard(db);
 
     // 1. Listen Frozen Until Date (sandi dikelola via Firebase Auth)
     db.ref(`${root}/frozenUntilDate`).on('value', snap => {

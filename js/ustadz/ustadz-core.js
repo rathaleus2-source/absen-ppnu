@@ -112,6 +112,7 @@ function initFirebase() {
     db.ref('.info/serverTimeOffset').on('value', snap => {
       if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
     });
+    if (window.PPNUShared && window.PPNUShared.initConnectionGuard) window.PPNUShared.initConnectionGuard(db);
   } catch (err) {
     console.error('Firebase init error:', err);
     tampilkanToast('Gagal terhubung ke database. Cek koneksi internet.');

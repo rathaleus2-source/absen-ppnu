@@ -514,15 +514,15 @@
 
   <!-- ================= MODAL BADAL / IZIN / KOSONG ASATIDZ ================= -->
   <div id="modalBadalAsatidz" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="closeModalBadalAsatidz()">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden" onclick="event.stopPropagation()">
-      <div class="bg-slate-900 text-white p-4 relative">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="bg-slate-900 text-white p-4 relative shrink-0">
         <button type="button" onclick="closeModalBadalAsatidz()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs">✕</button>
         <span id="bmStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">BADAL / PENGGANTI</span>
         <h3 id="bmTeacherName" class="text-sm font-extrabold mt-1 text-white">-</h3>
         <p id="bmSlotMeta" class="text-[11px] text-slate-300 mt-0.5">-</p>
       </div>
 
-      <form onsubmit="simpanStatusModalAsatidz(event)" class="p-4 space-y-3 text-xs">
+      <form onsubmit="simpanStatusModalAsatidz(event)" class="p-4 space-y-3 text-xs overflow-y-auto flex-1">
         <input type="hidden" id="bmEntryKey">
         <input type="hidden" id="bmTargetStatus">
 
@@ -555,7 +555,7 @@
 
   <!-- ================= MODAL AUTH MODE PIKET (SANDI ADMIN) ================= -->
   <div id="modalPiketAuth" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="closeModalPiketAuth()">
-    <div class="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border border-slate-100 space-y-3 text-center" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border border-slate-100 space-y-3 text-center max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto text-xl">🔓</div>
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Buka Mode Piket / Pengelola</h3>
@@ -663,7 +663,7 @@
 
   <!-- ================= MODAL GANTI PIN USTADZ ================= -->
   <div id="modalGantiPinUstadz" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border border-slate-100 space-y-3">
+    <div class="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border border-slate-100 space-y-3 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-slate-900">🔑 Ganti PIN Pribadi</h3>
         <button type="button" onclick="closeModalGantiPinUstadz()" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
@@ -679,14 +679,14 @@
 
   <!-- ================= MODAL LOGIN ASATIDZ (RAMAH SEPUH) ================= -->
   <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="ustadzAuthCheckingCard" class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-3">
+    <div id="ustadzAuthCheckingCard" class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-3 max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-10 mx-auto rounded-full border-4 border-emerald-200 border-t-emerald-700 animate-spin"></div>
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Memeriksa sesi Asatidz...</h3>
         <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
       </div>
     </div>
-    <div id="ustadzAuthLoginCard" class="hidden bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4">
+    <div id="ustadzAuthLoginCard" class="hidden bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="w-14 h-14 bg-emerald-100 text-emerald-800 rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold shadow-sm">
         📖
       </div>
@@ -739,7 +739,7 @@
   <!-- ================= MODUL LOGIKA BISNIS ================= -->
   <script src="js/config.js?v=2.6.6"></script>
   <script src="js/asrama-putri-rules.js?v=2.9.2"></script>
-  <script src="js/shared-utils.js?v=2.9.1"></script>
+  <script src="js/shared-utils.js?v=2.9.2"></script>
   <script src="js/session-rules.js?v=2.9.1"></script>
   <script src="js/session-cell-eval.js?v=2.9.1"></script>
   <script src="js/storage-adapter.js?v=2.8.7"></script>

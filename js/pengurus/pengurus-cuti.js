@@ -474,7 +474,7 @@ async function handleSimpanCuti(e) {
   isSavingCuti = true;
   updateCutiSubmitState();
   try {
-    await db.ref().update(updates);
+    await (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, updates, { actionLabel: 'menyimpan data cuti' }) : db.ref().update(updates));
     closeModalCuti();
     showToast(st.editId ? 'Masa cuti santri diperbarui.' : 'Izin cuti santri tersimpan (status induk tetap utuh).', '✅');
   } catch (err) {
@@ -515,7 +515,7 @@ async function handleAkhiriCuti(pin, cutiId) {
   }
 
   try {
-    await db.ref().update(updates);
+    await (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, updates, { actionLabel: 'menyimpan data cuti' }) : db.ref().update(updates));
     showToast(`Cuti ${rec.santri.nama} diakhiri per ${todayISO}.`, '✅');
   } catch (err) {
     console.error('Gagal mengakhiri cuti:', err);
@@ -551,7 +551,7 @@ async function handleHapusCuti(pin, cutiId) {
   }
 
   try {
-    await db.ref().update(updates);
+    await (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, updates, { actionLabel: 'menyimpan data cuti' }) : db.ref().update(updates));
     showToast(`Catatan cuti ${rec.santri.nama} dihapus.`, '🗑️');
   } catch (err) {
     console.error('Gagal menghapus cuti:', err);

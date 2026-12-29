@@ -311,6 +311,7 @@ function initFirebaseSantri() {
     firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
       if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
     });
+    if (window.PPNUShared && window.PPNUShared.initConnectionGuard) window.PPNUShared.initConnectionGuard(db);
 
     // Listen Frozen Date, Holidays, Semester Config & Archives
     db.ref(`${root}/frozenUntilDate`).on('value', snap => {

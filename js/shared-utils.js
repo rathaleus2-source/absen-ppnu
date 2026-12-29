@@ -307,6 +307,172 @@ const PPNUHolidayHelper = {
   removeHolidayEntry,
 };
 
+const _cloudConnState = {
+  initialized: false,
+  everConnected: false,
+  firebaseConnected: true,
+  wasShownOffline: false,
+  bannerEl: null,
+  reconnectTimer: null,
+  graceTimer: null,
+  hookedDb: null,
+};
+
+function isCloudOnline() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (_cloudConnState.initialized && _cloudConnState.everConnected && !_cloudConnState.firebaseConnected) {
+    return false;
+  }
+  return true;
+}
+
+function assertCloudOnline(actionLabel = 'menyimpan data') {
+  if (!isCloudOnline()) {
+    throw new Error(`Koneksi internet/Cloud terputus. Gagal ${actionLabel} — cek sinyal lalu coba lagi.`);
+  }
+}
+
+function withCloudTimeout(promise, timeoutMs = 12000, actionLabel = 'menyimpan data') {
+  const ms = (typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 12000;
+  let timerId = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      reject(new Error(`Koneksi terlalu lambat (> ${Math.round(ms / 1000)} detik) saat ${actionLabel}. Cek sinyal lalu coba lagi.`));
+    }, ms);
+  });
+  return Promise.race([Promise.resolve(promise), timeoutPromise]).finally(() => {
+    if (timerId !== null) clearTimeout(timerId);
+  });
+}
+
+function safeCloudUpdate(dbInstance, updates, options = {}) {
+  const actionLabel = options.actionLabel || 'menyimpan data';
+  const timeoutMs = options.timeoutMs || 12000;
+  if (!dbInstance || typeof dbInstance.ref !== 'function') {
+    return Promise.reject(new Error('Koneksi database belum siap.'));
+  }
+  try {
+    assertCloudOnline(actionLabel);
+  } catch (err) {
+    return Promise.reject(err);
+  }
+  const ref = options.path ? dbInstance.ref(options.path) : dbInstance.ref();
+  return withCloudTimeout(ref.update(updates), timeoutMs, actionLabel);
+}
+
+function _ensureConnectionBanner() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  let el = document.getElementById('ppnuConnectionBanner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'ppnuConnectionBanner';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.style.cssText = [
+      'position:fixed',
+      'top:12px',
+      'left:50%',
+      'transform:translateX(-50%)',
+      'z-index:9999',
+      'pointer-events:none',
+      'max-width:calc(100vw - 24px)',
+      'padding:8px 14px',
+      'border-radius:9999px',
+      'font-size:12px',
+      'font-weight:700',
+      'font-family:system-ui,-apple-system,sans-serif',
+      'box-shadow:0 8px 24px rgba(15,23,42,0.22)',
+      'transition:opacity 0.2s ease',
+      'display:none',
+      'text-align:center',
+      'white-space:normal',
+      'line-height:1.3',
+    ].join(';');
+    document.body.appendChild(el);
+  }
+  _cloudConnState.bannerEl = el;
+  return el;
+}
+
+function _renderConnectionBanner() {
+  const el = _ensureConnectionBanner();
+  if (!el) return;
+  if (_cloudConnState.reconnectTimer) {
+    clearTimeout(_cloudConnState.reconnectTimer);
+    _cloudConnState.reconnectTimer = null;
+  }
+  const offlineByNavigator = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const offlineByFirebase = _cloudConnState.everConnected && !_cloudConnState.firebaseConnected;
+  if (offlineByNavigator || offlineByFirebase) {
+    _cloudConnState.wasShownOffline = true;
+    el.textContent = '⚠️ Koneksi internet / Cloud terputus — menunggu sinyal...';
+    el.style.backgroundColor = '#991b1b';
+    el.style.color = '#fef2f2';
+    el.style.border = '1px solid #fecaca';
+    el.style.display = 'block';
+    return;
+  }
+  if (_cloudConnState.wasShownOffline) {
+    _cloudConnState.wasShownOffline = false;
+    el.textContent = '✅ Koneksi Cloud tersambung kembali';
+    el.style.backgroundColor = '#065f46';
+    el.style.color = '#ecfdf5';
+    el.style.border = '1px solid #a7f3d0';
+    el.style.display = 'block';
+    _cloudConnState.reconnectTimer = setTimeout(() => {
+      if (_cloudConnState.bannerEl) _cloudConnState.bannerEl.style.display = 'none';
+      _cloudConnState.reconnectTimer = null;
+    }, 2500);
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function initConnectionGuard(dbInstance) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (!_cloudConnState.initialized) {
+    _cloudConnState.initialized = true;
+    window.addEventListener('offline', () => {
+      _cloudConnState.firebaseConnected = false;
+      _renderConnectionBanner();
+    });
+    window.addEventListener('online', () => {
+      if (_cloudConnState.everConnected) {
+        _cloudConnState.firebaseConnected = true;
+      }
+      _renderConnectionBanner();
+    });
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      _renderConnectionBanner();
+    } else if (!_cloudConnState.graceTimer) {
+      _cloudConnState.graceTimer = setTimeout(() => {
+        _cloudConnState.graceTimer = null;
+        if (!_cloudConnState.everConnected && !_cloudConnState.firebaseConnected) {
+          _cloudConnState.everConnected = true;
+          _renderConnectionBanner();
+        }
+      }, 3500);
+    }
+  }
+  if (dbInstance && typeof dbInstance.ref === 'function' && _cloudConnState.hookedDb !== dbInstance) {
+    _cloudConnState.hookedDb = dbInstance;
+    try {
+      dbInstance.ref('.info/connected').on('value', snap => {
+        const connected = Boolean(snap && snap.val());
+        _cloudConnState.firebaseConnected = connected;
+        if (connected) {
+          _cloudConnState.everConnected = true;
+          if (_cloudConnState.graceTimer) {
+            clearTimeout(_cloudConnState.graceTimer);
+            _cloudConnState.graceTimer = null;
+          }
+        }
+        _renderConnectionBanner();
+      });
+    } catch (e) {}
+  }
+}
+
 const PPNUShared = {
   escapeHtml,
   escapeJs,
@@ -315,6 +481,11 @@ const PPNUShared = {
   getNormalizedSemesterConfig,
   copyTextWithFallback,
   PPNUHolidayHelper,
+  initConnectionGuard,
+  isCloudOnline,
+  assertCloudOnline,
+  withCloudTimeout,
+  safeCloudUpdate,
 };
 
 if (typeof window !== 'undefined') {

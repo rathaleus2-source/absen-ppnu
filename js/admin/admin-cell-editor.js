@@ -48,6 +48,7 @@ async function applyCellStatus(newStatus) {
   const { category, pin, dateISO, sessionKey } = activeCellEdit;
 
   try {
+    if (window.PPNUShared && PPNUShared.assertCloudOnline) PPNUShared.assertCloudOnline('mengubah sel presensi');
     const frozenDate = getFrozenDate();
     if (dateISO <= frozenDate) {
       alert(`Tanggal ${dateISO} terkunci mutlak!`);
@@ -94,10 +95,9 @@ async function applyCellStatus(newStatus) {
       }
     }
 
-    if (db) {
-      await db.ref().update(updates);
-    } else if (adminFirebaseApp) {
-      await adminFirebaseApp.database().ref().update(updates);
+    const targetDb = db || (adminFirebaseApp ? adminFirebaseApp.database() : null);
+    if (targetDb) {
+      await (window.PPNUShared ? PPNUShared.safeCloudUpdate(targetDb, updates, { actionLabel: 'mengubah sel presensi' }) : targetDb.ref().update(updates));
     }
 
     // Sinkronkan data memori lokal langsung
@@ -393,10 +393,10 @@ async function saveBulkSession() {
       }
     });
 
-    if (db) {
-      await db.ref().update(updates);
-    } else if (adminFirebaseApp) {
-      await adminFirebaseApp.database().ref().update(updates);
+    if (window.PPNUShared && PPNUShared.assertCloudOnline) PPNUShared.assertCloudOnline('menyimpan perubahan sesi');
+    const targetDb = db || (adminFirebaseApp ? adminFirebaseApp.database() : null);
+    if (targetDb) {
+      await (window.PPNUShared ? PPNUShared.safeCloudUpdate(targetDb, updates, { actionLabel: 'menyimpan perubahan sesi' }) : targetDb.ref().update(updates));
     }
 
     try {

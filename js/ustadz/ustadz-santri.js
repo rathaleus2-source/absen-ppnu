@@ -696,7 +696,7 @@ async function simpanPresensiKelas() {
       payload.updates[`/${PPNUConfig.ROOT_PATH}/meta/updatedBy`] =
         `Portal Ustadz: ${currentUstadzProfile.nama} (${currentUstadzProfile.username || 'ustadz'}) | ${currentClass} ${sessShort}`;
     }
-    await db.ref().update(payload.updates);
+    await (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, payload.updates, { actionLabel: 'menyimpan presensi' }) : db.ref().update(payload.updates));
     if (window.PPNUUstadzGuards) PPNUUstadzGuards.recordLocalClassSubmission(subKey, subVal);
 
     let autoMarkedCount = 0;
@@ -715,7 +715,7 @@ async function simpanPresensiKelas() {
           wibTime: PPNURules.getWIBTime(),
         });
         if (autoRes.entries.length > 0) {
-          await db.ref().update(autoRes.updates);
+          await (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, autoRes.updates, { actionLabel: 'mencatat hadir asatidz' }) : db.ref().update(autoRes.updates));
           if (!asatidzMatrixData[currentDateISO]) asatidzMatrixData[currentDateISO] = {};
           autoRes.entries.forEach(item => { asatidzMatrixData[currentDateISO][item.entryKey] = item.payload; });
           try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
