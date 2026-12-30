@@ -3,9 +3,58 @@
  */
 let auth = null;
 let adminDataLoaded = false;
+let adminListenersStarted = false;
+let adminActiveListeners = [];
 let ustadzAccountsMap = {};
 
+function bindAdminListener(ref, handler) {
+  ref.on('value', handler);
+  adminActiveListeners.push({ ref, handler });
+}
+
+function setAdminNavVisible(visible) {
+  ['adminSidebar', 'btnOpenMobileSidebar', 'btnToggleSidebar'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = visible ? '' : 'none';
+  });
+}
+
+function setAdminWorkspaceVisible(visible) {
+  const ws = document.getElementById('adminWorkspace');
+  if (ws) ws.classList.toggle('hidden', !visible);
+  setAdminNavVisible(visible);
+  if (!visible && typeof toggleMobileSidebar === 'function') {
+    toggleMobileSidebar(false);
+  }
+}
+
+function stopAdminDataListeners() {
+  if (_adminRenderTimer) {
+    clearTimeout(_adminRenderTimer);
+    _adminRenderTimer = null;
+  }
+  adminActiveListeners.forEach(({ ref, handler }) => {
+    try { ref.off('value', handler); } catch (e) {}
+  });
+  adminActiveListeners = [];
+  adminListenersStarted = false;
+}
+
+function clearSensitiveAdminState() {
+  takzirDetailsMap = {};
+  ustadzAccountsMap = {};
+  if (typeof aiAdminConfig !== 'undefined') aiAdminConfig = {};
+  asramaMatrixData = {};
+  mdnuMatrixData = {};
+  rawSantriList = [];
+  ['asramaTableBody', 'mdnuTableBody', 'santriIndukList', 'listUstadzAccounts'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+}
+
 function showAdminLoginCard() {
+  setAdminWorkspaceVisible(false);
   const overlay = document.getElementById('authGateOverlay');
   const checking = document.getElementById('adminAuthCheckingCard');
   const loginCard = document.getElementById('adminAuthLoginCard');
@@ -29,18 +78,25 @@ function checkAuthSession() {
     const fabAi = document.getElementById('btnOpenAiAdmin');
     if (user && user.uid === adminUid) {
       if (overlay) overlay.classList.add('hidden');
+      setAdminWorkspaceVisible(true);
       if (fabAi) fabAi.classList.remove('hidden');
       if (!adminDataLoaded) {
         adminDataLoaded = true;
+        if (typeof loadOfflineFirstData === 'function') loadOfflineFirstData();
+        if (typeof updateFrozenControlUI === 'function') updateFrozenControlUI();
+        if (typeof populateMonthDropdowns === 'function') populateMonthDropdowns();
+        startAdminDataListeners();
         loadAllAdminData();
       }
       const urlParams = new URLSearchParams(window.location.search);
       const tabParam = urlParams.get('tab');
       if (tabParam) switchAdminTab(tabParam);
     } else {
+      stopAdminDataListeners();
       detachAdminPrivateListeners();
       adminDataLoaded = false;
       ustadzAccountsLoaded = false;
+      clearSensitiveAdminState();
       showAdminLoginCard();
       if (fabAi) fabAi.classList.add('hidden');
       if (typeof closeAiDrawer === 'function') closeAiDrawer();
@@ -85,9 +141,11 @@ async function lockAdminSession() {
 
 let _adminRenderTimer = null;
 function scheduleAdminRender() {
+  if (!adminDataLoaded) return;
   if (_adminRenderTimer) clearTimeout(_adminRenderTimer);
   _adminRenderTimer = setTimeout(() => {
     _adminRenderTimer = null;
+    if (!adminDataLoaded) return;
     renderLiburTable();
     renderSantriIndukList();
     if (currentAdminTab === 'asrama') renderAsramaSpreadsheet();
@@ -106,16 +164,24 @@ function initFirebaseAdmin() {
     auth = adminFirebaseApp.auth();
     auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
     db = adminFirebaseApp.database();
-    const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
 
     // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
     db.ref('.info/serverTimeOffset').on('value', snap => {
       if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
     });
     if (window.PPNUShared && window.PPNUShared.initConnectionGuard) window.PPNUShared.initConnectionGuard(db);
+  } catch (e) {
+    console.warn("Mode offline admin aktif:", e);
+  }
+}
 
+function startAdminDataListeners() {
+  if (!db || adminListenersStarted) return;
+  adminListenersStarted = true;
+  const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+  try {
     // 1. Listen Frozen Until Date (sandi dikelola via Firebase Auth)
-    db.ref(`${root}/frozenUntilDate`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/frozenUntilDate`), snap => {
       const val = snap.exists() ? String(snap.val() || '').trim() : '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
         cloudFrozenUntilDate = val;
@@ -131,7 +197,7 @@ function initFirebaseAdmin() {
       updateFrozenControlUI();
       scheduleAdminRender();
     });
-    db.ref(`${root}/semesterConfig`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/semesterConfig`), snap => {
       const val = snap.val();
       if (val && typeof val === 'object') {
         semesterConfig = val;
@@ -142,55 +208,55 @@ function initFirebaseAdmin() {
         scheduleAdminRender();
       }
     });
-    db.ref(`${root}/semesterArchives`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/semesterArchives`), snap => {
       semesterArchives = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_semesterArchives', JSON.stringify(semesterArchives)); } catch (e) {}
       updateSemesterControlUI();
     });
 
     // 2. Listen Holidays
-    db.ref(`${root}/holidays`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/holidays`), snap => {
       holidaysData = snap.val() || {};
       scheduleAdminRender();
     });
 
     // 3. Listen Status Santri
-    db.ref(`${root}/statusSantriAsrama`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/statusSantriAsrama`), snap => {
       statusSantriAsrama = snap.val() || {};
       scheduleAdminRender();
     });
-    db.ref(`${root}/statusSantriMDNU`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/statusSantriMDNU`), snap => {
       statusSantriMDNU = snap.val() || {};
       scheduleAdminRender();
     });
-    db.ref(`${root}/tglMulaiLajuSantri`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/tglMulaiLajuSantri`), snap => {
       tglMulaiLajuSantri = snap.val() || {};
       scheduleAdminRender();
     });
-    db.ref(`${root}/tanggalMulaiSantri`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/tanggalMulaiSantri`), snap => {
       tanggalMulaiSantri = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantri)); } catch (e) {}
       scheduleAdminRender();
     });
-    db.ref(`${root}/cutiSantri`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/cutiSantri`), snap => {
       cutiSantri = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantri)); } catch (e) {}
       scheduleAdminRender();
     });
-    db.ref(`${root}/dispensasiSantri`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/dispensasiSantri`), snap => {
       dispensasiSantri = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantri)); } catch (e) {}
       scheduleAdminRender();
     });
 
     // 4. Listen Matrix Asrama & MDNU
-    db.ref(`${root}/asramaMatrix`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/asramaMatrix`), snap => {
       asramaMatrixData = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_asramaMatrix', JSON.stringify(asramaMatrixData)); } catch (e) {}
       populateMonthDropdowns();
       scheduleAdminRender();
     });
-    db.ref(`${root}/mdnuMatrix`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/mdnuMatrix`), snap => {
       mdnuMatrixData = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_mdnuMatrix', JSON.stringify(mdnuMatrixData)); } catch (e) {}
       populateMonthDropdowns();
@@ -198,7 +264,7 @@ function initFirebaseAdmin() {
     });
 
     // 5. Listen Santri Master (dataSantriInduk & santriList)
-    db.ref(`${root}/dataSantriInduk`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/dataSantriInduk`), snap => {
       const val = snap.val();
       if (val) {
         dataSantriIndukKeyByPin = {};
@@ -231,7 +297,7 @@ function initFirebaseAdmin() {
       }
     });
 
-    db.ref(`${root}/santriList`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/santriList`), snap => {
       if (!rawSantriList || rawSantriList.length === 0) {
         const val = snap.val();
         if (val) {
@@ -255,32 +321,32 @@ function initFirebaseAdmin() {
     });
 
     // 6. Listen manualCellOverrides
-    db.ref(`${root}/manualCellOverrides`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/manualCellOverrides`), snap => {
       manualCellOverrides = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_manualCellOverrides', JSON.stringify(manualCellOverrides)); } catch (e) {}
       scheduleAdminRender();
     });
 
     // 7. Listen permissionDetailsMap & takzirDetailsMap
-    db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/permissionDetailsMap`), snap => {
       permissionDetailsMap = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_permissionDetailsMap', JSON.stringify(permissionDetailsMap)); } catch (e) {}
       scheduleAdminRender();
     });
-    db.ref(`${root}/takzirDetailsMap`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/takzirDetailsMap`), snap => {
       takzirDetailsMap = snap.val() || {};
       scheduleAdminRender();
     });
 
     // 8. Listen specialLiburAsrama
-    db.ref(`${root}/specialLiburAsrama`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/specialLiburAsrama`), snap => {
       specialLiburAsrama = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_specialLiburAsrama', JSON.stringify(specialLiburAsrama)); } catch (e) {}
       scheduleAdminRender();
     });
 
     // 9. Listen settingMalamSabtuPerTanggal
-    db.ref(`${root}/settingMalamSabtuPerTanggal`).on('value', snap => {
+    bindAdminListener(db.ref(`${root}/settingMalamSabtuPerTanggal`), snap => {
       settingMalamSabtuPerTanggal = snap.val() || {};
       try { localStorage.setItem('ppnu_cached_settingMalamSabtu', JSON.stringify(settingMalamSabtuPerTanggal)); } catch (e) {}
       scheduleAdminRender();

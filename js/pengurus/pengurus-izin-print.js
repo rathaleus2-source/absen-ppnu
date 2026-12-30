@@ -25,17 +25,40 @@ const PRINT_SESSION_ORDER = {
 };
 
 const PRINT_STAMP_ASSETS = {
-  lurah: {
-    src: 'assets/stempel-lurah.png?v=1',
-    alt: 'Stempel Disetujui Ketua Pondok',
-    cls: 'izin-stamp-img izin-stamp-round',
-  },
-  kepesantrenan: {
-    src: 'assets/stempel-kepesantrenan.png?v=1',
-    alt: 'Stempel Disetujui Bidang Kepesantrenan',
-    cls: 'izin-stamp-img izin-stamp-rect',
-  },
+  lurah: { alt: 'Stempel Disetujui Ketua Pondok', cls: 'izin-stamp-img izin-stamp-round' },
+  kepesantrenan: { alt: 'Stempel Disetujui Bidang Kepesantrenan', cls: 'izin-stamp-img izin-stamp-rect' },
 };
+const SAFE_STAMP_DATA_URL_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+const PRINT_STAMP_CACHE_KEY = 'ppnu_cached_izinPrintAssets';
+let pengurusPrintStampAssets = { lurah: '', kepesantrenan: '' };
+
+function sanitizeStampDataUrl(val) {
+  const s = String(val || '').trim();
+  return SAFE_STAMP_DATA_URL_RE.test(s) ? s : '';
+}
+function setPengurusPrintAssets(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  pengurusPrintStampAssets = { lurah: sanitizeStampDataUrl(src.lurah), kepesantrenan: sanitizeStampDataUrl(src.kepesantrenan) };
+  try { sessionStorage.setItem(PRINT_STAMP_CACHE_KEY, JSON.stringify(pengurusPrintStampAssets)); } catch (e) {}
+  const modal = (typeof document !== 'undefined') ? document.getElementById('modalPrintSuratIzin') : null;
+  if (modal && !modal.classList.contains('hidden') && currentPrintSuratId) renderPrintSuratPreview();
+}
+function loadPengurusPrintAssetsSessionCache() {
+  try { const raw = sessionStorage.getItem(PRINT_STAMP_CACHE_KEY); if (raw) setPengurusPrintAssets(JSON.parse(raw)); } catch (e) {}
+}
+function clearPengurusPrintAssetsCache() {
+  pengurusPrintStampAssets = { lurah: '', kepesantrenan: '' };
+  try { sessionStorage.removeItem(PRINT_STAMP_CACHE_KEY); localStorage.removeItem(PRINT_STAMP_CACHE_KEY); } catch (e) {}
+}
+function attachPengurusPrintAssetsListeners() {
+  if (typeof db === 'undefined' || !db || typeof bindPengurusListener !== 'function') return;
+  const root = (typeof PPNUConfig !== 'undefined' && PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+  bindPengurusListener(db.ref(`${root}/izinPrintAssets`), snap => setPengurusPrintAssets(snap.val()));
+}
+function resolvePrintStampSrc(roleKey, customStamps) {
+  const custom = (customStamps && typeof customStamps === 'object') ? sanitizeStampDataUrl(customStamps[roleKey]) : '';
+  return custom || sanitizeStampDataUrl(pengurusPrintStampAssets[roleKey]);
+}
 
 const GENERIC_OFFICIAL_LABELS = new Set([
   'ketua pondok',
@@ -226,8 +249,9 @@ function buildSignatureBlockHtml(roleLabel, approvalRec, forceBlanko, blockOpts 
     const stampTime = formatWibStampCompact(approvalRec.at);
     const stampText = stampTime ? `${prefix} \u2022 ${stampTime}` : prefix;
     const asset = PRINT_STAMP_ASSETS[roleKey];
-    const stampInnerHtml = asset
-      ? `<img src="${asset.src}" alt="${escapePrintHtml(asset.alt)}" class="${asset.cls}"><div class="izin-wa-stamp-meta">${escapePrintHtml(stampText)}</div>`
+    const stampSrc = asset ? resolvePrintStampSrc(roleKey, blockOpts.stampAssets) : '';
+    const stampInnerHtml = (asset && stampSrc)
+      ? `<img src="${stampSrc}" alt="${escapePrintHtml(asset.alt)}" class="${asset.cls}"><div class="izin-wa-stamp-meta">${escapePrintHtml(stampText)}</div>`
       : `<div class="izin-wa-stamp">${escapePrintHtml(stampText)}</div>`;
     return `
       <div class="izin-sig-col">
@@ -386,7 +410,7 @@ function buildSingleSuratHtml(item, opts = {}) {
     roleLabel,
     approvalRec,
     forceBlanko,
-    { roleKey, officialName: resolveOfficialNameForPrint(roleKey, officialNames) }
+    { roleKey, officialName: resolveOfficialNameForPrint(roleKey, officialNames), stampAssets: opts && opts.stampAssets }
   );
 
   let signaturesHtml = '';
@@ -550,6 +574,8 @@ function triggerPrintSuratIzin() {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PRINT_STAMP_ASSETS,
+    setPengurusPrintAssets,
+    clearPengurusPrintAssetsCache,
     isMdnuPrintScope,
     isPutriPrintScope,
     resolveOfficialNameForPrint,

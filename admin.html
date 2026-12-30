@@ -330,7 +330,7 @@
     <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="lg:hidden fixed inset-0 z-40 bg-slate-950/60 hidden" aria-hidden="true"></div>
 
     <!-- ================= UNIFIED DARK NAVY SIDEBAR (MOBILE DRAWER & DESKTOP) ================= -->
-    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
+    <aside id="adminSidebar" style="display:none" class="fixed inset-y-0 left-0 z-50 flex flex-col w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out bg-slate-900 text-slate-200 border-r border-slate-800 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:z-40 lg:transition-[width]">
       <!-- Brand Block -->
       <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
         <img src="logo-ppnu.png?v=1" alt="Logo Pondok Pesantren Nurul Ummah" width="36" height="36" class="w-9 h-9 object-contain shrink-0">
@@ -424,14 +424,14 @@
       <header class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
           <!-- Mobile/Tablet (<1024px) Menu Button -->
-          <button type="button" id="btnOpenMobileSidebar" onclick="toggleMobileSidebar(true)" aria-label="Buka menu navigasi" aria-controls="adminSidebar" aria-expanded="false"
+          <button type="button" id="btnOpenMobileSidebar" style="display:none" onclick="toggleMobileSidebar(true)" aria-label="Buka menu navigasi" aria-controls="adminSidebar" aria-expanded="false"
             class="lg:hidden min-h-[40px] px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span>Menu</span>
           </button>
 
           <!-- Desktop (>=1024px) Sidebar Collapse Toggle -->
-          <button type="button" id="btnToggleSidebar" onclick="toggleAdminSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
+          <button type="button" id="btnToggleSidebar" style="display:none" onclick="toggleAdminSidebar()" aria-label="Lipat atau buka sidebar" title="Lipat atau buka sidebar" class="hidden lg:inline-flex min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 items-center justify-center transition shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
           </button>
 
@@ -486,7 +486,7 @@
       </div>
 
       <!-- ================= WORKSPACE SUPERADMIN ================= -->
-      <main id="adminWorkspace" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4">
+      <main id="adminWorkspace" class="hidden flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 pt-4 space-y-4">
 
     <!-- ================= TAB 1: MASTER SPREADSHEET ASRAMA ================= -->
     <section id="panelAsrama" class="space-y-3">

@@ -39,9 +39,6 @@ function getAdminTodayISO() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  loadOfflineFirstData();
-  updateFrozenControlUI();
-  populateMonthDropdowns();
   initFirebaseAdmin();
   startLiveClock();
   checkAuthSession();

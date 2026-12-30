@@ -46,7 +46,6 @@ window.addEventListener('DOMContentLoaded', () => {
   populateKontrolPeriodeOptions();
   populateIzinMonthOptions();
   if (typeof populateNakalTakzirPeriodeOptions === 'function') populateNakalTakzirPeriodeOptions();
-  loadOfflineFirstData();
   initFirebase();
   checkAuthSession();
 });
@@ -132,6 +131,7 @@ function clearSensitivePengurusCache() {
   if (typeof clearPengurusPaymentCache === 'function') clearPengurusPaymentCache();
   if (typeof clearPengurusApprovalCache === 'function') clearPengurusApprovalCache();
   if (typeof clearPengurusContactInboxCache === 'function') clearPengurusContactInboxCache();
+  if (typeof clearPengurusPrintAssetsCache === 'function') clearPengurusPrintAssetsCache();
   ['badgeKontrolCount', 'badgeNakalCount', 'badgeCutiAktifCount'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -158,6 +158,7 @@ function loadSensitivePengurusSessionCache() {
     }
     if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
     if (typeof loadPengurusContactInboxSessionCache === 'function') loadPengurusContactInboxSessionCache();
+    if (typeof loadPengurusPrintAssetsSessionCache === 'function') loadPengurusPrintAssetsSessionCache();
     populateIzinMonthOptions();
     populatePemberiIzinDatalist();
   } catch (e) {}
@@ -182,7 +183,8 @@ function showAuthGate() {
   const gate = document.getElementById('authGateSection');
   if (gate) gate.classList.remove('hidden');
   const main = document.getElementById('mainWorkspaceSection');
-  if (main) main.classList.remove('hidden');
+  if (main) main.classList.add('hidden');
+  setPengurusNavVisible(false);
   setTimeout(() => {
     const inp = document.getElementById('inputPasswordPengurus');
     if (inp) inp.focus();
@@ -191,6 +193,7 @@ function showAuthGate() {
 
 function showWorkspace() {
   isPengurusLoggedIn = true;
+  loadOfflineFirstData();
   loadSensitivePengurusSessionCache();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.classList.add('hidden');
@@ -200,6 +203,7 @@ function showWorkspace() {
   if (gate) gate.classList.add('hidden');
   const main = document.getElementById('mainWorkspaceSection');
   if (main) main.classList.remove('hidden');
+  setPengurusNavVisible(true);
   updateNakalBadge();
   updateTakzirBadgeCount();
   updateKontrolBadgeCount();
@@ -329,6 +333,7 @@ function loadOfflineFirstData() {
     populateIzinSantriDropdown();
     if (typeof loadPengurusPaymentSessionCache === 'function') loadPengurusPaymentSessionCache();
     if (typeof loadPengurusContactInboxSessionCache === 'function') loadPengurusContactInboxSessionCache();
+    if (typeof loadPengurusPrintAssetsSessionCache === 'function') loadPengurusPrintAssetsSessionCache();
     populateIzinMonthOptions();
     if (typeof populateNakalTakzirPeriodeOptions === 'function') populateNakalTakzirPeriodeOptions();
     populatePemberiIzinDatalist();
@@ -559,6 +564,7 @@ function startPengurusDataListeners() {
     if (typeof attachPengurusPaymentListeners === 'function') attachPengurusPaymentListeners();
     if (typeof attachPengurusApprovalListeners === 'function') attachPengurusApprovalListeners();
     if (typeof attachPengurusContactInboxListeners === 'function') attachPengurusContactInboxListeners();
+    if (typeof attachPengurusPrintAssetsListeners === 'function') attachPengurusPrintAssetsListeners();
 
   } catch (err) {
     console.error('Firebase error pengurus:', err);
