@@ -635,13 +635,13 @@ function switchTab(tab) {
   if (!isPengurusLoggedIn) return;
   activeTab = tab;
   toggleMobileSidebarPengurus(false);
-  const tabs = {
+  const tabs = Object.assign({
     izin: { btn: document.getElementById('tabBtnIzin'), panel: document.getElementById('panelIzin'), title: 'Surat Izin' },
     cuti: { btn: document.getElementById('tabBtnCuti'), panel: document.getElementById('panelCuti'), title: 'Izin Cuti' },
     kontrol: { btn: document.getElementById('tabBtnKontrol'), panel: document.getElementById('panelKontrol'), title: 'Kontrol >= 15%' },
     nakal: { btn: document.getElementById('tabBtnNakal'), panel: document.getElementById('panelNakal'), title: 'Meja Nakal' },
     takzir: { btn: document.getElementById('tabBtnTakzir'), panel: document.getElementById('panelTakzir'), title: 'Buku Takzir' },
-  };
+  }, typeof getPengurusExtraTabs === 'function' ? getPengurusExtraTabs() : {});
 
   const titleEl = document.getElementById('topbarPageTitlePengurus');
   if (titleEl && tabs[tab]) titleEl.textContent = tabs[tab].title;
@@ -668,6 +668,7 @@ function renderCurrentTab() {
   else if (activeTab === 'kontrol') renderKontrolList();
   else if (activeTab === 'nakal') renderNakalList();
   else if (activeTab === 'takzir') renderTakzirList();
+  else if (typeof renderPengurusExtraTab === 'function') renderPengurusExtraTab(activeTab);
 }
 
 let _pengurusToastTimer = null;

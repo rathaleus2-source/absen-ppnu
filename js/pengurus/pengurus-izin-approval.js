@@ -272,13 +272,13 @@ function updateIzinApprovalTierHint(days, pin) {
     return;
   }
   if (tier === 2) {
-    const waWarn = !cfg.lurahWa ? '<div class="mt-1 text-[10.5px] font-semibold text-rose-800">Nomor WA Lurah belum diisi (atur di tombol WA Pimpinan; jalur TTD basah/Portal tetap bisa).</div>' : '';
+    const waWarn = !cfg.lurahWa ? '<div class="mt-1 text-[10.5px] font-semibold text-rose-800">Nomor WA Lurah belum diisi (atur di menu Pengaturan Izin; jalur TTD basah/Portal tetap bisa).</div>' : '';
     box.className = 'text-[11px] px-2.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 leading-relaxed';
     box.innerHTML = `<b>Alur 2 Hari (Wajib ACC Lurah):</b> Setelah simpan, menunggu ACC <b>${escapeHtml(cfg.lurahNama)}</b> dulu sebelum santri bayar QRIS.${snapLine}${waWarn}`;
     return;
   }
   const missing = [!cfg.lurahWa ? 'Lurah' : '', !cfg.kepesantrenanWa ? 'Bidang Kepesantrenan' : ''].filter(Boolean);
-  const waWarn = missing.length ? `<div class="mt-1 text-[10.5px] font-semibold text-rose-800">Nomor WA ${escapeHtml(missing.join(' & '))} belum diisi (atur di tombol WA Pimpinan; jalur TTD basah/Portal tetap bisa).</div>` : '';
+  const waWarn = missing.length ? `<div class="mt-1 text-[10.5px] font-semibold text-rose-800">Nomor WA ${escapeHtml(missing.join(' & '))} belum diisi (atur di menu Pengaturan Izin; jalur TTD basah/Portal tetap bisa).</div>` : '';
   box.className = 'text-[11px] px-2.5 py-2 rounded-xl bg-teal-50 border border-teal-300 text-teal-950 leading-relaxed';
   box.innerHTML = `<b>Alur &ge; 3 Hari (Estafet 2 Pimpinan):</b> Wajib ACC <b>${escapeHtml(cfg.lurahNama)}</b> dulu &rarr; lanjut <b>${escapeHtml(cfg.kepesantrenanNama)}</b> &rarr; baru bayar QRIS.${snapLine}${waWarn}`;
 }
@@ -293,6 +293,7 @@ function attachPengurusApprovalListeners() {
   bindPengurusListener(db.ref(`${PPNUConfig.ROOT_PATH}/izinApprovalConfig`), snap => {
     izinApprovalConfigData = snap.exists() ? (snap.val() || {}) : { ...DEFAULT_IZIN_APPROVAL_CONFIG };
     updateApprovalConfigStatusPill();
+    if (typeof activeTab !== 'undefined' && activeTab === 'pengaturan') populateIzinApprovalConfigForm();
   });
 }
 
@@ -489,9 +490,7 @@ function tolakPimpinanIzin(izinId, stage) {
   );
 }
 
-function openModalIzinApprovalConfig() {
-  const modal = document.getElementById('modalIzinApprovalConfig');
-  if (!modal) return;
+function populateIzinApprovalConfigForm() {
   const cfg = getNormalizedIzinApprovalConfig();
   const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
   setVal('cfgAppLurahNama', cfg.lurahNama);
@@ -502,12 +501,15 @@ function openModalIzinApprovalConfig() {
   setVal('cfgAppKesiswaanMdnuNama', cfg.kesiswaanMdnuNama);
   const elAuto = document.getElementById('cfgAppAutoNotifyWa');
   if (elAuto) elAuto.checked = cfg.autoNotifyWa;
-  modal.classList.remove('hidden');
+}
+
+function openModalIzinApprovalConfig() {
+  if (typeof switchTab === 'function') switchTab('pengaturan');
+  populateIzinApprovalConfigForm();
 }
 
 function closeModalIzinApprovalConfig() {
-  const modal = document.getElementById('modalIzinApprovalConfig');
-  if (modal) modal.classList.add('hidden');
+  // Kamar penuh — tidak ada modal yang perlu ditutup
 }
 
 async function handleSaveIzinApprovalConfig(e) {

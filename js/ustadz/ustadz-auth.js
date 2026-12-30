@@ -3,20 +3,25 @@
  */
 function updateUstadzIdentityUI() {
   const chip = document.getElementById('ustadzNameChip');
+  const sideName = document.getElementById('ustadzSidebarName');
   const btnPin = document.getElementById('btnGantiPinUstadz');
+  const nama = (currentUstadzProfile && currentUstadzProfile.nama) ? currentUstadzProfile.nama : '';
   if (chip) {
-    if (currentUstadzProfile && currentUstadzProfile.nama) {
-      chip.textContent = '👤 ' + currentUstadzProfile.nama;
+    if (nama) {
+      chip.textContent = '👤 ' + nama;
       chip.classList.remove('hidden');
     } else {
       chip.classList.add('hidden');
     }
   }
+  if (sideName) {
+    sideName.textContent = nama || (isPiketModeUnlocked ? 'Mode Piket Admin' : 'Akun Ustadz');
+  }
   if (btnPin) {
     const adminUid = (window.PPNUConfig && window.PPNUConfig.ADMIN_UID) || '';
     const showPinBtn = Boolean(auth && auth.currentUser && auth.currentUser.uid !== adminUid);
     btnPin.classList.toggle('hidden', !showPinBtn);
-    btnPin.classList.toggle('inline-flex', showPinBtn);
+    btnPin.classList.toggle('flex', showPinBtn);
   }
 }
 
@@ -198,6 +203,7 @@ async function logoutAsatidz() {
 }
 
 function openModalGantiPinUstadz() {
+  if (typeof toggleMobileSidebarUstadz === 'function') toggleMobileSidebarUstadz(false);
   const m = document.getElementById('modalGantiPinUstadz');
   if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
 }
@@ -238,6 +244,7 @@ async function handleGantiPinUstadz(e) {
 }
 
 function handlePiketModeButton() {
+  if (typeof toggleMobileSidebarUstadz === 'function') toggleMobileSidebarUstadz(false);
   if (isPiketModeUnlocked) {
     if (confirm('Kunci Mode Piket? Sesi Admin akan keluar dan Anda perlu login ulang sebagai Ustadz.')) lockPiketMode();
   } else {
@@ -316,11 +323,18 @@ function syncPiketModeUI() {
 
   if (btn) {
     btn.className = isPiketModeUnlocked
-      ? 'min-h-[40px] px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-white transition flex items-center gap-1.5'
-      : 'min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition flex items-center gap-1.5';
+      ? 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200'
+      : 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
     btn.innerHTML = isPiketModeUnlocked
-      ? '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg><span class="hidden sm:inline">Mode Piket</span>'
-      : '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg><span class="hidden sm:inline">Piket</span>';
+      ? '<svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg><span class="sidebar-text truncate">Kunci Mode Piket</span>'
+      : '<svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg><span class="sidebar-text truncate">Buka Mode Piket</span>';
+  }
+  const roleBadge = document.getElementById('ustadzSidebarRoleBadge');
+  if (roleBadge) {
+    roleBadge.textContent = isPiketModeUnlocked ? 'Mode Piket' : 'Pengajar';
+    roleBadge.className = isPiketModeUnlocked
+      ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0'
+      : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
   }
   _lastEvalMinuteKey = '';
   if (iconLock) iconLock.innerText = isPiketModeUnlocked ? '🔓' : '🔒';

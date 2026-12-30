@@ -135,14 +135,16 @@ function attachPengurusPaymentListeners() {
     santriContactsMap = snap.val() || {};
     try { sessionStorage.setItem('ppnu_cached_santriContacts', JSON.stringify(santriContactsMap)); } catch (_) {}
     updateSantriContactsBadge();
-    const modal = document.getElementById('modalSantriContacts');
-    if (modal && !modal.classList.contains('hidden')) {
+    if (typeof activeTab !== 'undefined' && activeTab === 'kontak') {
       renderSantriContactsList();
     }
   });
   bindPengurusListener(db.ref(`${root}/izinPaymentConfig`), snap => {
     izinPaymentConfigData = snap.exists() ? (snap.val() || {}) : { ...DEFAULT_IZIN_PAYMENT_CONFIG };
     updateQrisConfigStatusPill();
+    if (typeof activeTab !== 'undefined' && activeTab === 'pengaturan') {
+      populateIzinPaymentConfigForm();
+    }
   });
 }
 
@@ -466,18 +468,14 @@ function renderIzinPaymentActionButtons(item, sId) {
   `;
 }
 
-// ================= MODAL BUKU KONTAK WA SANTRI (PRIVAT) =================
+// ================= BUKU KONTAK WA SANTRI (KAMAR PENUH) =================
 function openModalSantriContacts() {
-  const modal = document.getElementById('modalSantriContacts');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  setSantriContactsFeedback('');
-  renderSantriContactsList();
+  if (typeof switchTab === 'function') switchTab('kontak');
+  if (typeof setPengurusKontakSubTab === 'function') setPengurusKontakSubTab('contacts');
 }
 
 function closeModalSantriContacts() {
-  const modal = document.getElementById('modalSantriContacts');
-  if (modal) modal.classList.add('hidden');
+  // Kamar penuh — tidak ada modal yang perlu ditutup
 }
 
 function toggleSantriContactsBulkBox() {
@@ -681,10 +679,8 @@ async function handleBulkImportSantriContacts() {
   }
 }
 
-// ================= MODAL PENGATURAN QRIS & TARIF IZIN =================
-function openModalIzinPaymentConfig() {
-  const modal = document.getElementById('modalIzinPaymentConfig');
-  if (!modal) return;
+// ================= PENGATURAN QRIS & TARIF IZIN (KAMAR PENUH) =================
+function populateIzinPaymentConfigForm() {
   const cfg = getNormalizedIzinPaymentConfig();
   const elEn = document.getElementById('cfgIzinQrisEnabled');
   const elNom = document.getElementById('cfgIzinNominalDefault');
@@ -701,12 +697,15 @@ function openModalIzinPaymentConfig() {
   if (elBotMdnu) elBotMdnu.value = cfg.waBotMdnuDisplay;
   if (elIns) elIns.value = cfg.instruksiBayar;
   updateCfgQrisPreview();
-  modal.classList.remove('hidden');
+}
+
+function openModalIzinPaymentConfig() {
+  if (typeof switchTab === 'function') switchTab('pengaturan');
+  populateIzinPaymentConfigForm();
 }
 
 function closeModalIzinPaymentConfig() {
-  const modal = document.getElementById('modalIzinPaymentConfig');
-  if (modal) modal.classList.add('hidden');
+  // Kamar penuh — tidak ada modal yang perlu ditutup
 }
 
 function updateCfgQrisPreview() {
@@ -781,6 +780,6 @@ async function handleSaveIzinPaymentConfig(e) {
     console.error('Gagal simpan izinPaymentConfig:', err);
     showToast('Gagal menyimpan pengaturan QRIS ke Cloud', '❌');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Simpan Pengaturan'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Simpan Pengaturan QRIS'; }
   }
 }

@@ -229,14 +229,14 @@ function renderSessionPills(force = false) {
   }
 
   if (access.restricted) {
-    container.className = 'flex flex-wrap gap-1.5 md:justify-end';
+    container.className = 'flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:flex-wrap md:justify-end';
     if (keys.length === 0) {
       container.innerHTML = `<div class="text-[11px] font-semibold text-slate-500 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">Tidak ada jadwal mengajar hari ini</div>`;
       _lastSessionPillsSig = sig;
       return;
     }
   } else {
-    container.className = 'grid grid-cols-4 sm:grid-cols-8 gap-1 md:w-[580px]';
+    container.className = 'flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:flex-wrap md:justify-end';
   }
 
   container.innerHTML = keys.map(k => {
@@ -248,10 +248,9 @@ function renderSessionPills(force = false) {
     const liveDot = isLive
       ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-200' : 'bg-emerald-500'} animate-pulse shrink-0"></span>`
       : '';
-    const sizeCls = access.restricted ? 'px-3.5' : 'px-1';
     const shortLbl = (typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(k, currentDateISO).short : SESSION_META[k].short);
     return `
-      <button type="button" onclick="pilihSesiManual('${k}')" class="touch-target py-2 ${sizeCls} rounded-xl text-[11px] sm:text-xs transition active:scale-95 flex items-center justify-center gap-1 ${activeCls}">
+      <button type="button" onclick="pilihSesiManual('${k}')" class="touch-target min-w-[72px] shrink-0 whitespace-nowrap py-2 px-3 rounded-xl text-[11px] sm:text-xs transition active:scale-95 flex items-center justify-center gap-1.5 ${activeCls}">
         ${liveDot}
         <span>${shortLbl}</span>
       </button>

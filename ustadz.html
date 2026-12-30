@@ -104,11 +104,17 @@
         </button>
       </div>
 
-      <!-- Context Strip -->
+      <!-- Context Strip (Identitas Akun + Sesi Aktif) -->
       <div class="sidebar-meta-card px-3 pt-3 shrink-0">
-        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-          <span id="sessionBadgeTop" class="text-[11px] font-semibold text-slate-200 truncate">Memuat sesi...</span>
-          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3 py-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="ustadzSidebarName" class="text-xs font-extrabold text-white truncate">Akun Ustadz</span>
+            <span id="ustadzSidebarRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">Pengajar</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/70">
+            <span id="sessionBadgeTop" class="text-[11px] font-semibold text-slate-300 truncate">Memuat sesi...</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          </div>
         </div>
       </div>
 
@@ -131,6 +137,20 @@
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             <span class="sidebar-text truncate">Rekap &amp; Jadwal</span>
             <span id="iconLockRekap" class="sidebar-text ml-auto text-[10px] font-mono text-slate-400">Kunci</span>
+          </button>
+        </div>
+
+        <div class="space-y-1 pt-2 border-t border-slate-800">
+          <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Akun &amp; Akses
+          </div>
+          <button type="button" id="btnTogglePiketMode" onclick="handlePiketModeButton()" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white" title="Buka / Kunci Mode Piket Pengelola">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <span class="sidebar-text truncate">Buka Mode Piket</span>
+          </button>
+          <button type="button" id="btnGantiPinUstadz" onclick="openModalGantiPinUstadz()" class="hidden sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white" title="Ganti PIN Pribadi" aria-label="Ganti PIN Pribadi">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+            <span class="sidebar-text truncate">Ganti PIN Pribadi</span>
           </button>
         </div>
       </nav>
@@ -171,31 +191,26 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div class="hidden sm:flex bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 items-center gap-1.5">
+          <div class="bg-slate-100 border border-slate-200 rounded-lg px-2 sm:px-3 py-1.5 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
-            <span id="liveClockWIB" class="text-xs font-mono font-bold text-slate-800 whitespace-nowrap">--:--:-- WIB</span>
+            <span id="liveClockWIB" class="text-[11px] sm:text-xs font-mono font-bold text-slate-800 whitespace-nowrap">--:--:-- WIB</span>
           </div>
-          <span id="ustadzNameChip" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 max-w-[140px] truncate"></span>
-          <button type="button" id="btnGantiPinUstadz" onclick="openModalGantiPinUstadz()" class="hidden min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold transition items-center gap-1" title="Ganti PIN Pribadi" aria-label="Ganti PIN Pribadi">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-          </button>
-          <button type="button" id="btnTogglePiketMode" onclick="handlePiketModeButton()" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition flex items-center gap-1.5" title="Buka / Kunci Mode Piket Pengelola">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span class="hidden sm:inline">Piket</span>
-          </button>
         </div>
       </header>
 
-      <!-- ================= STATUS SESI & GEMBOK KELAS ================= -->
+      <!-- ================= STATUS SESI, IDENTITAS AKUN & GEMBOK KELAS ================= -->
       <div id="sessionBanner" class="bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-3 sm:px-6 py-2 text-xs">
-        <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <div class="flex items-center gap-2 font-semibold min-w-0">
             <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0" id="sessionPulse"></span>
             <span id="sessionStatusText" class="truncate">Sesi Pelajaran 1 (18:30 - 19:40 WIB)</span>
           </div>
-          <span id="lockBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
-            Buka Kelas
-          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="ustadzNameChip" class="hidden inline-flex items-center px-2 py-0.5 rounded-full bg-white/90 border border-emerald-300 text-[10px] font-bold text-emerald-900 max-w-[180px] truncate"></span>
+            <span id="lockBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+              Buka Kelas
+            </span>
+          </div>
         </div>
       </div>
 
@@ -210,7 +225,7 @@
           <label for="inputTanggalUstadz" class="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0">Tanggal &amp; Sesi</label>
           <input type="date" id="inputTanggalUstadz" onchange="ubahTanggalUstadz()" title="Pilih Tanggal Presensi" aria-label="Pilih Tanggal Presensi" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
-        <div class="grid grid-cols-5 gap-1 md:w-[440px]" id="sessionSelector">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:flex-wrap md:justify-end" id="sessionSelector">
           <!-- Dirender oleh JS: subuh (Pagi), sore, pel1, pel2, pel3 -->
         </div>
       </section>
@@ -756,9 +771,9 @@
   <script src="js/initial-seed.js?v=2.0.4"></script>
   <script src="js/ustadz/ustadz-guards.js?v=2.9.1"></script>
   <script src="js/ustadz/ustadz-core.js?v=2.9.3"></script>
-  <script src="js/ustadz/ustadz-auth.js?v=2.6.9"></script>
+  <script src="js/ustadz/ustadz-auth.js?v=2.9.5"></script>
   <script src="js/ustadz/ustadz-santri-progress.js?v=2.9.3"></script>
-  <script src="js/ustadz/ustadz-santri.js?v=2.9.3"></script>
+  <script src="js/ustadz/ustadz-santri.js?v=2.9.5"></script>
   <script src="js/ustadz/ustadz-asatidz.js?v=2.7.3"></script>
   <script src="js/ustadz/ustadz-rekap-jadwal.js?v=2.6.8"></script>
 </body>

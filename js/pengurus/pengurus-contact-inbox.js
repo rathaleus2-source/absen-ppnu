@@ -40,8 +40,7 @@ function attachPengurusContactInboxListeners() {
     santriContactInboxMap = snap.val() || {};
     try { sessionStorage.setItem(CONTACT_INBOX_CACHE_KEY, JSON.stringify(santriContactInboxMap)); } catch (_) {}
     updateContactInboxBadge();
-    const modal = document.getElementById('modalContactInbox');
-    if (modal && !modal.classList.contains('hidden')) renderContactInboxModal();
+    if (typeof activeTab !== 'undefined' && activeTab === 'kontak') renderContactInboxModal();
   });
 }
 
@@ -67,18 +66,14 @@ function updateContactInboxBadge() {
 }
 
 function openModalContactInbox(initialView = 'inbox') {
-  const modal = document.getElementById('modalContactInbox');
-  if (!modal) return;
   contactInboxView = initialView === 'vcf' ? 'vcf' : 'inbox';
   contactInboxEditingEntryId = '';
-  setContactInboxFeedback('');
-  modal.classList.remove('hidden');
-  renderContactInboxModal();
+  if (typeof switchTab === 'function') switchTab('kontak');
+  if (typeof setPengurusKontakSubTab === 'function') setPengurusKontakSubTab(contactInboxView);
+  else renderContactInboxModal();
 }
 
 function closeModalContactInbox() {
-  const modal = document.getElementById('modalContactInbox');
-  if (modal) modal.classList.add('hidden');
   contactInboxEditingEntryId = '';
 }
 
@@ -98,7 +93,12 @@ function setContactInboxFeedback(msg, isError = false) {
 }
 
 function setContactInboxView(view) {
-  contactInboxView = view === 'vcf' ? 'vcf' : 'inbox';
+  const next = view === 'vcf' ? 'vcf' : 'inbox';
+  contactInboxView = next;
+  if (typeof setPengurusKontakSubTab === 'function') {
+    setPengurusKontakSubTab(next);
+    return;
+  }
   setContactInboxFeedback('');
   renderContactInboxModal();
 }
@@ -156,6 +156,10 @@ function changeInboxMatchedPin(entryId, newPin) {
 }
 
 function renderContactInboxModal() {
+  if (typeof setPengurusKontakSubTab === 'function') {
+    setPengurusKontakSubTab(typeof pengurusKontakSubTab === 'string' ? pengurusKontakSubTab : contactInboxView);
+    return;
+  }
   const btnInbox = document.getElementById('btnTabContactInbox');
   const btnVcf = document.getElementById('btnTabContactVcf');
   const panelInbox = document.getElementById('panelContactInboxTab');
