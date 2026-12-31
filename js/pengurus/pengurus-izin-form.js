@@ -595,7 +595,7 @@ function handleSimpanSuratIzin(e) {
   const normSantriWa = rawSantriWa ? normalizeWaNumber(rawSantriWa) : '';
 
   if (rawSantriWa && !normSantriWa) {
-    showToast('Format nomor WA santri tidak valid (pakai 08xx / 628xx).', '⚠️');
+    showToast('Format nomor WA santri tidak valid (gunakan 08xx atau kode negara seperti +62 / +1).', '⚠️');
     return;
   }
 

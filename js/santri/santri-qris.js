@@ -16,10 +16,17 @@ let santriQrisToastTimer = null;
 
 function normalizeSantriWaFallback(raw) {
   if (typeof normalizeWaNumber === 'function') return normalizeWaNumber(raw);
-  const digits = String(raw || '').replace(/[^\d]/g, '');
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const hasExplicitPlus = trimmed.startsWith('+');
+  let digits = trimmed.replace(/[^\d]/g, '');
   if (!digits) return '';
-  const norm = digits.startsWith('0') ? '62' + digits.slice(1) : (digits.startsWith('8') ? '62' + digits : digits);
-  return (norm.startsWith('62') && norm.length >= 10 && norm.length <= 15) ? norm : '';
+  if (!hasExplicitPlus && digits.startsWith('00')) digits = digits.slice(2);
+  else if (!hasExplicitPlus && digits.startsWith('0')) digits = '62' + digits.slice(1);
+  if (digits.startsWith('620')) digits = '62' + digits.slice(3);
+  if (!digits || digits.startsWith('0')) return '';
+  const minLen = digits.startsWith('62') ? 10 : 8;
+  return (digits.length >= minLen && digits.length <= 15) ? digits : '';
 }
 
 function getNormalizedSantriQrisConfig(overrideSrc) {
@@ -50,7 +57,7 @@ function formatWaReadable(waDigits) {
   if (clean.startsWith('62')) {
     return '+62 ' + clean.slice(2).replace(/(\d{3})(\d{4})(\d+)/, '$1-$2-$3');
   }
-  return clean;
+  return '+' + clean;
 }
 
 function updateSantriQrisVisibility() {

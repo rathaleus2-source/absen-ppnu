@@ -55,10 +55,17 @@ function isIzinApprovalRejected(item) {
 
 function normalizeWaFallback(raw) {
   if (typeof normalizeWaNumber === 'function') return normalizeWaNumber(raw);
-  const digits = String(raw || '').replace(/[^\d]/g, '');
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const hasExplicitPlus = trimmed.startsWith('+');
+  let digits = trimmed.replace(/[^\d]/g, '');
   if (!digits) return '';
-  const norm = digits.startsWith('0') ? '62' + digits.slice(1) : (digits.startsWith('8') ? '62' + digits : digits);
-  return (norm.startsWith('62') && norm.length >= 10 && norm.length <= 15) ? norm : '';
+  if (!hasExplicitPlus && digits.startsWith('00')) digits = digits.slice(2);
+  else if (!hasExplicitPlus && digits.startsWith('0')) digits = '62' + digits.slice(1);
+  if (digits.startsWith('620')) digits = '62' + digits.slice(3);
+  if (!digits || digits.startsWith('0')) return '';
+  const minLen = digits.startsWith('62') ? 10 : 8;
+  return (digits.length >= minLen && digits.length <= 15) ? digits : '';
 }
 
 function getNormalizedIzinApprovalConfig(overrideSrc) {
@@ -520,8 +527,8 @@ async function handleSaveIzinApprovalConfig(e) {
   const lurahWa = rawLurahWa ? normalizeWaFallback(rawLurahWa) : '';
   const rawKepWa = String(document.getElementById('cfgAppKepWa')?.value || '').trim();
   const kepesantrenanWa = rawKepWa ? normalizeWaFallback(rawKepWa) : '';
-  if (rawLurahWa && !lurahWa) { showToast('Nomor WA Lurah tidak valid (gunakan awalan 08xx / 628xx).', '⚠️'); return; }
-  if (rawKepWa && !kepesantrenanWa) { showToast('Nomor WA Bidang Kepesantrenan tidak valid (gunakan awalan 08xx / 628xx).', '⚠️'); return; }
+  if (rawLurahWa && !lurahWa) { showToast('Nomor WA Lurah tidak valid (gunakan 08xx atau kode negara seperti +62 / +1).', '⚠️'); return; }
+  if (rawKepWa && !kepesantrenanWa) { showToast('Nomor WA Bidang Kepesantrenan tidak valid (gunakan 08xx atau kode negara seperti +62 / +1).', '⚠️'); return; }
 
   const payload = {
     lurahNama: String(document.getElementById('cfgAppLurahNama')?.value || '').trim() || DEFAULT_IZIN_APPROVAL_CONFIG.lurahNama,

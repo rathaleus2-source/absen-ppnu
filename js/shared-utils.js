@@ -25,18 +25,22 @@ function escapeJs(str) {
 }
 
 function normalizeWaNumber(raw) {
-  let digits = String(raw || '').replace(/[^0-9]/g, '');
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const hasExplicitPlus = trimmed.startsWith('+');
+  let digits = trimmed.replace(/[^0-9]/g, '');
   if (!digits) return '';
-  if (digits.startsWith('0')) {
+  if (!hasExplicitPlus && digits.startsWith('00')) {
+    digits = digits.slice(2);
+  } else if (!hasExplicitPlus && digits.startsWith('0')) {
     digits = '62' + digits.slice(1);
-  } else if (digits.startsWith('8') && digits.length >= 9 && digits.length <= 13) {
-    digits = '62' + digits;
-  } else if (digits.startsWith('620')) {
+  }
+  if (digits.startsWith('620')) {
     digits = '62' + digits.slice(3);
   }
-  if (!digits.startsWith('62') || digits.length < 10 || digits.length > 15) {
-    return '';
-  }
+  if (!digits || digits.startsWith('0')) return '';
+  const minLen = digits.startsWith('62') ? 10 : 8;
+  if (digits.length < minLen || digits.length > 15) return '';
   return digits;
 }
 

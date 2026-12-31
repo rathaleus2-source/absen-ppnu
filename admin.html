@@ -1408,7 +1408,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             <div>
               <label for="inputWaWhitelist" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Nomor WA Whitelist Uji Coba (pisahkan koma)</label>
-              <input type="text" id="inputWaWhitelist" placeholder="081234567890, 0857..." class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-slate-900">
+              <input type="text" id="inputWaWhitelist" placeholder="081234567890, +12025550147..." class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-slate-900">
             </div>
             <div>
               <label for="inputWaPortalUrl" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Link Portal Ustadz di Pesan</label>
@@ -1455,7 +1455,7 @@
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
             <h2 class="text-sm font-extrabold text-slate-900">Buku Kontak WA Asatidz (Privat)</h2>
-            <p class="text-[11px] text-slate-600">Tersimpan di node privat Firebase (tertutup dari publik). Format 08xx otomatis diubah ke 628xx.</p>
+            <p class="text-[11px] text-slate-600">Tersimpan di node privat Firebase (tertutup dari publik). Mendukung lokal (08xx &rarr; 628xx) &amp; internasional (+1, +60, dll.).</p>
           </div>
           <div class="flex items-center gap-2">
             <span id="countWaContactsFilled" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-white text-emerald-900 border border-emerald-300">0 / 0 Terisi WA</span>
@@ -1466,8 +1466,8 @@
         </div>
 
         <div id="waBulkImportBox" class="hidden p-4 bg-slate-50/70 border-b border-slate-200 space-y-2.5">
-          <label for="inputWaBulkPaste" class="block text-xs font-bold text-slate-800">Tempel Daftar Kontak (1 baris = <span class="font-mono">Nama Ustadz | 08123456789</span>)</label>
-          <textarea id="inputWaBulkPaste" rows="4" placeholder="Ust. M. Suwandi N.H., S.Ag. | 081234567890&#10;Ust. Samito Manurung, M.S.I. | 085712345678" class="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs font-mono text-slate-900"></textarea>
+          <label for="inputWaBulkPaste" class="block text-xs font-bold text-slate-800">Tempel Daftar Kontak (1 baris = <span class="font-mono">Nama Ustadz | 08123456789</span> atau <span class="font-mono">+12025550147</span>)</label>
+          <textarea id="inputWaBulkPaste" rows="4" placeholder="Ust. M. Suwandi N.H., S.Ag. | 081234567890&#10;Ust. Samito Manurung, M.S.I. | +12025550147" class="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs font-mono text-slate-900"></textarea>
           <div class="flex items-center justify-end gap-2">
             <button type="button" onclick="toggleWaBulkImportBox()" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">Tutup</button>
             <button type="button" onclick="handleBulkImportWaContacts()" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Impor &amp; Simpan Semua</button>
@@ -1836,7 +1836,7 @@
 
   <script src="js/config.js?v=2.6.6"></script>
   <script src="js/asrama-putri-rules.js?v=2.9.3"></script>
-  <script src="js/shared-utils.js?v=2.9.2"></script>
+  <script src="js/shared-utils.js?v=2.9.6"></script>
   <script src="js/asatidz-schedule.js?v=2.7.2"></script>
   <script src="js/session-rules.js?v=2.9.1"></script>
   <script src="js/session-cell-eval.js?v=2.9.3"></script>
@@ -1854,7 +1854,7 @@
   <script src="js/admin/admin-santri.js?v=2.8.7"></script>
   <script src="js/admin/admin-libur.js?v=2.9.1"></script>
   <script src="js/admin/admin-security.js?v=2.8.1"></script>
-  <script src="js/admin/admin-wa-contacts.js?v=2.7.1"></script>
+  <script src="js/admin/admin-wa-contacts.js?v=2.9.6"></script>
   <script src="js/admin/admin-ai-actions.js?v=2.9.1"></script>
   <script src="js/admin/admin-ai.js?v=2.7.3"></script>
 </body>

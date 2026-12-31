@@ -556,7 +556,7 @@ function renderSantriContactsList() {
           <div class="text-[10.5px] text-slate-500 mt-0.5">${escapeHtml(r.kelas)} &bull; Km. ${escapeHtml(r.kamar || '-')}</div>
         </div>
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
-          <input type="tel" id="scWa_${safePin}" value="${escapeHtml(r.wa)}" placeholder="WA Santri (08xx)" aria-label="Nomor WA Santri ${escapeHtml(r.nama)}"
+          <input type="tel" id="scWa_${safePin}" value="${escapeHtml(r.wa)}" placeholder="WA Santri (08xx / +kode)" aria-label="Nomor WA Santri ${escapeHtml(r.nama)}"
             class="w-full sm:w-36 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900">
           <input type="tel" id="scWali_${safePin}" value="${escapeHtml(r.waWali)}" placeholder="WA Wali (opsional)" aria-label="Nomor WA Wali ${escapeHtml(r.nama)}"
             class="w-full sm:w-36 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800">
@@ -598,11 +598,11 @@ async function saveSingleSantriContact(pin, nama) {
   const normWa = rawWa.trim() ? normalizeWaNumber(rawWa) : '';
   const normWali = rawWali.trim() ? normalizeWaNumber(rawWali) : '';
   if (rawWa.trim() && !normWa) {
-    setSantriContactsFeedback(`Format WA santri "${rawWa}" tidak valid. Pakai 08xx atau 628xx.`, true);
+    setSantriContactsFeedback(`Format WA santri "${rawWa}" tidak valid. Gunakan 08xx (lokal) atau kode negara seperti +62 / +1.`, true);
     return;
   }
   if (rawWali.trim() && !normWali) {
-    setSantriContactsFeedback(`Format WA wali "${rawWali}" tidak valid. Pakai 08xx atau 628xx.`, true);
+    setSantriContactsFeedback(`Format WA wali "${rawWali}" tidak valid. Gunakan 08xx (lokal) atau kode negara seperti +62 / +1.`, true);
     return;
   }
 
@@ -632,7 +632,7 @@ async function handleBulkImportSantriContacts() {
   const raw = document.getElementById('inputSantriContactsBulk')?.value || '';
   const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lines.length === 0) {
-    setSantriContactsFeedback('Tempel daftar "PIN | 08xx" terlebih dahulu.', true);
+    setSantriContactsFeedback('Tempel daftar "PIN | Nomor WA" terlebih dahulu.', true);
     return;
   }
 
@@ -665,7 +665,7 @@ async function handleBulkImportSantriContacts() {
   });
 
   if (saved === 0) {
-    setSantriContactsFeedback('Tidak ada baris valid. Contoh format: 1UA05 | 081234567890', true);
+    setSantriContactsFeedback('Tidak ada baris valid. Contoh format: 1UA05 | 081234567890 atau +12025550147', true);
     return;
   }
 
@@ -748,11 +748,11 @@ async function handleSaveIzinPaymentConfig(e) {
   const instruksiBayar = String(document.getElementById('cfgIzinInstruksi')?.value || '').trim();
 
   if (rawWaBot && !waBotDisplay) {
-    showToast('Nomor WA Bot Asrama tidak valid. Gunakan awalan 08xx atau 628xx.', '⚠️');
+    showToast('Nomor WA Bot Asrama tidak valid. Gunakan 08xx (lokal) atau kode negara (+62 / +1).', '⚠️');
     return;
   }
   if (rawWaBotMdnu && !waBotMdnuDisplay) {
-    showToast('Nomor WA Bot MDNU tidak valid. Gunakan awalan 08xx atau 628xx.', '⚠️');
+    showToast('Nomor WA Bot MDNU tidak valid. Gunakan 08xx (lokal) atau kode negara (+62 / +1).', '⚠️');
     return;
   }
 

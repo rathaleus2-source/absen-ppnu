@@ -21,10 +21,17 @@ const WA_DEFAULT_CONFIG = {
 
 function waNormPhone(raw) {
   if (typeof normalizeWaNumber === 'function') return normalizeWaNumber(raw);
-  let d = String(raw || '').replace(/[^0-9]/g, '');
-  if (d.startsWith('0')) d = '62' + d.slice(1);
-  else if (d.startsWith('8') && d.length >= 9 && d.length <= 13) d = '62' + d;
-  return (d.startsWith('62') && d.length >= 10 && d.length <= 15) ? d : '';
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const hasExplicitPlus = trimmed.startsWith('+');
+  let d = trimmed.replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (!hasExplicitPlus && d.startsWith('00')) d = d.slice(2);
+  else if (!hasExplicitPlus && d.startsWith('0')) d = '62' + d.slice(1);
+  if (d.startsWith('620')) d = '62' + d.slice(3);
+  if (!d || d.startsWith('0')) return '';
+  const minLen = d.startsWith('62') ? 10 : 8;
+  return (d.length >= minLen && d.length <= 15) ? d : '';
 }
 
 function waTeacherKey(name) {
@@ -293,7 +300,7 @@ function renderWaContactsList() {
           ${statusChip}
         </div>
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-          <input type="tel" id="waInp_${safeKey}" value="${safeWa}" placeholder="08xx / 628xx" aria-label="Nomor WA ${safeName}"
+          <input type="tel" id="waInp_${safeKey}" value="${safeWa}" placeholder="08xx / +62 / +1..." aria-label="Nomor WA ${safeName}"
             class="w-full sm:w-40 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600">
           <label class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer shrink-0">
             <input type="checkbox" id="waChk_${safeKey}" ${r.remindEnabled ? 'checked' : ''} class="rounded text-emerald-700">
@@ -328,7 +335,7 @@ async function saveSingleWaContact(teacherKey, teacherName) {
 
   const normalized = waNormPhone(rawVal);
   if (!normalized) {
-    setWaFeedback(`Format nomor WA "${rawVal}" tidak valid. Gunakan awalan 08... atau 628...`, true);
+    setWaFeedback(`Format nomor WA "${rawVal}" tidak valid. Gunakan 08xx (lokal) atau kode negara seperti +62 / +1.`, true);
     return;
   }
 
@@ -347,7 +354,7 @@ async function handleBulkImportWaContacts() {
   if (!db) return;
   const rawText = document.getElementById('inputWaBulkPaste')?.value || '';
   const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (lines.length === 0) { setWaFeedback('Tempel daftar "Nama | 08xx" terlebih dahulu.', true); return; }
+  if (lines.length === 0) { setWaFeedback('Tempel daftar "Nama | Nomor WA" terlebih dahulu.', true); return; }
 
   const masterRows = getMergedWaTeacherRows();
   const root = getDbRoot();
@@ -374,7 +381,7 @@ async function handleBulkImportWaContacts() {
     validCount++;
   });
 
-  if (validCount === 0) { setWaFeedback('Tidak ada baris valid. Gunakan format: Nama Ustadz | 08123456789', true); return; }
+  if (validCount === 0) { setWaFeedback('Tidak ada baris valid. Gunakan format: Nama Ustadz | 08123456789 atau +12025550147', true); return; }
   try {
     await db.ref().update(updates);
     const ta = document.getElementById('inputWaBulkPaste');
