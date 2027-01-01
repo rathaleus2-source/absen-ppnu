@@ -54,6 +54,17 @@ function sanitizeTeacherKey(name) {
     .slice(0, 100);
 }
 
+function normalizeTeacherMatchKey(name) {
+  return String(name || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^\s*(?:ustadzah|ustadz|ustz|ust)\.?\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[.,\s]+$/g, '')
+    .trim()
+    .toLowerCase();
+}
+
 function getNormalizedSemesterConfig(rawConfig) {
   const src = rawConfig !== undefined
     ? rawConfig
@@ -482,6 +493,7 @@ const PPNUShared = {
   escapeJs,
   normalizeWaNumber,
   sanitizeTeacherKey,
+  normalizeTeacherMatchKey,
   getNormalizedSemesterConfig,
   copyTextWithFallback,
   PPNUHolidayHelper,
@@ -497,6 +509,7 @@ if (typeof window !== 'undefined') {
   window.escapeJs = escapeJs;
   window.normalizeWaNumber = normalizeWaNumber;
   window.sanitizeTeacherKey = sanitizeTeacherKey;
+  window.normalizeTeacherMatchKey = normalizeTeacherMatchKey;
   window.getNormalizedSemesterConfig = getNormalizedSemesterConfig;
   window.copyTextWithFallback = copyTextWithFallback;
   window.PPNUHolidayHelper = PPNUHolidayHelper;

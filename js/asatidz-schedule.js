@@ -56,7 +56,7 @@
     slot('KAMIS_pagi_ASRAMA_bandongan', 'KAMIS', 'pagi', 'ASRAMA', 'Bandongan Pagi', 'Ngaji Bandongan', ['Ust. Samito Manurung, M.S.I.'], { tipe: 'bandongan', kelompok: 'Putra' }),
     slot('SABTU_pagi_ASRAMA_bandongan', 'SABTU', 'pagi', 'ASRAMA', 'Bandongan Pagi', 'Ngaji Bandongan', ['Ust. Dr. Jeihan Ali A, M.E.I.'], { tipe: 'bandongan', kelompok: 'Putra' }),
 
-    slot('SABTU_pagi_1UA_sorogan_tafsir', 'SABTU', 'pagi', '1UA', '1 Ulya A (2 Kelompok)', "Sorogan Ma'a Tafsir", ['Ust. Oki', 'Ust. M. Suwandi N.H., S.Ag.'], { tipe: 'sorogan', kelompok: 'Putra' }),
+    slot('SABTU_pagi_1UA_sorogan_tafsir', 'SABTU', 'pagi', '1UA', '1 Ulya A (2 Kelompok)', "Sorogan Ma'a Tafsir", ['Ust. Muh. Baihaqi, M.Ag.', 'Ust. M. Suwandi N.H., S.Ag.'], { tipe: 'sorogan', kelompok: 'Putra' }),
 
     slot('SENIN_pagi_QURAN', 'SENIN', 'pagi', 'QURAN', "Ngaji Qur'an Pagi", "Ngaji Al-Qur'an", ['Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Alfan'], { tipe: 'quran', kelompok: 'Putra' }),
     slot('SELASA_pagi_QURAN', 'SELASA', 'pagi', 'QURAN', "Ngaji Qur'an Pagi", "Ngaji Al-Qur'an", ['Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Alfan'], { tipe: 'quran', kelompok: 'Putra' }),
@@ -75,7 +75,7 @@
     slot('MINGGU_sore_1UA', 'MINGGU', 'sore', '1UA', '1 Ulya A', 'Qawaid Fiqih', ['Ust. Dr. Muh Hasyim AH, M.Hum.']),
     slot('MINGGU_jam1_1UA', 'MINGGU', 'jam1', '1UA', '1 Ulya A', 'Sorogan', ['Ust. Farhan Yasin, S.H.', 'Ust. Wahyu Al-Hadi, S.Pd.', 'Ust. Nur Wahid, S.Hum.', 'Ust. Ardzan Huda, S.Nu.'], { tipe: 'sorogan' }),
     slot('MINGGU_jam2_1UA', 'MINGGU', 'jam2', '1UA', '1 Ulya A', 'Tasawuf', ['Ust. Ahmad Muwaffiq, S.Hum.']),
-    slot('MINGGU_jam3_1UA', 'MINGGU', 'jam3', '1UA', '1 Ulya A (2 Kelompok)', "Sorogan Ma'a Tafsir", ['Ust. Oki', 'Ust. M. Suwandi N.H., S.Ag.'], { tipe: 'sorogan' }),
+    slot('MINGGU_jam3_1UA', 'MINGGU', 'jam3', '1UA', '1 Ulya A (2 Kelompok)', "Sorogan Ma'a Tafsir", ['Ust. Muh. Baihaqi, M.Ag.', 'Ust. M. Suwandi N.H., S.Ag.'], { tipe: 'sorogan' }),
 
     slot('MINGGU_jam1_2WA', 'MINGGU', 'jam1', '2WA', '2 Wustho A', 'Balaghah', ['Ust. Bahrun Najja, M.Hum.']),
     slot('MINGGU_jam2_2WA', 'MINGGU', 'jam2', '2WA', '2 Wustho A', 'Ulumul Quran', ['Ust. A. Salman Hadi, S.Ag.']),

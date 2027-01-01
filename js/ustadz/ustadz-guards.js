@@ -497,7 +497,12 @@
     if (isPiketMode) return empty;
     const myName = profile && profile.nama ? String(profile.nama).trim() : '';
     if (!myName) return empty;
-    const myKey = myName.replace(/\s+/g, ' ').trim().toLowerCase();
+    const matchKeyOf = (raw) => (
+      typeof globalObj.normalizeTeacherMatchKey === 'function'
+        ? globalObj.normalizeTeacherMatchKey(raw)
+        : String(raw || '').replace(/^\s*(?:ustadzah|ustadz|ustz|ust)\.?\s+/i, '').replace(/\s+/g, ' ').replace(/[.,\s]+$/g, '').trim().toLowerCase()
+    );
+    const myKey = matchKeyOf(myName);
     if (!dateISO || String(dateISO) <= getFrozenDate(frozenUntilDate)) return empty;
 
     const sessionMap = { subuh: 'pagi', sore: 'sore', pel1: 'jam1', pel2: 'jam2', pel3: 'jam3' };
@@ -523,7 +528,7 @@
 
       sched.expandSlotEntries(sl).forEach(entry => {
         if (skipSet && skipSet.has(entry.teacherName)) return;
-        const entryKeyName = String(entry.teacherName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const entryKeyName = matchKeyOf(entry.teacherName);
         if (entryKeyName !== myKey) return;
 
         const existing = dayMatrix[entry.entryKey];

@@ -14,7 +14,15 @@ const ASATIDZ_TO_SANTRI_SESSION = {
 };
 
 function normalizeTeacherKey(name) {
-  return String(name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (typeof normalizeTeacherMatchKey === 'function') {
+    return normalizeTeacherMatchKey(name);
+  }
+  return String(name || '')
+    .replace(/^\s*(?:ustadzah|ustadz|ustz|ust)\.?\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[.,\s]+$/g, '')
+    .trim()
+    .toLowerCase();
 }
 
 function getUstadzAllowedSantriAccess(dateISO) {
