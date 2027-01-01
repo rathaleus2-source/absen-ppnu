@@ -66,10 +66,10 @@
 
     // ================= MINGGU (AHAD / MALAM SENIN) =================
     slot('MINGGU_jam1_2UA', 'MINGGU', 'jam1', '2UA', '2 Ulya A', 'Ilmu Mantiq', ['Ust. Aziz Anwar Fachrudin, M.A.']),
-    slot('MINGGU_jam2_2UA', 'MINGGU', 'jam2', '2UA', '2 Ulya A', 'Fiqih Munakahat', ['Ust. Munasir Asfar, S.Nu.']),
+    slot('MINGGU_jam2_2UA', 'MINGGU', 'jam2', '2UA', '2 Ulya A', 'Fiqih Munakahat', ['Ust. Munasir']),
     slot('MINGGU_jam3_2UA', 'MINGGU', 'jam3', '2UA', '2 Ulya A', 'Syarah Burdah', ['Ust. Bahrun Najja, M.Hum.']),
 
-    slot('MINGGU_jam1_2UB', 'MINGGU', 'jam1', '2UB', '2 Ulya B', 'Fiqih Munakahat', ['Ust. Munasir Asfar, S.Nu.']),
+    slot('MINGGU_jam1_2UB', 'MINGGU', 'jam1', '2UB', '2 Ulya B', 'Fiqih Munakahat', ['Ust. Munasir']),
     slot('MINGGU_jam2_2UB', 'MINGGU', 'jam2', '2UB', '2 Ulya B', 'Sorogan', ['Ust. M. Mahsus, M.Pd.'], { tipe: 'sorogan' }),
 
     slot('MINGGU_sore_1UA', 'MINGGU', 'sore', '1UA', '1 Ulya A', 'Qawaid Fiqih', ['Ust. Dr. Muh Hasyim AH, M.Hum.']),
@@ -79,14 +79,14 @@
 
     slot('MINGGU_jam1_2WA', 'MINGGU', 'jam1', '2WA', '2 Wustho A', 'Balaghah', ['Ust. Bahrun Najja, M.Hum.']),
     slot('MINGGU_jam2_2WA', 'MINGGU', 'jam2', '2WA', '2 Wustho A', 'Ulumul Quran', ['Ust. A. Salman Hadi, S.Ag.']),
-    slot('MINGGU_jam3_2WA', 'MINGGU', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Ikhsan Tohiron, S.Hum.', 'Ust. Manshur Hamid B., M.T.', 'Ust. Umar Hasan, S.T.'], { tipe: 'sorogan' }),
+    slot('MINGGU_jam3_2WA', 'MINGGU', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Manshur Hamid B., M.T.', 'Ust. Umar Hasan, S.T.'], { tipe: 'sorogan' }),
 
     slot('MINGGU_jam1_2WB', 'MINGGU', 'jam1', '2WB', '2 Wustho B', 'Sorogan', ['Ustz. Aqilah Izzati, S.Nu.'], { tipe: 'sorogan', defaultBadal: 'Ust. Bahrun Najja, M.Hum.' }),
     slot('MINGGU_jam2_2WB', 'MINGGU', 'jam2', '2WB', '2 Wustho B', 'Ulumul Quran', ['Ustz. Fatna Susan Sindarus, S.Hut., M.Sc.']),
 
     slot('MINGGU_jam1_1WA', 'MINGGU', 'jam1', '1WA', '1 Wustho A', 'Fiqih', ['Ust. Akhmad Sultoni, S.Si., M.Sc.']),
-    slot('MINGGU_jam2_1WA', 'MINGGU', 'jam2', '1WA', '1 Wustho A', 'Shorof', ['Ust. Muhammad Rikza Al-Umami, S.Sos.']),
-    slot('MINGGU_jam3_1WA', 'MINGGU', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Laduna Ilman, S.Nu.'], { tipe: 'sorogan' }),
+    slot('MINGGU_jam2_1WA', 'MINGGU', 'jam2', '1WA', '1 Wustho A', 'Fiqih', ['Ust. Akhmad Sultoni, S.Si., M.Sc.']),
+    slot('MINGGU_jam3_1WA', 'MINGGU', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Ikhsan Tohiron, S.Hum.'], { tipe: 'sorogan' }),
 
     slot('MINGGU_jam1_1WB', 'MINGGU', 'jam1', '1WB', '1 Wustho B', 'Fiqih', ['Ustz. Iffah Mazkuroh']),
     slot('MINGGU_jam2_1WB', 'MINGGU', 'jam2', '1WB', '1 Wustho B', 'Fiqih', ['Ustz. Iffah Mazkuroh']),
@@ -107,16 +107,16 @@
     slot('SENIN_jam2_1UA', 'SENIN', 'jam2', '1UA', '1 Ulya A', 'Ushul Fiqh', ['Ust. Samito Manurung, M.S.I.']),
     slot('SENIN_jam3_1UA', 'SENIN', 'jam3', '1UA', '1 Ulya A', 'Kubro Al-Yaqiniyat', ['Ust. M. Suwandi N.H., S.Ag.']),
 
-    slot('SENIN_jam1_2WA', 'SENIN', 'jam1', '2WA', '2 Wustho A', 'Balaghah', ['Ust. Bahrun Najja, M.Hum.']),
+    slot('SENIN_jam1_2WA', 'SENIN', 'jam1', '2WA', '2 Wustho A', 'Fikih Fathul Qarib', ['Ust. Azka Kafa, S.H.']),
     slot('SENIN_jam2_2WA', 'SENIN', 'jam2', '2WA', '2 Wustho A', 'Fikih Fathul Qarib', ['Ust. Azka Kafa, S.H.']),
-    slot('SENIN_jam3_2WA', 'SENIN', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Umar Hasan, S.T.', 'Ust. Ikhsan Tohiron, S.Hum.', 'Ust. Manshur Hamid B., M.T.'], { tipe: 'sorogan' }),
+    slot('SENIN_jam3_2WA', 'SENIN', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Manshur Hamid B., M.T.', 'Ust. Umar Hasan, S.T.'], { tipe: 'sorogan' }),
 
     slot('SENIN_jam1_2WB', 'SENIN', 'jam1', '2WB', '2 Wustho B', 'Nahwu', ['Ust. Fikrin Nadzif, S.Pd.']),
     slot('SENIN_jam2_2WB', 'SENIN', 'jam2', '2WB', '2 Wustho B', 'Sorogan', ['Ustz. Aqilah Izzati, S.Nu.'], { tipe: 'sorogan', defaultBadal: 'Ust. Bahrun Najja, M.Hum.' }),
 
     slot('SENIN_jam1_1WA', 'SENIN', 'jam1', '1WA', '1 Wustho A', 'Aqidah', ['Ust. Samito Manurung, M.S.I.']),
     slot('SENIN_jam2_1WA', 'SENIN', 'jam2', '1WA', '1 Wustho A', 'Shorof', ['Ust. Muhammad Rikza Al-Umami, S.Sos.']),
-    slot('SENIN_jam3_1WA', 'SENIN', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Laduna Ilman, S.Nu.'], { tipe: 'sorogan' }),
+    slot('SENIN_jam3_1WA', 'SENIN', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Ikhsan Tohiron, S.Hum.'], { tipe: 'sorogan' }),
 
     slot('SENIN_jam1_1WB', 'SENIN', 'jam1', '1WB', '1 Wustho B', 'Nahwu', ['Ustz. Dwi Indah, S.Nu.'], { defaultBadal: 'Ust. Anam Mutholib, S.Sos.' }),
     slot('SENIN_jam2_1WB', 'SENIN', 'jam2', '1WB', '1 Wustho B', 'Siroh', ['Ust. Ahmad Subhan Yazid, M.Cs.']),
@@ -138,15 +138,15 @@
     slot('SELASA_jam3_1UA', 'SELASA', 'jam3', '1UA', '1 Ulya A', 'Abi Jamroh', ['Ust. S Ahmad Syarif, S.Nu.']),
 
     slot('SELASA_jam1_2WA', 'SELASA', 'jam1', '2WA', '2 Wustho A', 'Fiqih Thaharah dan Shalat', ['Ust. Anam Mutholib, S.Sos.']),
-    slot('SELASA_jam2_2WA', 'SELASA', 'jam2', '2WA', '2 Wustho A', 'Fikih Fathul Qarib', ['Ust. Azka Kafa, S.H.']),
-    slot('SELASA_jam3_2WA', 'SELASA', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Umar Hasan, S.T.', 'Ust. Ikhsan Tohiron, S.Hum.', 'Ust. Manshur Hamid B., M.T.'], { tipe: 'sorogan' }),
+    slot('SELASA_jam2_2WA', 'SELASA', 'jam2', '2WA', '2 Wustho A', 'Balaghah', ['Ust. Bahrun Najja, M.Hum.']),
+    slot('SELASA_jam3_2WA', 'SELASA', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Manshur Hamid B., M.T.', 'Ust. Umar Hasan, S.T.'], { tipe: 'sorogan' }),
 
     slot('SELASA_jam1_2WB', 'SELASA', 'jam1', '2WB', '2 Wustho B', 'Fiqih Thaharah dan Shalat', ['Ustz. Iffah Mazkuroh']),
     slot('SELASA_jam2_2WB', 'SELASA', 'jam2', '2WB', '2 Wustho B', 'Aqidah', ['Ust. Idrus Sugianto, S.H.I.']),
 
     slot('SELASA_jam1_1WA', 'SELASA', 'jam1', '1WA', '1 Wustho A', 'Akhlak', ['Ust. A. Daris Musthofa, M.S.I.']),
     slot('SELASA_jam2_1WA', 'SELASA', 'jam2', '1WA', '1 Wustho A', 'Aqidah', ['Ust. Samito Manurung, M.S.I.']),
-    slot('SELASA_jam3_1WA', 'SELASA', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Laduna Ilman, S.Nu.'], { tipe: 'sorogan' }),
+    slot('SELASA_jam3_1WA', 'SELASA', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Ikhsan Tohiron, S.Hum.'], { tipe: 'sorogan' }),
 
     slot('SELASA_jam1_1WB', 'SELASA', 'jam1', '1WB', '1 Wustho B', 'Aqidah', ['Ust. Idrus Sugianto, S.H.I.']),
     slot('SELASA_jam2_1WB', 'SELASA', 'jam2', '1WB', '1 Wustho B', 'Akhlak', ['Ust. A. Daris Musthofa, M.S.I.']),
@@ -169,14 +169,14 @@
 
     slot('RABU_jam1_2WA', 'RABU', 'jam1', '2WA', '2 Wustho A', 'Nahwu', ['Ust. Ainun Najib, S.Hum.']),
     slot('RABU_jam2_2WA', 'RABU', 'jam2', '2WA', '2 Wustho A', 'Nahwu', ['Ust. Ainun Najib, S.Hum.']),
-    slot('RABU_jam3_2WA', 'RABU', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Umar Hasan, S.T.', 'Ust. Ikhsan Tohiron, S.Hum.', 'Ust. Manshur Hamid B., M.T.'], { tipe: 'sorogan' }),
+    slot('RABU_jam3_2WA', 'RABU', 'jam3', '2WA', '2 Wustho A', 'Sorogan', ['Ust. Manshur Hamid B., M.T.', 'Ust. Umar Hasan, S.T.'], { tipe: 'sorogan' }),
 
     slot('RABU_jam1_2WB', 'RABU', 'jam1', '2WB', '2 Wustho B', 'Nahwu', ['Ust. Fikrin Nadzif, S.Pd.']),
     slot('RABU_jam2_2WB', 'RABU', 'jam2', '2WB', '2 Wustho B', 'Sorogan', ['Ustz. Aqilah Izzati, S.Nu.'], { tipe: 'sorogan', defaultBadal: 'Ust. Bahrun Najja, M.Hum.' }),
 
     slot('RABU_jam1_1WA', 'RABU', 'jam1', '1WA', '1 Wustho A', 'Siroh', ['Ust. Nisfi Maghfurin, S.Nu.']),
     slot('RABU_jam2_1WA', 'RABU', 'jam2', '1WA', '1 Wustho A', 'Nahwu', ['Ust. Nuzula Nailul Faiz, S.Sos.']),
-    slot('RABU_jam3_1WA', 'RABU', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Laduna Ilman, S.Nu.'], { tipe: 'sorogan' }),
+    slot('RABU_jam3_1WA', 'RABU', 'jam3', '1WA', '1 Wustho A', 'Sorogan', ['Ust. Ahmad Syarifuddin, S.Nu.', 'Ust. M. Quraisy Nurrahman, S.Nu.', 'Ust. M. Shidiq Nugroho, S.Nu.', 'Ust. Ikhsan Tohiron, S.Hum.'], { tipe: 'sorogan' }),
 
     slot('RABU_jam1_1WB', 'RABU', 'jam1', '1WB', '1 Wustho B', 'Nahwu', ['Ustz. Dwi Indah, S.Nu.'], { defaultBadal: 'Ust. Anam Mutholib, S.Sos.' }),
     slot('RABU_jam2_1WB', 'RABU', 'jam2', '1WB', '1 Wustho B', 'Sorogan Fiqih', ['Ustz. Rara Nur Izza Aulia, S.Nu.'], { tipe: 'sorogan', defaultBadal: 'Ust. M. Mahsus, M.Pd.' }),
@@ -238,7 +238,7 @@
     slot('SABTU_jam1_2WB', 'SABTU', 'jam1', '2WB', '2 Wustho B', 'Sorogan', ['Ustz. Aqilah Izzati, S.Nu.'], { tipe: 'sorogan', defaultBadal: 'Ust. Bahrun Najja, M.Hum.' }),
     slot('SABTU_jam2_2WB', 'SABTU', 'jam2', '2WB', '2 Wustho B', 'Musyawarah', ['Ust. Rifky Nur Himawan, M.H.']),
 
-    slot('SABTU_jam1_1WA', 'SABTU', 'jam1', '1WA', '1 Wustho A', 'Fiqih', ['Ust. Akhmad Sultoni, S.Si., M.Sc.']),
+    slot('SABTU_jam1_1WA', 'SABTU', 'jam1', '1WA', '1 Wustho A', 'Shorof', ['Ust. Muhammad Rikza Al-Umami, S.Sos.']),
     slot('SABTU_jam2_1WA', 'SABTU', 'jam2', '1WA', '1 Wustho A', 'Fiqih', ['Ust. Akhmad Sultoni, S.Si., M.Sc.']),
     slot('SABTU_jam3_1WA', 'SABTU', 'jam3', '1WA', '1 Wustho A', 'Nahwu', ['Ust. Nuzula Nailul Faiz, S.Sos.']),
 
