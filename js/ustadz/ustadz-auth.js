@@ -26,6 +26,7 @@ function updateUstadzIdentityUI() {
 }
 
 function resetUstadzSessionState() {
+  if (window.PPNUUstadzDataLoader) PPNUUstadzDataLoader.resetSessionState();
   hasUnsavedChanges = false;
   localAttendanceState = {};
   activeClassStudents = [];

@@ -229,7 +229,7 @@ function copyQrisWaBotNumber(target = 'asrama') {
   }
 }
 
-function initSantriQrisModule() {
+function initSantriQrisModule(force = false) {
   try {
     const cached = localStorage.getItem('ppnu_cached_izinPaymentConfig');
     if (cached) santriIzinPaymentConfig = JSON.parse(cached);
@@ -237,14 +237,15 @@ function initSantriQrisModule() {
   updateSantriQrisVisibility();
 
   try {
-    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
     const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
-    firebase.database().ref(`${root}/izinPaymentConfig`).on('value', snap => {
-      santriIzinPaymentConfig = snap.exists() ? (snap.val() || {}) : { ...SANTRI_QRIS_DEFAULT_CONFIG };
+    const cacheMod = window.PPNURtdbEtagCache;
+    if (!cacheMod || typeof cacheMod.fetchNode !== 'function') return;
+    cacheMod.fetchNode(`${root}/izinPaymentConfig`, { maxAgeMs: force ? 0 : 30000 }).then(res => {
+      const val = res ? res.value : null;
+      santriIzinPaymentConfig = (val && typeof val === 'object') ? val : { ...SANTRI_QRIS_DEFAULT_CONFIG };
       try { localStorage.setItem('ppnu_cached_izinPaymentConfig', JSON.stringify(santriIzinPaymentConfig)); } catch (_) {}
       updateSantriQrisVisibility();
-    }, () => {
-      // Fallback aman tetap disembunyikan jika node belum aktif
+    }).catch(() => {
       updateSantriQrisVisibility();
     });
   } catch (_) {

@@ -60,6 +60,7 @@ function ubahTanggalAsatidz() {
   }
   asatidzDateISO = el.value;
   renderAsatidzList();
+  if (typeof syncAsatidzDateFromCloud === 'function') syncAsatidzDateFromCloud(asatidzDateISO);
 }
 
 function setAsatidzSesiFilter(sesi) {
@@ -338,6 +339,7 @@ function saveAsatidzEntryToFirebase(entryKey, status, extra = {}) {
       if (!status) delete asatidzMatrixData[dateISO][entryKey];
       else asatidzMatrixData[dateISO][entryKey] = updates[`${root}/asatidzMatrix/${dateISO}/${entryKey}`];
       try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
+      if (window.PPNURtdbEtagCache) PPNURtdbEtagCache.invalidatePath(`${root}/asatidzMatrix`).catch(() => {});
       updateAsatidzPendingBadge();
       renderAsatidzList();
       tampilkanToast(status ? `Status tersimpan (${status})` : 'Status di-reset');

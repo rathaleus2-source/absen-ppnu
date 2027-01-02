@@ -287,6 +287,7 @@ function pilihSesiManual(sessKey) {
   evaluateActiveSession(PPNURules.getWIBTime());
   renderClassPills();
   renderClassStudents();
+  if (typeof syncActiveUstadzDailyData === 'function') syncActiveUstadzDailyData();
   tampilkanToast(`Pindah ke sesi ${(typeof getSantriSessionMeta === 'function' ? getSantriSessionMeta(sessKey, currentDateISO).short : SESSION_META[sessKey].short)}`);
 }
 
@@ -454,6 +455,7 @@ function gantiKelas(newClass) {
   updateSaveButtonUI();
   renderClassPills();
   renderClassStudents();
+  if (typeof syncActiveUstadzDailyData === 'function') syncActiveUstadzDailyData();
   tampilkanToast(`Beralih ke Kelas ${newClass}`);
 }
 
@@ -762,6 +764,9 @@ async function simpanPresensiKelas() {
         `Portal Ustadz: ${currentUstadzProfile.nama} (${currentUstadzProfile.username || 'ustadz'}) | ${currentClass} ${sessShort}`;
     }
     await (window.PPNUShared ? PPNUShared.safeCloudUpdate(db, payload.updates, { actionLabel: 'menyimpan presensi' }) : db.ref().update(payload.updates));
+    if (window.PPNUUstadzDataLoader) {
+      PPNUUstadzDataLoader.applySavedMatrixUpdates({ updates: payload.updates, root: PPNUConfig.ROOT_PATH, rawMatrixData, rawAsramaMatrixData });
+    }
     if (window.PPNUUstadzGuards) PPNUUstadzGuards.recordLocalClassSubmission(subKey, subVal);
 
     let autoMarkedCount = 0;

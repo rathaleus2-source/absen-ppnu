@@ -215,12 +215,14 @@ function switchPortalTab(tab) {
     renderSessionPills();
     renderClassPills();
     renderClassStudents();
+    syncActiveUstadzDailyData();
   } else if (tab === 'rekapMapel') {
-    if (window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
+    triggerLazyRekapMapelLoad();
   } else if (tab === 'asatidz') {
     renderAsatidzList();
+    syncAsatidzDateFromCloud(asatidzDateISO);
   } else if (tab === 'rekap') {
-    renderCurrentRekapView();
+    triggerLazyRekapAsatidzLoad();
   }
 }
 
@@ -234,12 +236,14 @@ function startLiveClock() {
       localAttendanceState = {};
       renderClassPills();
       renderClassStudents();
+      syncActiveUstadzDailyData();
     }
     if (!isPiketModeUnlocked && wib.dateISO !== asatidzDateISO) {
       asatidzDateISO = wib.dateISO;
       const elTglAs = document.getElementById('inputTanggalAsatidzA');
       if (elTglAs) elTglAs.value = asatidzDateISO;
       if (activePortalTab === 'asatidz') renderAsatidzList();
+      syncAsatidzDateFromCloud(asatidzDateISO);
     }
     document.getElementById('liveClockWIB').innerText = `${wib.timeWithSec} WIB`;
     const minuteKey = `${wib.dateISO}|${wib.timeStr}`;
@@ -279,6 +283,7 @@ function ubahTanggalUstadz() {
   evaluateActiveSession(PPNURules.getWIBTime());
   renderClassPills();
   renderClassStudents();
+  syncActiveUstadzDailyData();
   tampilkanToast(`Menampilkan tanggal ${newDate}`);
 }
 
@@ -438,64 +443,42 @@ function loadAllMasterData() {
   }
 
   const root = PPNUConfig.ROOT_PATH;
+  const loader = window.PPNUUstadzDataLoader;
+  if (!currentDateISO) currentDateISO = PPNURules.getWIBTime().dateISO;
+  if (!asatidzDateISO) asatidzDateISO = currentDateISO;
 
-  Promise.all([
-    db.ref(`${root}/dataSantriInduk`).once('value'),
-    db.ref(`${root}/santriList`).once('value'),
-    db.ref(`${root}/statusSantriAsrama`).once('value'),
-    db.ref(`${root}/statusSantriMDNU`).once('value'),
-    db.ref(`${root}/cutiSantri`).once('value'),
-    db.ref(`${root}/dispensasiSantri`).once('value'),
-    db.ref(`${root}/tglMulaiLajuSantri`).once('value'),
-    db.ref(`${root}/tanggalMulaiSantri`).once('value'),
-  ]).then(([sInduk, sList, sAsr, sMdnu, sCuti, sDisp, sLaju, sMulai]) => {
-    const indukVal = sInduk.val();
-    const listVal = sList.val();
-    if (indukVal) {
-      const arr = Array.isArray(indukVal) ? indukVal : Object.values(indukVal);
-      rawSantriList = arr.filter(s => s && (s.nama || s.pin)).map(s => {
-        const pin = String(s.pin || '').toUpperCase().trim();
-        const kelas = s.kelas || (window.PPNUSantriStore ? window.PPNUSantriStore.extractClassFromPin(pin) : (pin && pin !== '-' ? pin.substring(0, 3) : '-'));
-        return {
-          pin,
-          nama: s.nama || s.name || s.namaMesin || pin,
-          name: s.nama || s.name || s.namaMesin || pin,
-          kelas,
-          kamar: s.kamar || '-',
-          status: s.status || 'mukim'
-        };
-      });
-    } else if (listVal) {
-      rawSantriList = Array.isArray(listVal) ? listVal : Object.values(listVal);
-    }
-    statusAsramaMap = sAsr.val() || {};
-    statusMDNUMap = sMdnu.val() || {};
-    cutiSantriMap = sCuti.val() || {};
-    dispensasiSantriMap = sDisp.val() || {};
-    tglMulaiLajuMap = sLaju.val() || {};
-    tanggalMulaiSantriMap = sMulai.val() || {};
-    try {
-      localStorage.setItem('ppnu_cached_santriList', JSON.stringify(rawSantriList));
-      localStorage.setItem('ppnu_cached_statusAsrama', JSON.stringify(statusAsramaMap));
-      localStorage.setItem('ppnu_cached_statusMDNU', JSON.stringify(statusMDNUMap));
-      localStorage.setItem('ppnu_cached_cutiSantri', JSON.stringify(cutiSantriMap));
-      localStorage.setItem('ppnu_cached_dispensasiSantri', JSON.stringify(dispensasiSantriMap));
-      localStorage.setItem('ppnu_cached_tglMulaiLaju', JSON.stringify(tglMulaiLajuMap));
-      localStorage.setItem('ppnu_cached_tanggalMulaiSantri', JSON.stringify(tanggalMulaiSantriMap));
-    } catch (e) {}
-    if (rawSantriList.length > 0) {
-      renderClassPills();
-      renderClassStudents();
-    }
+  if (loader) {
+    loader.loadMasterAndSupportData({ db, root }).then(res => {
+      if (Array.isArray(res.santriList) && res.santriList.length > 0) rawSantriList = res.santriList;
+      if (res.statusAsramaMap !== undefined) statusAsramaMap = res.statusAsramaMap || {};
+      if (res.statusMDNUMap !== undefined) statusMDNUMap = res.statusMDNUMap || {};
+      if (res.cutiSantriMap !== undefined) cutiSantriMap = res.cutiSantriMap || {};
+      if (res.dispensasiSantriMap !== undefined) dispensasiSantriMap = res.dispensasiSantriMap || {};
+      if (res.tglMulaiLajuMap !== undefined) tglMulaiLajuMap = res.tglMulaiLajuMap || {};
+      if (res.tanggalMulaiSantriMap !== undefined) tanggalMulaiSantriMap = res.tanggalMulaiSantriMap || {};
+      if (res.permissionsMap !== undefined) permissionsMap = res.permissionsMap || {};
+      if (res.manualCellOverrides !== undefined) manualCellOverrides = res.manualCellOverrides || {};
+      try {
+        [
+          ['ppnu_cached_santriList', rawSantriList],
+          ['ppnu_cached_statusAsrama', statusAsramaMap],
+          ['ppnu_cached_statusMDNU', statusMDNUMap],
+          ['ppnu_cached_cutiSantri', cutiSantriMap],
+          ['ppnu_cached_dispensasiSantri', dispensasiSantriMap],
+          ['ppnu_cached_tglMulaiLaju', tglMulaiLajuMap],
+          ['ppnu_cached_tanggalMulaiSantri', tanggalMulaiSantriMap],
+        ].forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
+      } catch (e) {}
+      if (rawSantriList.length > 0) { renderClassPills(); renderClassStudents(); }
+      listenToTodayAttendance();
+    }).catch(err => {
+      console.warn('Gagal memuat master data dari cloud:', err);
+      listenToTodayAttendance();
+    });
+  } else {
     listenToTodayAttendance();
-  }).catch(err => {
-    console.warn('Gagal memuat master data dari cloud:', err);
-    listenToTodayAttendance();
-  });
+  }
 
-  // Sandi dikelola penuh via Firebase Auth
-
-  // Listener khusus modul Absen & Jadwal Asatidz
   db.ref(`${root}/asatidzSchedule`).on('value', snap => {
     cloudAsatidzSchedule = snap.val() || {};
     try { localStorage.setItem('ppnu_cached_asatidzSchedule', JSON.stringify(cloudAsatidzSchedule)); } catch (e) {}
@@ -509,60 +492,89 @@ function loadAllMasterData() {
     refreshAsatidzViews();
   });
 
-  db.ref(`${root}/asatidzMatrix`).on('value', snap => {
-    asatidzMatrixData = snap.val() || {};
-    try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
-    refreshAsatidzViews();
-  });
-
   if (window.PPNUUstadzGuards) {
     PPNUUstadzGuards.initCalendarSync(db, root, () => {
       evaluateActiveSession(PPNURules.getWIBTime());
-      renderClassPills();
-      renderClassStudents();
-      updateAsatidzPendingBadge();
+      renderClassPills(); renderClassStudents(); updateAsatidzPendingBadge();
       if (activePortalTab === 'asatidz') renderAsatidzList();
       if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
     });
   }
 }
 
+function syncAsatidzDateFromCloud(dateISO, force = false) {
+  const loader = window.PPNUUstadzDataLoader;
+  if (!loader || !db || !dateISO) return Promise.resolve(false);
+  return loader.ensureAsatidzDateLoaded({
+    db, root: PPNUConfig.ROOT_PATH, dateISO, targetMap: asatidzMatrixData, force,
+    onUpdated: () => {
+      try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
+      refreshAsatidzViews();
+    },
+  });
+}
+
+function syncActiveUstadzDailyData(force = false) {
+  const loader = window.PPNUUstadzDataLoader;
+  if (!loader || !db) return;
+  const targetDate = currentDateISO || PPNURules.getWIBTime().dateISO;
+  syncAsatidzDateFromCloud(targetDate, force).finally(() => {
+    if (!rawSantriList.length) return;
+    const cat = typeof getActiveSantriCategory === 'function' ? getActiveSantriCategory() : 'mdnu';
+    const access = typeof getUstadzAllowedSantriAccess === 'function' ? getUstadzAllowedSantriAccess(targetDate) : null;
+    const sessionClasses = (access && access.classesBySession && access.classesBySession[currentSessionKey]) || [];
+    const classes = sessionClasses.length > 0 ? sessionClasses : (currentClass ? [currentClass] : []);
+    const pins = loader.collectCandidatePins({
+      santriList: rawSantriList, classes, category: cat, statusAsramaMap, statusMDNUMap,
+      dateISO: targetDate, cutiSantriMap, dispensasiSantriMap, tglMulaiLajuMap, tanggalMulaiSantriMap,
+    });
+    loader.ensureDailySantriMatrix({
+      db, root: PPNUConfig.ROOT_PATH, category: cat, dateISO: targetDate, pins,
+      targetMatrix: (cat === 'asrama') ? rawAsramaMatrixData : rawMatrixData, force,
+      onUpdated: () => { renderClassPills(); renderClassStudents(); },
+    });
+  });
+}
+
+function triggerLazyRekapMapelLoad() {
+  if (!window.PPNUUstadzRekapMapel) return;
+  const loader = window.PPNUUstadzDataLoader;
+  if (!loader || !db || loader.isFullMatricesLoaded()) { PPNUUstadzRekapMapel.renderRekapMapelPanel(); return; }
+  const listWrap = document.getElementById('rekapMapelStudentList');
+  if (listWrap) listWrap.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">Memuat data rekap semester...</div>';
+  loader.ensureFullMatricesForRekap({
+    db, root: PPNUConfig.ROOT_PATH,
+    onLoaded: (res) => {
+      rawMatrixData = res.mdnuMatrix || {};
+      rawAsramaMatrixData = res.asramaMatrix || {};
+      permissionsMap = res.permissionsMap || {};
+      manualCellOverrides = res.manualCellOverrides || {};
+      if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
+    },
+  }).catch(() => {
+    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
+  });
+}
+
+function triggerLazyRekapAsatidzLoad() {
+  renderCurrentRekapView();
+  const loader = window.PPNUUstadzDataLoader;
+  if (!isPiketModeUnlocked || !loader || !db || loader.isFullAsatidzLoaded()) return;
+  loader.ensureFullAsatidzMatrix({
+    db, root: PPNUConfig.ROOT_PATH,
+    onLoaded: (fullVal) => {
+      asatidzMatrixData = fullVal || {};
+      try { localStorage.setItem('ppnu_cached_asatidzMatrix', JSON.stringify(asatidzMatrixData)); } catch (e) {}
+      if (activePortalTab === 'rekap') renderCurrentRekapView();
+    },
+  }).catch(() => {});
+}
+
 function listenToTodayAttendance() {
-  const root = PPNUConfig.ROOT_PATH;
-  if (!currentDateISO) {
-    const wib = PPNURules.getWIBTime();
-    currentDateISO = wib.dateISO;
-  }
-
-  db.ref(`${root}/mdnuMatrix`).on('value', snap => {
-    rawMatrixData = snap.val() || {};
-    renderClassPills();
-    renderClassStudents();
-    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
-  });
-
-  db.ref(`${root}/asramaMatrix`).on('value', snap => {
-    rawAsramaMatrixData = snap.val() || {};
-    if (getActiveSantriCategory() === 'asrama') {
-      renderClassPills();
-      renderClassStudents();
-    }
-    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
-  });
-
-  db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
-    permissionsMap = snap.val() || {};
-    renderClassStudents();
-    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
-  });
-
-  db.ref(`${root}/manualCellOverrides`).on('value', snap => {
-    manualCellOverrides = snap.val() || {};
-    renderClassPills();
-    renderClassStudents();
-    if (activePortalTab === 'asatidz') renderAsatidzList();
-    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
-  });
+  if (!currentDateISO) currentDateISO = PPNURules.getWIBTime().dateISO;
+  syncActiveUstadzDailyData();
+  if (activePortalTab === 'rekapMapel') triggerLazyRekapMapelLoad();
+  if (activePortalTab === 'rekap' && isPiketModeUnlocked) triggerLazyRekapAsatidzLoad();
 }
 
 function tampilkanToast(pesan) {

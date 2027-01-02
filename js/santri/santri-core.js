@@ -368,121 +368,115 @@ function applySantriListSnapshot(val, fallbackOnly) {
   }
 }
 
+function applySantriSyncBundle(data) {
+  if (!data || typeof data !== 'object') return;
+  if (Object.prototype.hasOwnProperty.call(data, 'frozenUntilDate')) {
+    const frozenVal = data.frozenUntilDate;
+    if (typeof frozenVal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(frozenVal)) {
+      cloudFrozenUntilDate = frozenVal;
+      queueLocalCacheSet('ppnu_cached_frozenUntilDate', frozenVal);
+    } else {
+      cloudFrozenUntilDate = null;
+      try { localStorage.removeItem('ppnu_cached_frozenUntilDate'); } catch (e) {}
+    }
+    if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
+      window.PPNUStorageAdapter.setFrozenUntilDate(getSantriFrozenDate());
+    }
+  }
+  if (data.holidays !== undefined) { holidaysData = data.holidays || {}; queueLocalCacheSet('ppnu_cached_holidays', holidaysData); }
+  if (data.semesterConfig && typeof data.semesterConfig === 'object') {
+    semesterConfig = data.semesterConfig;
+    if (window.PPNUAsramaPutriRules) PPNUAsramaPutriRules.setStartDateFromSemesterConfig(semesterConfig);
+    queueLocalCacheSet('ppnu_cached_semesterConfig', semesterConfig);
+    const cfg = getNormalizedSemesterConfig();
+    const validPeriod = currentPeriodKartu === 'all' || (currentPeriodKartu.startsWith('sem:') && cfg.semesters.some(s => `sem:${s.id}` === currentPeriodKartu));
+    if (!validPeriod) currentPeriodKartu = `sem:${cfg.activeSemesterId}`;
+  }
+  if (data.semesterArchives !== undefined) semesterArchives = data.semesterArchives || {};
+  if (data.statusSantriAsrama !== undefined) { statusSantriAsrama = data.statusSantriAsrama || {}; queueLocalCacheSet('ppnu_cached_statusAsrama', statusSantriAsrama); }
+  if (data.statusSantriMDNU !== undefined) { statusSantriMDNU = data.statusSantriMDNU || {}; queueLocalCacheSet('ppnu_cached_statusMDNU', statusSantriMDNU); }
+  if (data.tglMulaiLajuSantri !== undefined) tglMulaiLajuSantri = data.tglMulaiLajuSantri || {};
+  if (data.tanggalMulaiSantri !== undefined) tanggalMulaiSantri = data.tanggalMulaiSantri || {};
+  if (data.cutiSantri !== undefined) cutiSantri = data.cutiSantri || {};
+  if (data.dispensasiSantri !== undefined) dispensasiSantri = data.dispensasiSantri || {};
+  if (data.specialLiburAsrama !== undefined) specialLiburAsrama = data.specialLiburAsrama || {};
+  if (data.settingMalamSabtuPerTanggal !== undefined) settingMalamSabtuPerTanggal = data.settingMalamSabtuPerTanggal || {};
+  if (data.dataSantriInduk !== undefined) applySantriListSnapshot(data.dataSantriInduk, false);
+  if (data.santriList !== undefined) applySantriListSnapshot(data.santriList, true);
+  if (data.asramaMatrix !== undefined) asramaMatrixData = data.asramaMatrix || {};
+  if (data.mdnuMatrix !== undefined) mdnuMatrixData = data.mdnuMatrix || {};
+  if (data.manualCellOverrides !== undefined) manualCellOverrides = data.manualCellOverrides || {};
+  if (data.permissionDetailsMap !== undefined) permissionDetailsMap = data.permissionDetailsMap || {};
+}
+
+function updateSantriSyncStatusUI(state) {
+  const lbl = document.getElementById('santriSyncStatusLabel');
+  const dot = document.getElementById('santriSyncStatusDot');
+  const btn = document.getElementById('btnRefreshSantriTopbar');
+  if (lbl) {
+    if (state === 'syncing') lbl.textContent = 'Memeriksa...';
+    else if (state === 'offline') lbl.textContent = 'Mode Offline';
+    else lbl.textContent = 'Tersinkron';
+  }
+  if (dot) {
+    dot.className = state === 'offline'
+      ? 'w-2 h-2 rounded-full bg-amber-400'
+      : (state === 'syncing' ? 'w-2 h-2 rounded-full bg-sky-400 animate-pulse' : 'w-2 h-2 rounded-full bg-emerald-400');
+  }
+  if (btn) btn.disabled = (state === 'syncing');
+}
+
+function segarkanDataMadingSantri() {
+  const helper = window.PPNUSantriSyncHelper;
+  const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+  if (!helper) return;
+  helper.syncFromCloud({ root, force: true, onStatusChange: updateSantriSyncStatusUI }).then(res => {
+    if (!res || !res.ok) return;
+    applySantriSyncBundle(res.data);
+    _initialCloudReady = true;
+    populateMonthDropdowns();
+    scheduleSantriRender(30);
+    if (typeof initSantriQrisModule === 'function') initSantriQrisModule(true);
+  }).catch(() => {});
+}
+
 function initFirebaseSantri() {
   try {
-    if (!firebase.apps.length && window.PPNUConfig && window.PPNUConfig.firebaseConfig) {
-      firebase.initializeApp(window.PPNUConfig.firebaseConfig);
-    }
-    if (!firebase.apps.length) return;
-
-    db = firebase.database();
     const root = (window.PPNUConfig && window.PPNUConfig.ROOT_PATH) || 'absensi_ppnu';
+    const helper = window.PPNUSantriSyncHelper;
+    if (!helper) return;
 
-    // Sinkronisasi Server Time Offset (Anti-Manipulasi Jam HP)
-    firebase.database().ref('.info/serverTimeOffset').on('value', snap => {
-      if (window.SessionRules) window.SessionRules.setServerOffsetMs(snap.val() || 0);
-    });
-    if (window.PPNUShared && window.PPNUShared.initConnectionGuard) window.PPNUShared.initConnectionGuard(db);
-
-    // 1. Ambil sekali serentak untuk 14 node referensi/konfigurasi jarang berubah (anti render-ulang 4-6x saat buka)
-    const staticNodes = [
-      'frozenUntilDate', 'holidays', 'semesterConfig', 'semesterArchives',
-      'statusSantriAsrama', 'statusSantriMDNU', 'tglMulaiLajuSantri', 'tanggalMulaiSantri',
-      'cutiSantri', 'dispensasiSantri', 'specialLiburAsrama', 'settingMalamSabtuPerTanggal',
-      'dataSantriInduk', 'santriList'
-    ];
-
-    const staticBatchPromise = Promise.allSettled(
-      staticNodes.map(name => db.ref(`${root}/${name}`).once('value'))
-    ).then(results => {
-      const valAt = idx => (results[idx] && results[idx].status === 'fulfilled') ? results[idx].value.val() : undefined;
-
-      const frozenVal = valAt(0);
-      if (frozenVal !== undefined) {
-        if (typeof frozenVal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(frozenVal)) {
-          cloudFrozenUntilDate = frozenVal;
-          queueLocalCacheSet('ppnu_cached_frozenUntilDate', frozenVal);
-        } else {
-          cloudFrozenUntilDate = null;
-          try { localStorage.removeItem('ppnu_cached_frozenUntilDate'); } catch (e) {}
-        }
-        if (window.PPNUStorageAdapter && window.PPNUStorageAdapter.setFrozenUntilDate) {
-          window.PPNUStorageAdapter.setFrozenUntilDate(getSantriFrozenDate());
-        }
+    helper.hydrateFromCache(root).then(cached => {
+      if (cached && cached.hasMatrix) {
+        applySantriSyncBundle(cached.data);
+        _hasOfflineMatrixCache = true;
+        populateMonthDropdowns();
+        scheduleSantriRender(0);
       }
-
-      const applyObj = (idx, cacheKey, setter) => {
-        const v = valAt(idx);
-        if (v === undefined) return;
-        const obj = v || {};
-        setter(obj);
-        queueLocalCacheSet(cacheKey, obj);
-      };
-
-      applyObj(1, 'ppnu_cached_holidays', v => { holidaysData = v; });
-
-      const semCfgVal = valAt(2);
-      if (semCfgVal && typeof semCfgVal === 'object') {
-        semesterConfig = semCfgVal;
-        if (window.PPNUAsramaPutriRules) PPNUAsramaPutriRules.setStartDateFromSemesterConfig(semesterConfig);
-        queueLocalCacheSet('ppnu_cached_semesterConfig', semesterConfig);
-        const cfg = getNormalizedSemesterConfig();
-        const validPeriod = currentPeriodKartu === 'all' || (currentPeriodKartu.startsWith('sem:') && cfg.semesters.some(s => `sem:${s.id}` === currentPeriodKartu));
-        if (!validPeriod) currentPeriodKartu = `sem:${cfg.activeSemesterId}`;
-      }
-
-      applyObj(3, 'ppnu_cached_semesterArchives', v => { semesterArchives = v; });
-      applyObj(4, 'ppnu_cached_statusAsrama', v => { statusSantriAsrama = v; });
-      applyObj(5, 'ppnu_cached_statusMDNU', v => { statusSantriMDNU = v; });
-      applyObj(6, 'ppnu_cached_tglMulaiLajuSantri', v => { tglMulaiLajuSantri = v; });
-      applyObj(7, 'ppnu_cached_tanggalMulaiSantri', v => { tanggalMulaiSantri = v; });
-      applyObj(8, 'ppnu_cached_cutiSantri', v => { cutiSantri = v; });
-      applyObj(9, 'ppnu_cached_dispensasiSantri', v => { dispensasiSantri = v; });
-      applyObj(10, 'ppnu_cached_specialLiburAsrama', v => { specialLiburAsrama = v; });
-      applyObj(11, 'ppnu_cached_settingMalamSabtu', v => { settingMalamSabtuPerTanggal = v; });
-
-      applySantriListSnapshot(valAt(12), false);
-      applySantriListSnapshot(valAt(13), true);
-
-      _initialCloudReady = true;
-      populateMonthDropdowns();
-      scheduleSantriRender(60);
+    }).catch(() => {}).finally(() => {
+      helper.syncFromCloud({ root, force: false, onStatusChange: updateSantriSyncStatusUI }).then(res => {
+        if (res && res.ok) applySantriSyncBundle(res.data);
+        _initialCloudReady = true;
+        populateMonthDropdowns();
+        scheduleSantriRender(40);
+      }).catch(err => {
+        console.warn('Sync Mading Santri warning:', err);
+        _initialCloudReady = true;
+        scheduleSantriRender(40);
+      });
     });
 
-    // 2. Tetap live real-time untuk 4 node presensi harian (scan fingerprint, koreksi ustadz, izin)
-    let _liveMatrixHits = 0;
-    const triggerAfterLive = (updateDropdown) => {
-      if (updateDropdown && _initialCloudReady) populateMonthDropdowns();
-      if (_initialCloudReady || _hasOfflineMatrixCache || _liveMatrixHits >= 2) {
-        scheduleSantriRender();
-      }
-    };
-
-    db.ref(`${root}/asramaMatrix`).on('value', snap => {
-      asramaMatrixData = snap.val() || {};
-      _liveMatrixHits += 1;
-      queueLocalCacheSet('ppnu_cached_asramaMatrix', asramaMatrixData, 1200000);
-      triggerAfterLive(true);
+    helper.attachAutoRefresh({
+      root,
+      minCooldownMs: 60000,
+      onStatusChange: updateSantriSyncStatusUI,
+      onSyncResult: (res) => {
+        if (!res || !res.ok || res.changedCount === 0) return;
+        applySantriSyncBundle(res.data);
+        populateMonthDropdowns();
+        scheduleSantriRender(40);
+      },
     });
-    db.ref(`${root}/mdnuMatrix`).on('value', snap => {
-      mdnuMatrixData = snap.val() || {};
-      _liveMatrixHits += 1;
-      queueLocalCacheSet('ppnu_cached_mdnuMatrix', mdnuMatrixData, 1200000);
-      triggerAfterLive(true);
-    });
-    db.ref(`${root}/manualCellOverrides`).on('value', snap => {
-      manualCellOverrides = snap.val() || {};
-      queueLocalCacheSet('ppnu_cached_manualCellOverrides', manualCellOverrides);
-      triggerAfterLive(false);
-    });
-    db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
-      permissionDetailsMap = snap.val() || {};
-      queueLocalCacheSet('ppnu_cached_permissionDetailsMap', permissionDetailsMap);
-      triggerAfterLive(false);
-    });
-
-    // Pastikan jika static batch selesai belakangan, UI tetap langsung diperbarui
-    staticBatchPromise.catch(err => console.warn('Static batch santri warning:', err));
   } catch (err) {
     console.warn('Firebase init santri:', err);
   }
