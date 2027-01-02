@@ -128,6 +128,10 @@
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
             <span class="sidebar-text truncate">Absen Santri</span>
           </button>
+          <button type="button" onclick="switchPortalTab('rekapMapel')" id="tabBtnRekapMapel" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            <span class="sidebar-text truncate">Rekap Mapel Saya</span>
+          </button>
           <button type="button" onclick="switchPortalTab('asatidz')" id="tabBtnAsatidz" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-lg transition flex items-center gap-3 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             <span class="sidebar-text truncate">Absen Asatidz</span>
@@ -278,6 +282,78 @@
           Menghubungkan ke database Firebase...
         </div>
       </section>
+    </section>
+
+    <!-- ================= TAB 1B: REKAP PRESENSI SANTRI PER MAPEL ================= -->
+    <section id="panelRekapMapel" class="hidden space-y-3.5">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Rekap Presensi Santri per Mata Pelajaran</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Menampilkan kehadiran santri khusus pada jadwal mapel yang Anda ampu. Ketuk nama santri untuk melihat tanggal Alpha &amp; Izin.</p>
+          </div>
+          <button type="button" onclick="PPNUUstadzRekapMapel.exportExcel()" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 shrink-0 transition active:scale-95">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Unduh Excel</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+          <div class="md:col-span-5">
+            <label for="selectRekapMapel" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mata Pelajaran &amp; Kelas</label>
+            <select id="selectRekapMapel" onchange="PPNUUstadzRekapMapel.onMapelChange(this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="">Memuat mapel...</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label for="selectRekapMapelPeriod" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Periode</label>
+            <select id="selectRekapMapelPeriod" onchange="PPNUUstadzRekapMapel.onPeriodChange(this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="">Semester Aktif</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="selectRekapMapelSort" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Urutkan</label>
+            <select id="selectRekapMapelSort" onchange="PPNUUstadzRekapMapel.onSortChange(this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="alpha_desc" selected>Alpha Terbanyak</option>
+              <option value="nama_asc">Nama A–Z</option>
+              <option value="hadir_desc">Hadir Tertinggi</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="inputSearchRekapMapel" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari Santri</label>
+            <input type="text" id="inputSearchRekapMapel" oninput="PPNUUstadzRekapMapel.onSearchInput(this.value)" placeholder="Nama / PIN..." class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          </div>
+        </div>
+
+        <div id="rekapMapelSoroganNote" class="hidden bg-amber-50 border border-amber-200 text-amber-950 rounded-xl px-3 py-2 text-[11px] leading-relaxed">
+          <b>Catatan Sorogan Tim:</b> Karena sesi Sorogan diampu bersama beberapa ustadz, daftar ini menampilkan seluruh santri dalam kelas tersebut.
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Pertemuan Sah</div>
+          <div class="text-lg font-extrabold font-mono text-slate-900" id="kpiMapelPertemuan">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-sm">
+          <div class="text-[10px] font-bold uppercase text-emerald-700">Rata-rata Hadir</div>
+          <div class="text-lg font-extrabold font-mono text-emerald-900" id="kpiMapelHadir">0%</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 shadow-sm">
+          <div class="text-[10px] font-bold uppercase text-rose-700">Rawan (&ge;15% Alpha)</div>
+          <div class="text-lg font-extrabold font-mono text-rose-900" id="kpiMapelRawan">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Jumlah Santri</div>
+          <div class="text-lg font-extrabold font-mono text-slate-900" id="kpiMapelSantri">0</div>
+        </div>
+      </div>
+
+      <div id="rekapMapelStudentList" class="space-y-2.5">
+        <div class="bg-white rounded-2xl p-6 text-center text-slate-400 border border-slate-200 text-xs">
+          Memuat rekap presensi mapel...
+        </div>
+      </div>
     </section>
 
     <!-- ================= TAB 2: ABSEN KEHADIRAN ASATIDZ ================= -->
@@ -776,5 +852,6 @@
   <script src="js/ustadz/ustadz-santri.js?v=2.9.7"></script>
   <script src="js/ustadz/ustadz-asatidz.js?v=2.7.3"></script>
   <script src="js/ustadz/ustadz-rekap-jadwal.js?v=2.6.8"></script>
+  <script src="js/ustadz/ustadz-rekap-mapel.js?v=2.9.8"></script>
 </body>
 </html>

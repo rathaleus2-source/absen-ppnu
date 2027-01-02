@@ -104,8 +104,10 @@ function checkAsatidzAuth() {
 
 function applyUstadzScopeUI() {
   const isPutriScope = Boolean(window.PPNUAsramaPutriRules && PPNUAsramaPutriRules.isAsramaPutriAccount(currentUstadzProfile));
+  const btnRekapMapel = document.getElementById('tabBtnRekapMapel');
   const btnAsatidz = document.getElementById('tabBtnAsatidz');
   const btnRekap = document.getElementById('tabBtnRekap');
+  if (btnRekapMapel) btnRekapMapel.classList.toggle('hidden', isPutriScope);
   if (btnAsatidz) btnAsatidz.classList.toggle('hidden', isPutriScope);
   if (btnRekap) btnRekap.classList.toggle('hidden', isPutriScope);
   if (isPutriScope) {
@@ -358,6 +360,7 @@ function syncPiketModeUI() {
       renderClassPills();
       renderClassStudents();
       if (activePortalTab === 'asatidz') renderAsatidzList();
+      if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
     }
   }
 }

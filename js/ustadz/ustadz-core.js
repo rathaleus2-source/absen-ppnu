@@ -185,6 +185,7 @@ function switchPortalTab(tab) {
   toggleMobileSidebarUstadz(false);
   const desktopTabs = {
     santri: { btn: document.getElementById('tabBtnSantri'), panel: document.getElementById('panelAbsenSantri'), title: 'Absen Santri' },
+    rekapMapel: { btn: document.getElementById('tabBtnRekapMapel'), panel: document.getElementById('panelRekapMapel'), title: 'Rekap Mapel Saya' },
     asatidz: { btn: document.getElementById('tabBtnAsatidz'), panel: document.getElementById('panelAbsenAsatidz'), title: 'Absen Asatidz' },
     rekap: { btn: document.getElementById('tabBtnRekap'), panel: document.getElementById('panelRekapAsatidz'), title: 'Rekap & Jadwal' },
   };
@@ -214,6 +215,8 @@ function switchPortalTab(tab) {
     renderSessionPills();
     renderClassPills();
     renderClassStudents();
+  } else if (tab === 'rekapMapel') {
+    if (window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
   } else if (tab === 'asatidz') {
     renderAsatidzList();
   } else if (tab === 'rekap') {
@@ -497,6 +500,7 @@ function loadAllMasterData() {
     cloudAsatidzSchedule = snap.val() || {};
     try { localStorage.setItem('ppnu_cached_asatidzSchedule', JSON.stringify(cloudAsatidzSchedule)); } catch (e) {}
     refreshAsatidzViews();
+    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
   });
 
   db.ref(`${root}/asatidzMasterTeachers`).on('value', snap => {
@@ -518,6 +522,7 @@ function loadAllMasterData() {
       renderClassStudents();
       updateAsatidzPendingBadge();
       if (activePortalTab === 'asatidz') renderAsatidzList();
+      if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
     });
   }
 }
@@ -533,6 +538,7 @@ function listenToTodayAttendance() {
     rawMatrixData = snap.val() || {};
     renderClassPills();
     renderClassStudents();
+    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
   });
 
   db.ref(`${root}/asramaMatrix`).on('value', snap => {
@@ -541,11 +547,13 @@ function listenToTodayAttendance() {
       renderClassPills();
       renderClassStudents();
     }
+    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
   });
 
   db.ref(`${root}/permissionDetailsMap`).on('value', snap => {
     permissionsMap = snap.val() || {};
     renderClassStudents();
+    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
   });
 
   db.ref(`${root}/manualCellOverrides`).on('value', snap => {
@@ -553,6 +561,7 @@ function listenToTodayAttendance() {
     renderClassPills();
     renderClassStudents();
     if (activePortalTab === 'asatidz') renderAsatidzList();
+    if (activePortalTab === 'rekapMapel' && window.PPNUUstadzRekapMapel) PPNUUstadzRekapMapel.renderRekapMapelPanel();
   });
 }
 
