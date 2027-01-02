@@ -4,6 +4,16 @@
 (function (globalObj) {
   const PUTRA_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA'];
   const ALL_CLASSES = ['1UA', '2UA', '1WA', '2WA', '2AA', '2UB', '2WB', '1WB'];
+  const CLASS_FULL_LABEL = {
+    '2UA': '2 Ulya A',
+    '1UA': '1 Ulya A',
+    '2WA': '2 Wustho A',
+    '1WA': '1 Wustho A',
+    '2AA': '2 Awaliyah',
+    '2UB': '2 Ulya B',
+    '2WB': '2 Wustho B',
+    '1WB': '1 Wustho B',
+  };
   const ASATIDZ_TO_SANTRI_SESI = { pagi: 'subuh', sore: 'sore', jam1: 'pel1', jam2: 'pel2', jam3: 'pel3' };
   const SESI_SHORT_LABEL = { subuh: 'Pagi', sore: 'Sore', pel1: 'Pel 1', pel2: 'Pel 2', pel3: 'Pel 3' };
   const DAY_SHORT_INDO = { MINGGU: 'Ahad', SENIN: 'Senin', SELASA: 'Selasa', RABU: 'Rabu', KAMIS: 'Kamis', JUMAT: 'Jumat', SABTU: 'Sabtu' };
@@ -37,6 +47,16 @@
     if (typeof PPNUStorageAdapter !== 'undefined' && typeof PPNUStorageAdapter.resolvePeriodDateRange === 'function') return PPNUStorageAdapter;
     if (globalObj && globalObj.PPNUStorageAdapter && typeof globalObj.PPNUStorageAdapter.resolvePeriodDateRange === 'function') return globalObj.PPNUStorageAdapter;
     return null;
+  }
+
+  function resolveSantriClassLabel(rawKelas, pin) {
+    const clean = String(rawKelas || '').trim();
+    if (clean && clean !== '-' && clean !== 'OTHER') {
+      const upper = clean.toUpperCase();
+      return CLASS_FULL_LABEL[upper] || clean;
+    }
+    const prefix = String(pin || '').toUpperCase().trim().slice(0, 3);
+    return CLASS_FULL_LABEL[prefix] || prefix || '-';
   }
 
   function formatDateShortIndo(iso) {
@@ -225,11 +245,14 @@
         if (!tglLaju || (startISO && tglLaju <= startISO)) return false;
       }
       return true;
-    }).map(s => ({
-      pin: String(s.pin).toUpperCase().trim(),
-      nama: s.nama || s.name || s.pin,
-      kelas: s.kelas || String(s.pin).toUpperCase().trim().slice(0, 3),
-    }));
+    }).map(s => {
+      const pin = String(s.pin).toUpperCase().trim();
+      return {
+        pin,
+        nama: s.nama || s.name || pin,
+        kelas: resolveSantriClassLabel(s.kelas, pin),
+      };
+    });
 
     if (store && typeof store.compareSantri === 'function') filteredStudents.sort((a, b) => store.compareSantri(a, b));
     else filteredStudents.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
